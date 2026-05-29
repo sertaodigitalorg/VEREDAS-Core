@@ -58,7 +58,7 @@
 
             <trans-unit id="title.homepage">
                 <source>title.homepage</source>
-                <target><![CDATA[Welcome to the <strong>Symfony Demo</strong> application]]></target>
+                <target><![CDATA[Welcome to <strong>VEREDAS Core</strong>]]></target>
             </trans-unit>
             <trans-unit id="title.source_code">
                 <source>title.source_code</source>
@@ -74,7 +74,7 @@
             </trans-unit>
             <trans-unit id="title.login">
                 <source>title.login</source>
-                <target>Secure Sign in</target>
+                <target>Internal access</target>
             </trans-unit>
             <trans-unit id="title.post_list">
                 <source>title.post_list</source>
@@ -171,11 +171,11 @@
             </trans-unit>
             <trans-unit id="action.browse_app">
                 <source>action.browse_app</source>
-                <target>Browse application</target>
+                <target>Open notice board</target>
             </trans-unit>
             <trans-unit id="action.browse_admin">
                 <source>action.browse_admin</source>
-                <target>Browse backend</target>
+                <target>Open Education module</target>
             </trans-unit>
             <trans-unit id="action.edit_user">
                 <source>action.edit_user</source>
@@ -285,11 +285,15 @@
             </trans-unit>
             <trans-unit id="menu.homepage">
                 <source>menu.homepage</source>
-                <target>Homepage</target>
+                <target>Notices</target>
             </trans-unit>
             <trans-unit id="menu.admin">
                 <source>menu.admin</source>
-                <target>Backend</target>
+                <target>Content admin</target>
+            </trans-unit>
+            <trans-unit id="menu.education">
+                <source>menu.education</source>
+                <target>Education module</target>
             </trans-unit>
             <trans-unit id="menu.user">
                 <source>menu.user</source>
@@ -365,7 +369,7 @@
 
             <trans-unit id="help.app_description">
                 <source>help.app_description</source>
-                <target><![CDATA[This is a <strong>demo application</strong> built in the Symfony Framework to illustrate the recommended way of developing Symfony applications.]]></target>
+                <target><![CDATA[VEREDAS Core is the central operational layer for municipal mobility, combining internal notices, administrative access and Edge synchronization.]]></target>
             </trans-unit>
             <trans-unit id="help.show_code">
                 <source>help.show_code</source>
@@ -373,15 +377,15 @@
             </trans-unit>
             <trans-unit id="help.browse_app">
                 <source>help.browse_app</source>
-                <target><![CDATA[Browse the <strong>public section</strong> of the demo application.]]></target>
+                <target><![CDATA[Browse the <strong>internal notice board</strong> used for operational announcements and updates.]]></target>
             </trans-unit>
             <trans-unit id="help.browse_admin">
                 <source>help.browse_admin</source>
-                <target><![CDATA[Browse the <strong>admin backend</strong> of the demo application.]]></target>
+                <target><![CDATA[Open the <strong>Education module</strong> with module-specific notices and recent sync activity.]]></target>
             </trans-unit>
             <trans-unit id="help.login_users">
                 <source>help.login_users</source>
-                <target>Try either of the following users</target>
+                <target>Use one of the internal demo accounts below</target>
             </trans-unit>
             <trans-unit id="help.role_user">
                 <source>help.role_user</source>
@@ -401,7 +405,7 @@
             </trans-unit>
             <trans-unit id="help.more_information">
                 <source>help.more_information</source>
-                <target><![CDATA[For more information, check out the <a href="https://symfony.com/doc">Symfony doc</a>.]]></target>
+                <target><![CDATA[For more details, review the local VEREDAS architecture and synchronization documents in the repository.]]></target>
             </trans-unit>
             <trans-unit id="help.post_summary">
                 <source>help.post_summary</source>
@@ -427,11 +431,32 @@
 
             <trans-unit id="rss.title">
                 <source>rss.title</source>
-                <target>Symfony Demo blog</target>
+                <target>VEREDAS internal notices</target>
             </trans-unit>
             <trans-unit id="rss.description">
                 <source>rss.description</source>
-                <target>Most recent posts published on the Symfony Demo blog</target>
+                <target>Latest internal notices published on VEREDAS Core</target>
+            </trans-unit>
+
+            <trans-unit id="title.education_module">
+                <source>title.education_module</source>
+                <target>Supported education sync events</target>
+            </trans-unit>
+            <trans-unit id="title.education_notices">
+                <source>title.education_notices</source>
+                <target>Education notices</target>
+            </trans-unit>
+            <trans-unit id="title.education_sync_events">
+                <source>title.education_sync_events</source>
+                <target>Recent persisted sync events</target>
+            </trans-unit>
+            <trans-unit id="help.education_empty_notices">
+                <source>help.education_empty_notices</source>
+                <target>No education notices are available yet.</target>
+            </trans-unit>
+            <trans-unit id="help.education_empty_sync">
+                <source>help.education_empty_sync</source>
+                <target>No sync events have been recorded yet.</target>
             </trans-unit>
 
             <trans-unit id="paginator.previous">

@@ -4,6 +4,9 @@
 
 namespace App\Api\Controller;
 
+use App\Entity\SyncEvent;
+use App\Repository\SyncEventRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -14,7 +17,7 @@ final class SyncController extends ApiController
      * Accepts an initial Edge sync envelope with minimal validation to protect the Core boundary.
      */
     #[Route('/api/v1/sync', name: 'api_sync', methods: ['POST'])]
-    public function ingest(Request $request): JsonResponse
+    public function ingest(Request $request, SyncEventRepository $syncEvents, EntityManagerInterface $entityManager): JsonResponse
     {
         try {
             $payload = $request->toArray();
@@ -41,9 +44,54 @@ final class SyncController extends ApiController
             ], 422);
         }
 
+        if (isset($payload['context']) && !\is_array($payload['context'])) {
+            return $this->apiResponse([
+                'error' => 'validation_error',
+                'message' => 'O campo context deve ser um objeto JSON.',
+            ], 422);
+        }
+
+        try {
+            $occurredAt = new \DateTimeImmutable($payload['occurredAt']);
+        } catch (\Exception) {
+            return $this->apiResponse([
+                'error' => 'validation_error',
+                'message' => 'Campo occurredAt invalido. Utilize um valor date-time ISO 8601.',
+            ], 422);
+        }
+
+        $existingEvent = $syncEvents->findOneBy(['eventId' => $payload['eventId']]);
+
+        if ($existingEvent instanceof SyncEvent) {
+            return $this->apiResponse([
+                'status' => 'duplicate',
+                'receivedAt' => $existingEvent->getReceivedAt()->format(DATE_ATOM),
+                'eventId' => $existingEvent->getEventId(),
+                'event' => $existingEvent->getEventName(),
+                'edgeId' => $existingEvent->getEdgeId(),
+            ], 200);
+        }
+
+        $syncEvent = new SyncEvent();
+        $syncEvent->setEventId($payload['eventId']);
+        $syncEvent->setEventName($payload['event']);
+        $syncEvent->setEdgeId($payload['edgeId']);
+        $syncEvent->setAggregateType(isset($payload['aggregateType']) && \is_string($payload['aggregateType']) ? $payload['aggregateType'] : null);
+        $syncEvent->setAggregateId(isset($payload['aggregateId']) ? (string) $payload['aggregateId'] : null);
+        $syncEvent->setTraceId(isset($payload['traceId']) && \is_string($payload['traceId']) ? $payload['traceId'] : null);
+        $syncEvent->setPayload($payload['payload']);
+        $syncEvent->setContext(isset($payload['context']) && \is_array($payload['context']) ? $payload['context'] : null);
+        $syncEvent->setOccurredAt($occurredAt);
+        $syncEvent->setReceivedAt(new \DateTimeImmutable());
+        $syncEvent->setStatus('accepted');
+
+        $entityManager->persist($syncEvent);
+        $entityManager->flush();
+
         return $this->apiResponse([
             'status' => 'accepted',
-            'receivedAt' => (new \DateTimeImmutable())->format(DATE_ATOM),
+            'recordId' => $syncEvent->getId(),
+            'receivedAt' => $syncEvent->getReceivedAt()->format(DATE_ATOM),
             'eventId' => $payload['eventId'],
             'event' => $payload['event'],
             'edgeId' => $payload['edgeId'],

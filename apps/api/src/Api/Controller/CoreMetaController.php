@@ -6,6 +6,7 @@ namespace App\Api\Controller;
 
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class CoreMetaController extends ApiController
 {
@@ -13,14 +14,15 @@ final class CoreMetaController extends ApiController
      * Publishes bounded context metadata for the Angular admin and Edge consumers.
      */
     #[Route('/api/v1/meta', name: 'api_meta', methods: ['GET'])]
-    public function __invoke(): JsonResponse
+    public function __invoke(UrlGeneratorInterface $urlGenerator): JsonResponse
     {
         return $this->apiResponse([
             'name' => 'VEREDAS Core API',
             'framework' => 'Symfony Demo',
             'context' => 'operacao-municipal',
-            'loginUrl' => '/en/login',
-            'noticesUrl' => '/en/blog',
+            'loginUrl' => $urlGenerator->generate('security_login'),
+            'noticesUrl' => $urlGenerator->generate('blog_index'),
+            'educationUrl' => $urlGenerator->generate('module_education_index'),
             'domains' => [
                 'passageiros',
                 'veiculos',

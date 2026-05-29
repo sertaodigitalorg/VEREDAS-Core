@@ -24,12 +24,19 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 3. Acessar a API em `http://localhost:8000/health`.
 4. Acessar o admin em `http://localhost:4200`.
 5. Acessar o blog/login interno do Symfony em `http://localhost:8000/en/blog` e `http://localhost:8000/en/login`.
+6. Acessar o primeiro modulo funcional em `http://localhost:8000/en/modules/education`.
 
 ## Credenciais demo iniciais
 
 - `jane_admin / kitten`
 - `tom_admin / kitten`
 - `john_user / kitten`
+
+## Tabelas principais
+
+- `core_user` para usuarios autenticados;
+- `blog_post`, `blog_comment`, `blog_tag` e `blog_post_tag` para o mural interno;
+- `sync_event` para eventos persistidos vindos do Edge.
 
 ## Documentacao
 

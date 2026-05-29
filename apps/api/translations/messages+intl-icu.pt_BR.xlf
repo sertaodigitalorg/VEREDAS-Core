@@ -58,7 +58,7 @@
 
             <trans-unit id="title.homepage">
                 <source>title.homepage</source>
-                <target><![CDATA[Bem-vindo à aplicação <strong>Symfony Demo</strong>]]></target>
+                <target><![CDATA[Bem-vindo ao <strong>VEREDAS Core</strong>]]></target>
             </trans-unit>
             <trans-unit id="title.source_code">
                 <source>title.source_code</source>
@@ -74,7 +74,7 @@
             </trans-unit>
             <trans-unit id="title.login">
                 <source>title.login</source>
-                <target>Login seguro</target>
+                <target>Acesso interno</target>
             </trans-unit>
             <trans-unit id="title.post_list">
                 <source>title.post_list</source>
@@ -171,11 +171,11 @@
             </trans-unit>
             <trans-unit id="action.browse_app">
                 <source>action.browse_app</source>
-                <target>Navegar na aplicação</target>
+                <target>Abrir mural de avisos</target>
             </trans-unit>
             <trans-unit id="action.browse_admin">
                 <source>action.browse_admin</source>
-                <target>Navegar na área administrativa</target>
+                <target>Abrir módulo de Educação</target>
             </trans-unit>
             <trans-unit id="action.edit_user">
                 <source>action.edit_user</source>
@@ -285,11 +285,15 @@
             </trans-unit>
             <trans-unit id="menu.homepage">
                 <source>menu.homepage</source>
-                <target>Página inicial</target>
+                <target>Avisos</target>
             </trans-unit>
             <trans-unit id="menu.admin">
                 <source>menu.admin</source>
-                <target>Área Administrativa</target>
+                <target>Administração de conteúdo</target>
+            </trans-unit>
+            <trans-unit id="menu.education">
+                <source>menu.education</source>
+                <target>Módulo Educação</target>
             </trans-unit>
             <trans-unit id="menu.user">
                 <source>menu.user</source>
@@ -365,7 +369,7 @@
 
             <trans-unit id="help.app_description">
                 <source>help.app_description</source>
-                <target><![CDATA[Esta é uma <strong>aplicação de demonstração</strong> construída com o Symfony Framework para ilustrar a maneira recomendada de se desenvolver aplicações Symfony.]]></target>
+                <target><![CDATA[O VEREDAS Core é a camada operacional central da mobilidade municipal, reunindo avisos internos, acesso administrativo e sincronização com os nós Edge.]]></target>
             </trans-unit>
             <trans-unit id="help.show_code">
                 <source>help.show_code</source>
@@ -373,15 +377,15 @@
             </trans-unit>
             <trans-unit id="help.browse_app">
                 <source>help.browse_app</source>
-                <target><![CDATA[Navegue pela <strong>área pública</strong> da aplicação de demonstração.]]></target>
+                <target><![CDATA[Navegue pelo <strong>mural de avisos internos</strong> com comunicados e atualizações operacionais.]]></target>
             </trans-unit>
             <trans-unit id="help.browse_admin">
                 <source>help.browse_admin</source>
-                <target><![CDATA[Navegue pela <strong>área administrativa</strong> da aplicação de demonstração.]]></target>
+                <target><![CDATA[Acesse o <strong>Módulo Educação</strong> com avisos específicos e eventos recentes de sincronização.]]></target>
             </trans-unit>
             <trans-unit id="help.login_users">
                 <source>help.login_users</source>
-                <target>Experimente um dos usuários abaixo</target>
+                <target>Use uma das contas internas abaixo</target>
             </trans-unit>
             <trans-unit id="help.role_user">
                 <source>help.role_user</source>
@@ -401,7 +405,7 @@
             </trans-unit>
             <trans-unit id="help.more_information">
                 <source>help.more_information</source>
-                <target><![CDATA[Para mais informações, visite a <a href="https://symfony.com/doc">documentação do Symfony</a>.]]></target>
+                <target><![CDATA[Para mais detalhes, consulte a documentação local de arquitetura e sincronização do VEREDAS no repositório.]]></target>
             </trans-unit>
 
             <trans-unit id="help.post_summary">
@@ -428,11 +432,32 @@
 
             <trans-unit id="rss.title">
                 <source>rss.title</source>
-                <target>Symfony Demo blog</target>
+                <target>Mural interno VEREDAS</target>
             </trans-unit>
             <trans-unit id="rss.description">
                 <source>rss.description</source>
-                <target>Posts mais recentes publicados no blog Symfony Demo</target>
+                <target>Últimos avisos internos publicados no VEREDAS Core</target>
+            </trans-unit>
+
+            <trans-unit id="title.education_module">
+                <source>title.education_module</source>
+                <target>Eventos suportados do módulo Educação</target>
+            </trans-unit>
+            <trans-unit id="title.education_notices">
+                <source>title.education_notices</source>
+                <target>Avisos do módulo Educação</target>
+            </trans-unit>
+            <trans-unit id="title.education_sync_events">
+                <source>title.education_sync_events</source>
+                <target>Eventos recentes persistidos de sincronização</target>
+            </trans-unit>
+            <trans-unit id="help.education_empty_notices">
+                <source>help.education_empty_notices</source>
+                <target>Nenhum aviso do módulo Educação foi publicado ainda.</target>
+            </trans-unit>
+            <trans-unit id="help.education_empty_sync">
+                <source>help.education_empty_sync</source>
+                <target>Nenhum evento de sincronização foi persistido ainda.</target>
             </trans-unit>
 
             <trans-unit id="paginator.previous">

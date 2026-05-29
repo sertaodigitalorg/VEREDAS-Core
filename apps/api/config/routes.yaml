@@ -19,7 +19,8 @@ homepage:
         _locale: '%app.locale%'
 
 controllers:
-    resource: routing.controllers
+    resource: ../src/Controller/
+    type: attribute
     prefix: /{_locale}
     defaults:
         _locale: '%app.locale%'

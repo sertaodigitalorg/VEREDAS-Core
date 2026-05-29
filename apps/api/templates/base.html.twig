@@ -9,7 +9,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="view-transition" content="same-origin">
-        <title>{% block title %}Symfony Demo application{% endblock %}</title>
+        <title>{% block title %}VEREDAS Core{% endblock %}</title>
         <link rel="alternate" type="application/rss+xml" title="{{ 'rss.title'|trans }}" href="{{ path('blog_rss') }}">
         <link rel="shortcut icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
@@ -31,7 +31,7 @@
                 <nav class="navbar navbar-expand-lg fixed-top navbar-dark bg-primary">
                     <div class="container">
                         <a class="navbar-brand" href="{{ path('homepage') }}">
-                            Symfony Demo
+                            VEREDAS Core
                         </a>
                         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#appNavbar" aria-controls="appNavbar" aria-expanded="false" aria-label="Toggle navigation">
                             <span class="navbar-toggler-icon"></span>
@@ -42,6 +42,11 @@
                                     <li class="nav-item">
                                         <a class="nav-link {{ _route == 'blog_index' ? 'active' }}" href="{{ path('blog_index') }}">
                                             <twig:ux:icon name="tabler:home"/> {{ 'menu.homepage'|trans }}
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link {{ _route == 'module_education_index' ? 'active' }}" href="{{ path('module_education_index') }}">
+                                            <twig:ux:icon name="tabler:school"/> {{ 'menu.education'|trans }}
                                         </a>
                                     </li>
                                     {% if is_granted('ROLE_ADMIN') %}
@@ -114,15 +119,15 @@
                 <div class="container">
                     <div class="row">
                         <div id="footer-copyright" class="col-md-6">
-                            <p>&copy; {{ 'now'|date('Y') }} - The Symfony Project</p>
-                            <p>{{ 'mit_license'|trans }}</p>
+                            <p>&copy; {{ 'now'|date('Y') }} - VEREDAS Core</p>
+                            <p>Operacao municipal, avisos internos e sincronizacao Edge.</p>
                         </div>
                         <div id="footer-resources" class="col-md-6">
                             <p>
-                                <a rel="noopener noreferrer" target="_blank" href="https://twitter.com/symfony" title="Symfony on X (formerly Twitter)">
-                                    <twig:ux:icon name="tabler:brand-x" font-size="28px" /> <span class="sr-only">X/Twitter</span>
+                                <a rel="noopener noreferrer" target="_blank" href="https://github.com/sertaodigitalorg/VEREDAS-Core" title="Repositorio VEREDAS Core">
+                                    <twig:ux:icon name="tabler:brand-github" font-size="28px" /> <span class="sr-only">GitHub</span>
                                 </a>
-                                <a target="_blank" href="https://symfony.com/blog/" title="Symfony Blog">
+                                <a target="_blank" href="{{ path('blog_index') }}" title="Mural de avisos internos">
                                     <twig:ux:icon name="tabler:rss" font-size="28px" /> <span class="sr-only">RSS feed</span>
                                 </a>
                             </p>

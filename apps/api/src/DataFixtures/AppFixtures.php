@@ -36,6 +36,7 @@ final class AppFixtures extends Fixture
         $this->loadUsers($manager);
         $this->loadTags($manager);
         $this->loadPosts($manager);
+        $this->loadOperationalNotices($manager);
     }
 
     private function loadUsers(ObjectManager $manager): void
@@ -124,7 +125,31 @@ final class AppFixtures extends Fixture
             'voluptate',
             'dolore',
             'pariatur',
+            'educacao',
+            'saude',
+            'sincronizacao',
+            'operacao',
+            'avisos',
+            'interno',
         ];
+    }
+
+    private function loadOperationalNotices(ObjectManager $manager): void
+    {
+        foreach ($this->getOperationalNoticeData() as [$title, $summary, $content, $daysAgo, $authorReference, $tagNames]) {
+            $post = new Post();
+            $post->setTitle($title);
+            $post->setSlug((string) $this->slugger->slug($title)->lower());
+            $post->setSummary($summary);
+            $post->setContent($content);
+            $post->setPublishedAt(new \DateTimeImmutable(sprintf('now - %d days', $daysAgo)));
+            $post->setAuthor($this->getReference($authorReference, User::class));
+            $post->addTag(...$this->getTagsByNames($tagNames));
+
+            $manager->persist($post);
+        }
+
+        $manager->flush();
     }
 
     /**
@@ -259,6 +284,72 @@ final class AppFixtures extends Fixture
         return array_map(
             fn ($tagName) => $this->getReference('tag-'.$tagName, Tag::class),
             $selectedTags
+        );
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: string, 2: string, 3: int, 4: string, 5: array<string>}>
+     */
+    private function getOperationalNoticeData(): array
+    {
+        return [
+            [
+                'Atualizacao do transporte escolar offline-first',
+                'O modulo Educacao passa a operar com foco em presenca automatica e sincronizacao posterior.',
+                <<<'MARKDOWN'
+                A operacao escolar do VEREDAS Core agora considera o fluxo offline-first como padrao.
+
+                * listas de embarque seguem para o Edge antes da viagem;
+                * confirmacoes retornam ao Core pelo contrato `sync_event`;
+                * o mural interno passa a centralizar avisos operacionais do modulo Educacao.
+                MARKDOWN,
+                45,
+                'jane_admin',
+                ['educacao', 'sincronizacao', 'avisos'],
+            ],
+            [
+                'Checklist minimo para saida da garagem',
+                'Motorista, monitor, rota planejada e conectividade local devem ser validados antes da partida.',
+                <<<'MARKDOWN'
+                A equipe operacional deve validar os seguintes itens antes do inicio da viagem:
+
+                * motorista autenticado;
+                * monitor autenticado;
+                * rota carregada;
+                * Edge local em funcionamento;
+                * fila de sincronizacao pronta para receber eventos.
+                MARKDOWN,
+                46,
+                'tom_admin',
+                ['educacao', 'operacao', 'interno'],
+            ],
+            [
+                'Contrato inicial de sincronizacao homologado',
+                'O Core agora aceita `eventId`, `event`, `edgeId`, `occurredAt` e `payload` como envelope minimo.',
+                <<<'MARKDOWN'
+                O contrato inicial de sincronizacao entre Edge e Core foi consolidado para a primeira iteracao.
+
+                * o Core persiste eventos em `sync_event`;
+                * `eventId` garante idempotencia basica;
+                * `context.module` pode identificar o modulo de negocio de origem.
+                MARKDOWN,
+                47,
+                'jane_admin',
+                ['sincronizacao', 'avisos', 'interno'],
+            ],
+        ];
+    }
+
+    /**
+     * @param string[] $tagNames
+     *
+     * @return array<Tag>
+     */
+    private function getTagsByNames(array $tagNames): array
+    {
+        return array_map(
+            fn (string $tagName) => $this->getReference('tag-'.$tagName, Tag::class),
+            $tagNames
         );
     }
 }

@@ -26,11 +26,12 @@ Campos opcionais recomendados:
 1. O Edge gera um `eventId` unico por evento.
 2. O payload e persistido localmente.
 3. O Edge envia o envelope ao endpoint `POST /api/v1/sync`.
-4. O Core valida o formato e responde `202 Accepted`.
-5. O Edge marca o evento como aceito para reconciliacao posterior.
+4. O Core valida o formato, aplica idempotencia por `eventId` e persiste o registro em `sync_event`.
+5. O Core responde `202 Accepted` para novos eventos ou `200 duplicate` para reenvios do mesmo envelope.
+6. O Edge marca o evento como aceito para reconciliacao posterior.
 
 ## Observacoes
 
-- a primeira iteracao aceita e confirma envelope, sem persistencia definitiva ainda;
+- a primeira iteracao ja persiste o envelope recebido em `sync_event` para auditoria e observabilidade;
 - o schema JSON compartilhado fica em `contracts/sync-event.schema.json`;
 - o mesmo contrato deve ser reutilizado por simuladores, local API e consumidores do Core.
