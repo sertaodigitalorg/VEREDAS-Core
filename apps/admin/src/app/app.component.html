@@ -6,12 +6,40 @@
       Base para a operacao municipal da mobilidade inteligente, com foco em governanca,
       integracoes publicas e supervisao da sincronizacao com os nos Edge.
     </p>
+    <p class="status">{{ statusMessage }}</p>
+    <div class="actions" *ngIf="coreMeta as meta">
+      <a class="link-button" [href]="buildCoreUrl(meta.loginUrl)">Abrir login interno</a>
+      <a class="link-button secondary" [href]="buildCoreUrl(meta.noticesUrl)">Abrir mural de avisos</a>
+    </div>
   </section>
 
   <section class="grid" aria-label="Areas principais do painel">
     <article class="card" *ngFor="let section of sections">
       <h2>{{ section.title }}</h2>
       <p>{{ section.description }}</p>
+    </article>
+  </section>
+
+  <section class="grid grid-double" aria-label="Resumo do Core e avisos internos">
+    <article class="card" *ngIf="coreMeta as meta">
+      <h2>Contexto do Core</h2>
+      <p><strong>Framework:</strong> {{ meta.framework }}</p>
+      <p><strong>Contexto:</strong> {{ meta.context }}</p>
+      <p><strong>Integracoes:</strong> {{ meta.integrations.join(', ') }}</p>
+    </article>
+
+    <article class="card">
+      <h2>Avisos e atualizacoes internas</h2>
+      <div class="notice-list" *ngIf="notices.length; else emptyNotices">
+        <article class="notice" *ngFor="let notice of notices">
+          <h3>{{ notice.title }}</h3>
+          <p>{{ notice.summary }}</p>
+          <p class="meta">{{ notice.author }} · {{ notice.publishedAt | date:'short' }}</p>
+        </article>
+      </div>
+      <ng-template #emptyNotices>
+        <p>Nenhum aviso carregado ainda.</p>
+      </ng-template>
     </article>
   </section>
 </main>

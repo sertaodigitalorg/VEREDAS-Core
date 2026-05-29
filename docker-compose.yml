@@ -7,11 +7,10 @@ services:
     environment:
       APP_ENV: dev
       APP_NAME: VEREDAS Core API
-      DATABASE_URL: pgsql://${POSTGRES_USER:-veredas}:${POSTGRES_PASSWORD:-veredas_dev}@db:5432/${POSTGRES_DB:-veredas_core}
+      APP_SECRET: ${APP_SECRET:-change-me-in-dev}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-veredas}:${POSTGRES_PASSWORD:-veredas_dev}@db:5432/${POSTGRES_DB:-veredas_core}?serverVersion=16&charset=utf8
       REDIS_URL: redis://redis:6379
       MQTT_URL: mqtt://mqtt:1883
-    volumes:
-      - ./apps/api:/app
     depends_on:
       - db
       - redis
@@ -24,6 +23,7 @@ services:
       - "${ADMIN_PORT:-4200}:4200"
     environment:
       NODE_ENV: development
+      CORE_API_BASE_URL: http://localhost:${API_PORT:-8000}
     volumes:
       - ./apps/admin:/workspace
     depends_on:

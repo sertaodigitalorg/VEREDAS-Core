@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://veredas.local/contracts/sync-event.schema.json",
+  "title": "VEREDAS Sync Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "event", "edgeId", "occurredAt", "payload"],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event": {
+      "type": "string",
+      "minLength": 1
+    },
+    "edgeId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "aggregateType": {
+      "type": "string"
+    },
+    "aggregateId": {
+      "type": ["string", "integer"]
+    },
+    "traceId": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "object"
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

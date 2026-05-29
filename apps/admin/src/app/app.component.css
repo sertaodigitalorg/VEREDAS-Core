@@ -27,10 +27,43 @@ h1 {
   color: #334155;
 }
 
+.status {
+  font-weight: 600;
+  color: #1d4ed8;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem 1.2rem;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.link-button.secondary {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+
 .grid {
   display: grid;
   gap: 1rem;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.grid-double {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 }
 
 .card {
@@ -43,4 +76,28 @@ h1 {
 
 .card h2 {
   margin-top: 0;
+}
+
+.notice-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.notice {
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(37, 99, 235, 0.12);
+}
+
+.notice:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.notice h3 {
+  margin: 0 0 0.5rem;
+}
+
+.meta {
+  color: #475569;
+  font-size: 0.95rem;
 }

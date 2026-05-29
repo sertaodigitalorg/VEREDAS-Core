@@ -1,0 +1,20 @@
+{
+  "eventId": "evt-20260529-0001",
+  "event": "passageiro_confirmado",
+  "edgeId": "veiculo-demo-01",
+  "occurredAt": "2026-05-29T07:18:00Z",
+  "aggregateType": "viagem",
+  "aggregateId": "trip-1042",
+  "traceId": "trace-784512",
+  "payload": {
+    "passageiroId": 101,
+    "rotaId": 4,
+    "pontoId": 12,
+    "metodo": "reconhecimento_facial_embarcado",
+    "confianca": 0.94
+  },
+  "context": {
+    "vehicleId": 7,
+    "module": "educacao"
+  }
+}

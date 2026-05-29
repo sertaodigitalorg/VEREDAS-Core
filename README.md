@@ -13,7 +13,7 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 
 ## Stack inicial
 
-- Symfony API como base do backend em `apps/api`.
+- Symfony Demo como base do backend em `apps/api`, com login, blog interno e fixtures.
 - Angular standalone como base do admin em `apps/admin`.
 - PostgreSQL/PostGIS, Redis, MQTT e PgAdmin via `docker-compose.yml`.
 
@@ -23,6 +23,13 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 2. Subir os servicos do Core com `docker compose up --build`.
 3. Acessar a API em `http://localhost:8000/health`.
 4. Acessar o admin em `http://localhost:4200`.
+5. Acessar o blog/login interno do Symfony em `http://localhost:8000/en/blog` e `http://localhost:8000/en/login`.
+
+## Credenciais demo iniciais
+
+- `jane_admin / kitten`
+- `tom_admin / kitten`
+- `john_user / kitten`
 
 ## Documentacao
 
