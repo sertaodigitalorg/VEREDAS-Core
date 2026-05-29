@@ -23,6 +23,7 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 - o Edge roda separadamente na stack `veredas-edge` em `c:/VEREDAS/VEREDAS-Edge`;
 - a API do Core fica publicada em `localhost:8000` para consumo do admin e para sincronizacao recebida do Edge.
 - o script unificado `c:/VEREDAS/scripts/wsl-stacks.ps1` ou `bash /mnt/c/VEREDAS/scripts/wsl-stacks.sh` opera as duas stacks no WSL.
+- o `Makefile` da stack Core padroniza subida e parada individual de cada servico.
 
 ## Subida local
 
@@ -32,6 +33,33 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 4. Acessar o admin em `http://localhost:4200`.
 5. Acessar o blog/login interno do Symfony em `http://localhost:8000/en/blog` e `http://localhost:8000/en/login`.
 6. Acessar o primeiro modulo funcional em `http://localhost:8000/en/modules/education`.
+
+## Makefile da stack Core
+
+Use dentro do WSL em `c:/VEREDAS/VEREDAS-Core`:
+
+- `make up-all`
+- `make down-all`
+- `make status`
+- `make logs`
+- `make up-api`, `make down-api`
+- `make up-admin`, `make down-admin`
+- `make up-db`, `make down-db`
+- `make up-redis`, `make down-redis`
+- `make up-mqtt`, `make down-mqtt`
+- `make up-pgadmin`, `make down-pgadmin`
+
+### Alvos de aplicacao no container API
+
+- `make api-shell`: abre `sh` dentro do container `api`.
+- `make api-bash`: abre `bash` dentro do container `api`.
+- `make api-composer`: reinstala dependencias PHP com Composer no container.
+- `make api-console`: executa `php bin/console` no container para complementar com argumentos manuais.
+- `make db-create`: cria o banco configurado se ainda nao existir.
+- `make schema-update`: aplica o schema atual do Doctrine no PostgreSQL.
+- `make fixtures-load`: recarrega os fixtures demo do Core.
+- `make cache-clear`: limpa o cache Symfony.
+- `make sync-events`: consulta os ultimos eventos persistidos em `sync_event`.
 
 ## Script unificado no WSL
 
