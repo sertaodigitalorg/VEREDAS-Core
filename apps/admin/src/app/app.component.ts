@@ -9,6 +9,7 @@ interface CoreMeta {
   context: string;
   loginUrl: string;
   noticesUrl: string;
+  educationUrl: string;
   integrations: string[];
 }
 
@@ -18,6 +19,22 @@ interface NoticeItem {
   summary: string;
   publishedAt: string;
   author: string;
+}
+
+interface SyncEventItem {
+  eventId: string;
+  event: string;
+  edgeId: string;
+  status: string;
+  receivedAt: string;
+}
+
+interface EducationOverview {
+  name: string;
+  description: string;
+  syncEventTypes: string[];
+  latestNotices: NoticeItem[];
+  latestSyncEvents: SyncEventItem[];
 }
 
 @Component({
@@ -45,20 +62,29 @@ export class AppComponent implements OnInit {
 
   protected coreMeta: CoreMeta | null = null;
   protected notices: NoticeItem[] = [];
+  protected educationOverview: EducationOverview | null = null;
+  protected syncEvents: SyncEventItem[] = [];
   protected statusMessage = 'Carregando dados do Core...';
 
   async ngOnInit(): Promise<void> {
     const baseUrl = this.getApiBaseUrl();
 
     try {
-      const [metaResponse, noticesResponse] = await Promise.all([
+      const [metaResponse, noticesResponse, educationResponse, syncEventsResponse] = await Promise.all([
         fetch(`${baseUrl}/api/v1/meta`),
-        fetch(`${baseUrl}/api/v1/notices?limit=4`)
+        fetch(`${baseUrl}/api/v1/notices?limit=4`),
+        fetch(`${baseUrl}/api/v1/modules/education/overview`),
+        fetch(`${baseUrl}/api/v1/sync/events?limit=5`)
       ]);
 
       this.coreMeta = await metaResponse.json() as CoreMeta;
       const noticesPayload = await noticesResponse.json() as { items?: NoticeItem[] };
+      const educationPayload = await educationResponse.json() as EducationOverview;
+      const syncEventsPayload = await syncEventsResponse.json() as { items?: SyncEventItem[] };
+
       this.notices = noticesPayload.items ?? [];
+      this.educationOverview = educationPayload;
+      this.syncEvents = syncEventsPayload.items ?? [];
       this.statusMessage = `Conectado ao ${this.coreMeta.name}.`;
     } catch {
       this.statusMessage = 'Falha ao consultar a API do Core. Verifique o backend Symfony.';

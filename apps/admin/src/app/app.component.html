@@ -10,6 +10,7 @@
     <div class="actions" *ngIf="coreMeta as meta">
       <a class="link-button" [href]="buildCoreUrl(meta.loginUrl)">Abrir login interno</a>
       <a class="link-button secondary" [href]="buildCoreUrl(meta.noticesUrl)">Abrir mural de avisos</a>
+      <a class="link-button secondary" [href]="buildCoreUrl(meta.educationUrl)">Abrir módulo Educação</a>
     </div>
   </section>
 
@@ -39,6 +40,47 @@
       </div>
       <ng-template #emptyNotices>
         <p>Nenhum aviso carregado ainda.</p>
+      </ng-template>
+    </article>
+  </section>
+
+  <section class="grid grid-double" aria-label="Modulo Educacao e eventos persistidos de sincronizacao">
+    <article class="card" *ngIf="educationOverview as education">
+      <h2>{{ education.name }}</h2>
+      <p>{{ education.description }}</p>
+
+      <div class="pill-list" *ngIf="education.syncEventTypes.length">
+        <span class="pill" *ngFor="let eventType of education.syncEventTypes">{{ eventType }}</span>
+      </div>
+
+      <div class="notice-list compact" *ngIf="education.latestNotices.length; else emptyEducationNotices">
+        <article class="notice" *ngFor="let notice of education.latestNotices">
+          <h3>{{ notice.title }}</h3>
+          <p>{{ notice.summary }}</p>
+        </article>
+      </div>
+
+      <ng-template #emptyEducationNotices>
+        <p>Nenhum aviso específico do módulo Educação foi encontrado.</p>
+      </ng-template>
+    </article>
+
+    <article class="card">
+      <h2>Eventos persistidos de sincronização</h2>
+      <div class="sync-list" *ngIf="syncEvents.length; else emptySyncEvents">
+        <article class="sync-item" *ngFor="let event of syncEvents">
+          <div class="sync-header">
+            <strong>{{ event.event }}</strong>
+            <span class="pill small">{{ event.status }}</span>
+          </div>
+          <p><strong>Event ID:</strong> {{ event.eventId }}</p>
+          <p><strong>Edge:</strong> {{ event.edgeId }}</p>
+          <p class="meta">Recebido em {{ event.receivedAt | date:'short' }}</p>
+        </article>
+      </div>
+
+      <ng-template #emptySyncEvents>
+        <p>Nenhum evento persistido em `sync_event` ainda.</p>
       </ng-template>
     </article>
   </section>
