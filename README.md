@@ -15,7 +15,13 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 
 - Symfony Demo como base do backend em `apps/api`, com login, blog interno e fixtures.
 - Angular standalone como base do admin em `apps/admin`.
-- PostgreSQL/PostGIS, Redis, MQTT e PgAdmin via `docker-compose.yml`.
+- PostgreSQL, Redis, MQTT e PgAdmin via `docker-compose.yml`.
+
+## Execucao em duas stacks Docker no WSL
+
+- o Core roda na stack `veredas-core` em `c:/VEREDAS/VEREDAS-Core`;
+- o Edge roda separadamente na stack `veredas-edge` em `c:/VEREDAS/VEREDAS-Edge`;
+- a API do Core fica publicada em `localhost:8000` para consumo do admin e para sincronizacao recebida do Edge.
 
 ## Subida local
 
