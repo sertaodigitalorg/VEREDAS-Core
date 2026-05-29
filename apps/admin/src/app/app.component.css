@@ -101,6 +101,34 @@ h1 {
   margin: 0 0 0.5rem;
 }
 
+.notice-footer {
+  margin-top: 0.75rem;
+}
+
+.inline-link {
+  color: #1d4ed8;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.inline-link:hover,
+.inline-link:focus-visible {
+  text-decoration: underline;
+}
+
+.detail-block {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(37, 99, 235, 0.12);
+}
+
+.detail-content {
+  margin-top: 0.75rem;
+  line-height: 1.65;
+  color: #334155;
+  white-space: pre-line;
+}
+
 .meta {
   color: #475569;
   font-size: 0.95rem;
@@ -149,4 +177,28 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+}
+
+.stat-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  margin: 1rem 0;
+}
+
+.stat-card {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.85rem;
+  background: #eff6ff;
+}
+
+.stat-card strong {
+  font-size: 1.4rem;
+  color: #1e3a8a;
+}
+
+.stat-card span {
+  color: #334155;
 }

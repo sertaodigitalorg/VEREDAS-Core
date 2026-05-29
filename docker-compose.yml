@@ -12,9 +12,12 @@ services:
       REDIS_URL: redis://redis:6379
       MQTT_URL: mqtt://mqtt:1883
     depends_on:
-      - db
-      - redis
-      - mqtt
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      mqtt:
+        condition: service_started
 
   admin:
     build:
@@ -30,13 +33,19 @@ services:
       - api
 
   db:
-    image: postgis/postgis:16-3.4
+    image: postgres:16
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-55432}:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-veredas_core}
       POSTGRES_USER: ${POSTGRES_USER:-veredas}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-veredas_dev}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-veredas} -d ${POSTGRES_DB:-veredas_core}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
     volumes:
       - postgres_data:/var/lib/postgresql/data
 

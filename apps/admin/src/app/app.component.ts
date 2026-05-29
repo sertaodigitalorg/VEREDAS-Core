@@ -14,19 +14,32 @@ interface CoreMeta {
 }
 
 interface NoticeItem {
+  id?: number;
   title: string;
   slug: string;
   summary: string;
+  content?: string;
   publishedAt: string;
   author: string;
+  tags?: string[];
 }
 
 interface SyncEventItem {
+  id?: number;
   eventId: string;
   event: string;
   edgeId: string;
+  aggregateType?: string | null;
+  aggregateId?: string | null;
+  traceId?: string | null;
   status: string;
+  occurredAt?: string;
   receivedAt: string;
+}
+
+interface SyncStatusSummaryItem {
+  label: string;
+  count: number;
 }
 
 interface EducationOverview {
@@ -62,8 +75,13 @@ export class AppComponent implements OnInit {
 
   protected coreMeta: CoreMeta | null = null;
   protected notices: NoticeItem[] = [];
+  protected featuredNotice: NoticeItem | null = null;
   protected educationOverview: EducationOverview | null = null;
   protected syncEvents: SyncEventItem[] = [];
+  protected syncStatusSummary: SyncStatusSummaryItem[] = [];
+  protected syncEdgeCount = 0;
+  protected tracedSyncCount = 0;
+  protected latestOccurredAt: string | null = null;
   protected statusMessage = 'Carregando dados do Core...';
 
   async ngOnInit(): Promise<void> {
@@ -85,6 +103,39 @@ export class AppComponent implements OnInit {
       this.notices = noticesPayload.items ?? [];
       this.educationOverview = educationPayload;
       this.syncEvents = syncEventsPayload.items ?? [];
+
+      const featuredNoticeSlug = this.notices[0]?.slug;
+
+      if (featuredNoticeSlug) {
+        const featuredNoticeResponse = await fetch(`${baseUrl}/api/v1/notices/${featuredNoticeSlug}`);
+
+        if (featuredNoticeResponse.ok) {
+          this.featuredNotice = await featuredNoticeResponse.json() as NoticeItem;
+        }
+      }
+
+      const statusCounter = new Map<string, number>();
+      const edgeIds = new Set<string>();
+      let tracedCount = 0;
+      let latestOccurredAt: string | null = null;
+
+      for (const event of this.syncEvents) {
+        statusCounter.set(event.status, (statusCounter.get(event.status) ?? 0) + 1);
+        edgeIds.add(event.edgeId);
+
+        if (event.traceId) {
+          tracedCount += 1;
+        }
+
+        if (event.occurredAt && (!latestOccurredAt || event.occurredAt > latestOccurredAt)) {
+          latestOccurredAt = event.occurredAt;
+        }
+      }
+
+      this.syncStatusSummary = Array.from(statusCounter.entries()).map(([label, count]) => ({ label, count }));
+      this.syncEdgeCount = edgeIds.size;
+      this.tracedSyncCount = tracedCount;
+      this.latestOccurredAt = latestOccurredAt;
       this.statusMessage = `Conectado ao ${this.coreMeta.name}.`;
     } catch {
       this.statusMessage = 'Falha ao consultar a API do Core. Verifique o backend Symfony.';

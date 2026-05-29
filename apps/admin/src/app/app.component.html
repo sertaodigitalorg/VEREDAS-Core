@@ -36,8 +36,22 @@
           <h3>{{ notice.title }}</h3>
           <p>{{ notice.summary }}</p>
           <p class="meta">{{ notice.author }} · {{ notice.publishedAt | date:'short' }}</p>
+          <div class="notice-footer">
+            <a class="inline-link" [href]="buildCoreUrl('/api/v1/notices/' + notice.slug)">Ver detalhe JSON</a>
+          </div>
         </article>
       </div>
+
+      <div class="detail-block" *ngIf="featuredNotice as featured">
+        <h3>Aviso em destaque</h3>
+        <p class="meta">{{ featured.author }} · {{ featured.publishedAt | date:'short' }}</p>
+        <p>{{ featured.summary }}</p>
+        <p class="detail-content" *ngIf="featured.content">{{ featured.content }}</p>
+        <div class="pill-list" *ngIf="featured.tags?.length">
+          <span class="pill" *ngFor="let tag of featured.tags">{{ tag }}</span>
+        </div>
+      </div>
+
       <ng-template #emptyNotices>
         <p>Nenhum aviso carregado ainda.</p>
       </ng-template>
@@ -67,6 +81,27 @@
 
     <article class="card">
       <h2>Eventos persistidos de sincronização</h2>
+      <div class="stat-grid" *ngIf="syncEvents.length">
+        <article class="stat-card">
+          <strong>{{ syncEvents.length }}</strong>
+          <span>eventos carregados</span>
+        </article>
+        <article class="stat-card">
+          <strong>{{ syncEdgeCount }}</strong>
+          <span>edges com tráfego</span>
+        </article>
+        <article class="stat-card">
+          <strong>{{ tracedSyncCount }}</strong>
+          <span>com traceId</span>
+        </article>
+      </div>
+
+      <p class="meta" *ngIf="latestOccurredAt">Última ocorrência em {{ latestOccurredAt | date:'short' }}</p>
+
+      <div class="pill-list" *ngIf="syncStatusSummary.length">
+        <span class="pill" *ngFor="let status of syncStatusSummary">{{ status.label }}: {{ status.count }}</span>
+      </div>
+
       <div class="sync-list" *ngIf="syncEvents.length; else emptySyncEvents">
         <article class="sync-item" *ngFor="let event of syncEvents">
           <div class="sync-header">
@@ -75,6 +110,8 @@
           </div>
           <p><strong>Event ID:</strong> {{ event.eventId }}</p>
           <p><strong>Edge:</strong> {{ event.edgeId }}</p>
+          <p *ngIf="event.aggregateType"><strong>Agregado:</strong> {{ event.aggregateType }}<span *ngIf="event.aggregateId"> · {{ event.aggregateId }}</span></p>
+          <p *ngIf="event.traceId"><strong>Trace:</strong> {{ event.traceId }}</p>
           <p class="meta">Recebido em {{ event.receivedAt | date:'short' }}</p>
         </article>
       </div>

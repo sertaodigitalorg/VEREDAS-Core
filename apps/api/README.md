@@ -20,15 +20,17 @@ Servico backend principal do Core, agora baseado no projeto oficial `symfony/dem
 - `GET /en/blog`
 - `GET /en/login`
 
-## Execucao local sem Docker
+## Execucao principal no WSL Docker
 
-1. Instalar PHP 8.5+ e Composer.
-2. Executar `composer install` dentro de `apps/api`.
-3. Configurar `DATABASE_URL` em `.env.local` ou por variavel de ambiente.
-4. Rodar `php bin/console doctrine:database:create --if-not-exists`.
-5. Rodar `php bin/console doctrine:schema:update --force`.
-6. Rodar `php bin/console doctrine:fixtures:load --no-interaction`.
-7. Rodar `symfony server:start` ou `php -S 127.0.0.1:8000 -t public`.
+1. No WSL, copiar `.env.example` da raiz do repositório para `.env` se ainda nao existir.
+2. Subir a stack a partir da raiz com `docker compose up --build`.
+3. O servico `db` cria automaticamente o banco `veredas_core` e o usuario `veredas` com a senha definida em `.env`.
+4. O servico `api` recebe `DATABASE_URL` via `docker-compose.yml`, espera o banco ficar saudavel e executa `doctrine:database:create`, `doctrine:schema:update` e `doctrine:fixtures:load` dentro do container.
+5. A aplicacao fica disponivel em `http://localhost:8000`, o admin em `http://localhost:4200`, o pgAdmin em `http://localhost:5050` e o PostgreSQL publicado no host em `localhost:55432` por padrao para evitar conflito com outras stacks.
+
+## Execucao fora do Docker
+
+Esse modo passa a ser secundario. Se precisar rodar a API fora do container, defina explicitamente `DATABASE_URL` para o host/porta desejados no ambiente local, porque o fluxo padrao do projeto assume o PostgreSQL do Docker no hostname `db`.
 
 ## Credenciais demo
 
