@@ -2,6 +2,7 @@ services:
   api:
     build:
       context: ./apps/api
+    restart: unless-stopped
     ports:
       - "${API_PORT:-8000}:8000"
     environment:
@@ -18,10 +19,17 @@ services:
         condition: service_started
       mqtt:
         condition: service_started
+    healthcheck:
+      test: ["CMD", "php", "-r", "echo file_get_contents('http://127.0.0.1:8000/health');"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
 
   admin:
     build:
       context: ./apps/admin
+    restart: unless-stopped
     ports:
       - "${ADMIN_PORT:-4200}:4200"
     environment:
@@ -30,10 +38,18 @@ services:
     volumes:
       - ./apps/admin:/workspace
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:4200 || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
 
   db:
     image: postgres:16
+    restart: unless-stopped
     ports:
       - "${POSTGRES_PORT:-55432}:5432"
     environment:
@@ -51,23 +67,33 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     ports:
       - "${REDIS_PORT:-6379}:6379"
 
   mqtt:
     image: eclipse-mosquitto:2
+    restart: unless-stopped
     ports:
       - "${MQTT_PORT:-1883}:1883"
 
   pgadmin:
     image: dpage/pgadmin4:8
+    restart: unless-stopped
     ports:
       - "${PGADMIN_PORT:-5050}:80"
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@example.com
       PGADMIN_DEFAULT_PASSWORD: admin123
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:80')\" || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
 
 volumes:
   postgres_data:

@@ -22,6 +22,7 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 - o Core roda na stack `veredas-core` em `c:/VEREDAS/VEREDAS-Core`;
 - o Edge roda separadamente na stack `veredas-edge` em `c:/VEREDAS/VEREDAS-Edge`;
 - a API do Core fica publicada em `localhost:8000` para consumo do admin e para sincronizacao recebida do Edge.
+- o script unificado `c:/VEREDAS/scripts/wsl-stacks.ps1` ou `bash /mnt/c/VEREDAS/scripts/wsl-stacks.sh` opera as duas stacks no WSL.
 
 ## Subida local
 
@@ -31,6 +32,12 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 4. Acessar o admin em `http://localhost:4200`.
 5. Acessar o blog/login interno do Symfony em `http://localhost:8000/en/blog` e `http://localhost:8000/en/login`.
 6. Acessar o primeiro modulo funcional em `http://localhost:8000/en/modules/education`.
+
+## Script unificado no WSL
+
+- `powershell -ExecutionPolicy Bypass -File c:/VEREDAS/scripts/wsl-stacks.ps1 up`
+- `powershell -ExecutionPolicy Bypass -File c:/VEREDAS/scripts/wsl-stacks.ps1 status`
+- `powershell -ExecutionPolicy Bypass -File c:/VEREDAS/scripts/wsl-stacks.ps1 logs`
 
 ## Credenciais demo iniciais
 
