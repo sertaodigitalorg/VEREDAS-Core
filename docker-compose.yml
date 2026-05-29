@@ -1,0 +1,64 @@
+services:
+  api:
+    build:
+      context: ./apps/api
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      APP_ENV: dev
+      APP_NAME: VEREDAS Core API
+      DATABASE_URL: pgsql://${POSTGRES_USER:-veredas}:${POSTGRES_PASSWORD:-veredas_dev}@db:5432/${POSTGRES_DB:-veredas_core}
+      REDIS_URL: redis://redis:6379
+      MQTT_URL: mqtt://mqtt:1883
+    volumes:
+      - ./apps/api:/app
+    depends_on:
+      - db
+      - redis
+      - mqtt
+
+  admin:
+    build:
+      context: ./apps/admin
+    ports:
+      - "${ADMIN_PORT:-4200}:4200"
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ./apps/admin:/workspace
+    depends_on:
+      - api
+
+  db:
+    image: postgis/postgis:16-3.4
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-veredas_core}
+      POSTGRES_USER: ${POSTGRES_USER:-veredas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-veredas_dev}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+
+  mqtt:
+    image: eclipse-mosquitto:2
+    ports:
+      - "${MQTT_PORT:-1883}:1883"
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@veredas.local
+      PGADMIN_DEFAULT_PASSWORD: admin123
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:

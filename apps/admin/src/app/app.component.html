@@ -1,0 +1,17 @@
+<main class="shell">
+  <section class="hero" aria-labelledby="titulo-painel">
+    <p class="eyebrow">VEREDAS Core</p>
+    <h1 id="titulo-painel">Painel administrativo inicial</h1>
+    <p class="summary">
+      Base para a operacao municipal da mobilidade inteligente, com foco em governanca,
+      integracoes publicas e supervisao da sincronizacao com os nos Edge.
+    </p>
+  </section>
+
+  <section class="grid" aria-label="Areas principais do painel">
+    <article class="card" *ngFor="let section of sections">
+      <h2>{{ section.title }}</h2>
+      <p>{{ section.description }}</p>
+    </article>
+  </section>
+</main>

@@ -1,0 +1,17 @@
+{
+  "name": "sertaodigitalorg/veredas-core-api",
+  "description": "Esqueleto inicial da API central do VEREDAS Core.",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": ">=8.2"
+  },
+  "autoload": {
+    "psr-4": {
+      "Veredas\\Core\\": "src/"
+    }
+  },
+  "scripts": {
+    "serve": "php -S 0.0.0.0:8000 -t public public/index.php"
+  }
+}
