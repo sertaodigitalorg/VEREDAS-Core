@@ -81,6 +81,9 @@ Use dentro do WSL em `c:/VEREDAS/VEREDAS-Core`:
 
 ## Documentacao
 
-- arquitetura central em `docs/arquitetura`;
-- integracoes institucionais em `docs/integracoes`;
-- especializacoes de negocio em `docs/modulos`.
+- indice geral: [docs/README.md](docs/README.md)
+- arquitetura central: [docs/arquitetura/core-central.md](docs/arquitetura/core-central.md)
+- integracoes institucionais: [docs/integracoes/README.md](docs/integracoes/README.md)
+- especializacoes de negocio: [docs/modulos/README.md](docs/modulos/README.md)
+- cenarios reais de teste: [docs/modulos/cenarios-reais-teste.md](docs/modulos/cenarios-reais-teste.md)
+- sincronizacao com o Edge: [docs/sincronizacao/edge-core.md](docs/sincronizacao/edge-core.md)
