@@ -14,7 +14,7 @@ Especializar o Core para transporte escolar, da solicitacao do aluno ate a confi
 
 ## Implementacao inicial no Core
 
-- pagina funcional em `apps/api` na rota `/modules/education`;
+- pagina funcional em `apps/core-web` na rota `/modules/education`;
 - endpoint JSON em `/api/v1/modules/education/overview`;
 - consumo de avisos internos do blog marcados com a tag `educacao`;
 - exibicao dos eventos mais recentes persistidos em `sync_event`.

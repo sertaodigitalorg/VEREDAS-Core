@@ -1,10 +1,11 @@
 DC := docker compose
-SERVICES := api admin db redis mqtt pgadmin
-API_EXEC := $(DC) exec api
+SERVICES := core-web portal-aluno db redis mqtt pgadmin
+CORE_WEB_EXEC := $(DC) exec core-web
 
 .PHONY: up down up-all down-all restart-all status logs \
-	up-api down-api up-admin down-admin up-db down-db up-redis down-redis up-mqtt down-mqtt up-pgadmin down-pgadmin \
-	api-shell api-bash api-composer api-console db-create schema-update fixtures-load cache-clear sync-events
+	up-core-web down-core-web up-portal-aluno down-portal-aluno up-db down-db up-redis down-redis up-mqtt down-mqtt up-pgadmin down-pgadmin \
+	core-web-shell core-web-bash core-web-composer core-web-console db-create schema-update fixtures-load cache-clear sync-events \
+	up-api down-api up-admin down-admin api-shell api-bash api-composer api-console
 
 up: up-all
 
@@ -26,17 +27,17 @@ status:
 logs:
 	$(DC) logs --tail=120
 
-up-api:
-	$(DC) up -d --build api
+up-core-web:
+	$(DC) up -d --build core-web
 
-down-api:
-	$(DC) stop api
+down-core-web:
+	$(DC) stop core-web
 
-up-admin:
-	$(DC) up -d --build admin
+up-portal-aluno:
+	$(DC) up -d --build portal-aluno
 
-down-admin:
-	$(DC) stop admin
+down-portal-aluno:
+	$(DC) stop portal-aluno
 
 up-db:
 	$(DC) up -d db
@@ -62,29 +63,45 @@ up-pgadmin:
 down-pgadmin:
 	$(DC) stop pgadmin
 
-api-shell:
-	$(API_EXEC) sh
+core-web-shell:
+	$(CORE_WEB_EXEC) sh
 
-api-bash:
-	$(API_EXEC) bash
+core-web-bash:
+	$(CORE_WEB_EXEC) bash
 
-api-composer:
-	$(API_EXEC) composer install --no-interaction
+core-web-composer:
+	$(CORE_WEB_EXEC) composer install --no-interaction
 
-api-console:
-	$(API_EXEC) php bin/console
+core-web-console:
+	$(CORE_WEB_EXEC) php bin/console
 
 db-create:
-	$(API_EXEC) php bin/console doctrine:database:create --if-not-exists --no-interaction
+	$(CORE_WEB_EXEC) php bin/console doctrine:database:create --if-not-exists --no-interaction
 
 schema-update:
-	$(API_EXEC) php bin/console doctrine:schema:update --force --no-interaction
+	$(CORE_WEB_EXEC) php bin/console doctrine:schema:update --force --no-interaction
 
 fixtures-load:
-	$(API_EXEC) php bin/console doctrine:fixtures:load --no-interaction
+	$(CORE_WEB_EXEC) php bin/console doctrine:fixtures:load --no-interaction
 
 cache-clear:
-	$(API_EXEC) php bin/console cache:clear --no-warmup
+	$(CORE_WEB_EXEC) php bin/console cache:clear --no-warmup
 
 sync-events:
-	$(API_EXEC) php bin/console doctrine:query:sql "SELECT event_id, status, occurred_at FROM sync_event ORDER BY occurred_at DESC LIMIT 20"
+	$(CORE_WEB_EXEC) php bin/console doctrine:query:sql "SELECT event_id, status, occurred_at FROM sync_event ORDER BY occurred_at DESC LIMIT 20"
+
+up-api: up-core-web
+
+down-api: down-core-web
+
+up-admin: up-portal-aluno
+
+down-admin: down-portal-aluno
+
+api-shell: core-web-shell
+
+api-bash: core-web-bash
+
+api-composer: core-web-composer
+
+api-console: core-web-console

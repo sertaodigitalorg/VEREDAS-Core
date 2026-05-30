@@ -4,8 +4,8 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 
 ## Estrutura
 
-- `apps/api`: backend principal em Symfony API.
-- `apps/admin`: painel administrativo em Angular.
+- `apps/core-web`: aplicacao Symfony que concentra home inicial, backoffice em `/admin` e endpoints em `/api`.
+- `apps/portal-aluno`: portal Angular para aluno, pais e responsaveis.
 - `docs`: documentacao funcional e arquitetural do Core.
 - `infra`: infraestrutura compartilhada do ambiente central.
 - `integrations`: conectores e adaptadores para sistemas externos.
@@ -13,15 +13,16 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 
 ## Stack inicial
 
-- Symfony Demo como base do backend em `apps/api`, com login, blog interno e fixtures.
-- Angular standalone como base do admin em `apps/admin`.
+- Symfony Demo como base do `apps/core-web`, com login, blog interno, backoffice e fixtures.
+- Angular standalone como base do `apps/portal-aluno`.
 - PostgreSQL, Redis, MQTT e PgAdmin via `docker-compose.yml`.
 
 ## Execucao em duas stacks Docker no WSL
 
 - o Core roda na stack `veredas-core` em `c:/VEREDAS/VEREDAS-Core`;
 - o Edge roda separadamente na stack `veredas-edge` em `c:/VEREDAS/VEREDAS-Edge`;
-- a API do Core fica publicada em `localhost:8000` para consumo do admin e para sincronizacao recebida do Edge.
+- o `core-web` fica publicado em `localhost:8000` para home inicial, backoffice e sincronizacao recebida do Edge.
+- o `portal-aluno` fica publicado em `localhost:4200` para experiencias externas do aluno, pais e responsaveis.
 - o script unificado `c:/VEREDAS/scripts/wsl-stacks.ps1` ou `bash /mnt/c/VEREDAS/scripts/wsl-stacks.sh` opera as duas stacks no WSL.
 - o `Makefile` da stack Core padroniza subida e parada individual de cada servico.
 
@@ -29,10 +30,11 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 
 1. Copiar `.env.example` para `.env` se quiser customizar portas e credenciais.
 2. Subir os servicos do Core com `docker compose up --build`.
-3. Acessar a API em `http://localhost:8000/health`.
-4. Acessar o admin em `http://localhost:4200`.
+3. Acessar o `core-web` em `http://localhost:8000/health`.
+4. Acessar o `portal-aluno` em `http://localhost:4200`.
 5. Acessar o blog/login interno do Symfony em `http://localhost:8000/pt_BR/blog` e `http://localhost:8000/pt_BR/login`.
-6. Acessar o primeiro modulo funcional em `http://localhost:8000/pt_BR/modules/education`.
+6. Acessar o backoffice interno em `http://localhost:8000/pt_BR/admin/post/`.
+7. Acessar o primeiro modulo funcional em `http://localhost:8000/pt_BR/modules/education`.
 
 ## Makefile da stack Core
 
@@ -42,24 +44,36 @@ Use dentro do WSL em `c:/VEREDAS/VEREDAS-Core`:
 - `make down-all`
 - `make status`
 - `make logs`
-- `make up-api`, `make down-api`
-- `make up-admin`, `make down-admin`
+- `make up-core-web`, `make down-core-web`
+- `make up-portal-aluno`, `make down-portal-aluno`
 - `make up-db`, `make down-db`
 - `make up-redis`, `make down-redis`
 - `make up-mqtt`, `make down-mqtt`
 - `make up-pgadmin`, `make down-pgadmin`
 
-### Alvos de aplicacao no container API
+### Aliases legados
 
-- `make api-shell`: abre `sh` dentro do container `api`.
-- `make api-bash`: abre `bash` dentro do container `api`.
-- `make api-composer`: reinstala dependencias PHP com Composer no container.
-- `make api-console`: executa `php bin/console` no container para complementar com argumentos manuais.
+- `make up-api`, `make down-api`
+- `make up-admin`, `make down-admin`
+
+### Alvos de aplicacao no container core-web
+
+- `make core-web-shell`: abre `sh` dentro do container `core-web`.
+- `make core-web-bash`: abre `bash` dentro do container `core-web`.
+- `make core-web-composer`: reinstala dependencias PHP com Composer no container.
+- `make core-web-console`: executa `php bin/console` no container para complementar com argumentos manuais.
 - `make db-create`: cria o banco configurado se ainda nao existir.
 - `make schema-update`: aplica o schema atual do Doctrine no PostgreSQL.
 - `make fixtures-load`: recarrega os fixtures demo do Core.
 - `make cache-clear`: limpa o cache Symfony.
 - `make sync-events`: consulta os ultimos eventos persistidos em `sync_event`.
+
+Aliases legados disponiveis:
+
+- `make api-shell`
+- `make api-bash`
+- `make api-composer`
+- `make api-console`
 
 ## Script unificado no WSL
 

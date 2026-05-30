@@ -1,7 +1,7 @@
 services:
-  api:
+  core-web:
     build:
-      context: ./apps/api
+      context: ./apps/core-web
     restart: unless-stopped
     ports:
       - "${API_PORT:-8000}:8000"
@@ -26,9 +26,9 @@ services:
       retries: 10
       start_period: 40s
 
-  admin:
+  portal-aluno:
     build:
-      context: ./apps/admin
+      context: ./apps/portal-aluno
     restart: unless-stopped
     ports:
       - "${ADMIN_PORT:-4200}:4200"
@@ -36,9 +36,9 @@ services:
       NODE_ENV: development
       CORE_API_BASE_URL: http://localhost:${API_PORT:-8000}
     volumes:
-      - ./apps/admin:/workspace
+      - ./apps/portal-aluno:/workspace
     depends_on:
-      api:
+      core-web:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:4200 || exit 1"]

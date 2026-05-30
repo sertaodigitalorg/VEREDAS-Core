@@ -26,8 +26,8 @@ Nesse contexto, o Core e responsavel por:
 
 ### Aplicacoes
 
-- Symfony API em `apps/api`;
-- Angular Admin em `apps/admin`.
+- Symfony em `apps/core-web`, concentrando home inicial, backoffice em `/admin` e endpoints em `/api`;
+- Angular em `apps/portal-aluno`, concentrando jornadas externas de aluno, pais e responsaveis.
 
 ### Dados e comunicacao
 
