@@ -2,10 +2,12 @@
 
 Documentacao do contexto central da plataforma.
 
+Para documentacao geral do workspace, manual do usuario e cenarios integrados entre Core e Edge, consulte o repositorio principal: [VEREDAS principal](https://github.com/sertaodigitalorg/VEREDAS/blob/main/docs/README.md).
+
 ## Conteudo
 
 - `arquitetura`: visao arquitetural do Core Central.
 - `integracoes`: referencias das integracoes institucionais.
 - `modulos`: organizacao funcional dos modulos de negocio.
-- `modulos/cenarios-reais-teste.md`: cenarios de teste reais por modulo, persona e ciclo Core-Edge.
+- `modulos/cenarios-reais-teste.md`: cenarios especificos do Core por modulo, persona e ciclo Core-Edge.
 - `sincronizacao`: contratos e fluxo inicial de reconciliacao com o Edge.
