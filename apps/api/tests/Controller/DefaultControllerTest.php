@@ -64,7 +64,7 @@ final class DefaultControllerTest extends WebTestCase
         /** @var Post $blogPost */
         $blogPost = $registry->getRepository(Post::class)->find(1);
 
-        $client->request('GET', \sprintf('/en/blog/posts/%s', $blogPost->getSlug()));
+        $client->request('GET', \sprintf('/pt_BR/blog/posts/%s', $blogPost->getSlug()));
         $this->assertResponseIsSuccessful();
     }
 
@@ -80,7 +80,7 @@ final class DefaultControllerTest extends WebTestCase
         $client->request('GET', $url);
 
         $this->assertResponseRedirects(
-            'http://localhost/en/login',
+            'http://localhost/pt_BR/login',
             Response::HTTP_FOUND,
             \sprintf('The %s secure URL redirects to the login form.', $url)
         );
@@ -89,15 +89,15 @@ final class DefaultControllerTest extends WebTestCase
     public static function getPublicUrls(): \Generator
     {
         yield ['/'];
-        yield ['/en/blog/'];
-        yield ['/en/login'];
+        yield ['/pt_BR/blog/'];
+        yield ['/pt_BR/login'];
     }
 
     public static function getSecureUrls(): \Generator
     {
-        yield ['/en/admin/post/'];
-        yield ['/en/admin/post/new'];
-        yield ['/en/admin/post/1'];
-        yield ['/en/admin/post/1/edit'];
+        yield ['/pt_BR/admin/post/'];
+        yield ['/pt_BR/admin/post/new'];
+        yield ['/pt_BR/admin/post/1'];
+        yield ['/pt_BR/admin/post/1/edit'];
     }
 }

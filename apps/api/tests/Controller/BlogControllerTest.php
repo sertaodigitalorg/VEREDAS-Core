@@ -31,7 +31,7 @@ final class BlogControllerTest extends WebTestCase
     public function testIndex(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/en/blog/');
+        $crawler = $client->request('GET', '/pt_BR/blog/');
 
         $this->assertResponseIsSuccessful();
 
@@ -45,7 +45,7 @@ final class BlogControllerTest extends WebTestCase
     public function testRss(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/en/blog/rss.xml');
+        $crawler = $client->request('GET', '/pt_BR/blog/rss.xml');
 
         $this->assertResponseHeaderSame('Content-Type', 'text/xml; charset=UTF-8');
 
@@ -77,7 +77,7 @@ final class BlogControllerTest extends WebTestCase
         $client->followRedirects();
 
         // Find first blog post
-        $crawler = $client->request('GET', '/en/blog/');
+        $crawler = $client->request('GET', '/pt_BR/blog/');
         $postLink = $crawler->filter('article.post > h2 a')->link();
 
         $client->click($postLink);
@@ -93,7 +93,7 @@ final class BlogControllerTest extends WebTestCase
     public function testAjaxSearch(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/en/blog/search', ['q' => 'lorem']);
+        $crawler = $client->request('GET', '/pt_BR/blog/search', ['q' => 'lorem']);
 
         $this->assertResponseIsSuccessful();
         $this->assertCount(1, $crawler->filter('article.post'));

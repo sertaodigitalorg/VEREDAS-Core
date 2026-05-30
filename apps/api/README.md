@@ -17,8 +17,8 @@ Servico backend principal do Core, agora baseado no projeto oficial `symfony/dem
 - `GET /api/v1/notices`
 - `GET /api/v1/notices/{slug}`
 - `POST /api/v1/sync`
-- `GET /en/blog`
-- `GET /en/login`
+- `GET /pt_BR/blog`
+- `GET /pt_BR/login`
 
 ## Execucao principal no WSL Docker
 

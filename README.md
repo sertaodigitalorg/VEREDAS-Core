@@ -31,8 +31,8 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 2. Subir os servicos do Core com `docker compose up --build`.
 3. Acessar a API em `http://localhost:8000/health`.
 4. Acessar o admin em `http://localhost:4200`.
-5. Acessar o blog/login interno do Symfony em `http://localhost:8000/en/blog` e `http://localhost:8000/en/login`.
-6. Acessar o primeiro modulo funcional em `http://localhost:8000/en/modules/education`.
+5. Acessar o blog/login interno do Symfony em `http://localhost:8000/pt_BR/blog` e `http://localhost:8000/pt_BR/login`.
+6. Acessar o primeiro modulo funcional em `http://localhost:8000/pt_BR/modules/education`.
 
 ## Makefile da stack Core
 

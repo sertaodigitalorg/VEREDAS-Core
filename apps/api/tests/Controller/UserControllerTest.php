@@ -41,7 +41,7 @@ final class UserControllerTest extends WebTestCase
         $client->request($httpMethod, $url);
 
         $this->assertResponseRedirects(
-            'http://localhost/en/login',
+            'http://localhost/pt_BR/login',
             Response::HTTP_FOUND,
             \sprintf('The %s secure URL redirects to the login form.', $url)
         );
@@ -49,8 +49,8 @@ final class UserControllerTest extends WebTestCase
 
     public static function getUrlsForAnonymousUsers(): \Generator
     {
-        yield ['GET', '/en/profile/edit'];
-        yield ['GET', '/en/profile/change-password'];
+        yield ['GET', '/pt_BR/profile/edit'];
+        yield ['GET', '/pt_BR/profile/change-password'];
     }
 
     public function testEditUser(): void
@@ -67,12 +67,12 @@ final class UserControllerTest extends WebTestCase
 
         $client->loginUser($user);
 
-        $client->request('GET', '/en/profile/edit');
+        $client->request('GET', '/pt_BR/profile/edit');
         $client->submitForm('Save changes', [
             'user[email]' => $newUserEmail,
         ]);
 
-        $this->assertResponseRedirects('/en/profile/edit', Response::HTTP_SEE_OTHER);
+        $this->assertResponseRedirects('/pt_BR/profile/edit', Response::HTTP_SEE_OTHER);
 
         $user = $userRepository->findOneByEmail($newUserEmail);
 
@@ -93,7 +93,7 @@ final class UserControllerTest extends WebTestCase
         $newUserPassword = 'new-password';
 
         $client->loginUser($user);
-        $client->request('GET', '/en/profile/change-password');
+        $client->request('GET', '/pt_BR/profile/change-password');
         $client->submitForm('Save changes', [
             'change_password[currentPassword]' => 'kitten',
             'change_password[newPassword][first]' => $newUserPassword,

@@ -68,15 +68,15 @@ class BlogControllerTest extends WebTestCase
 
     public static function getUrlsForRegularUsers(): \Generator
     {
-        yield ['GET', '/en/admin/post/'];
-        yield ['GET', '/en/admin/post/1'];
-        yield ['GET', '/en/admin/post/1/edit'];
-        yield ['POST', '/en/admin/post/1/delete'];
+        yield ['GET', '/pt_BR/admin/post/'];
+        yield ['GET', '/pt_BR/admin/post/1'];
+        yield ['GET', '/pt_BR/admin/post/1/edit'];
+        yield ['POST', '/pt_BR/admin/post/1/delete'];
     }
 
     public function testAdminBackendHomePage(): void
     {
-        $this->client->request('GET', '/en/admin/post/');
+        $this->client->request('GET', '/pt_BR/admin/post/');
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists(
@@ -97,14 +97,14 @@ class BlogControllerTest extends WebTestCase
         $postSummary = $this->generateRandomString(255);
         $postContent = $this->generateRandomString(1024);
 
-        $this->client->request('GET', '/en/admin/post/new');
+        $this->client->request('GET', '/pt_BR/admin/post/new');
         $this->client->submitForm('Create post', [
             'post[title]' => $postTitle,
             'post[summary]' => $postSummary,
             'post[content]' => $postContent,
         ]);
 
-        $this->assertResponseRedirects('/en/admin/post/', Response::HTTP_SEE_OTHER);
+        $this->assertResponseRedirects('/pt_BR/admin/post/', Response::HTTP_SEE_OTHER);
 
         /** @var PostRepository $postRepository */
         $postRepository = static::getContainer()->get(PostRepository::class);
@@ -122,7 +122,7 @@ class BlogControllerTest extends WebTestCase
         $postSummary = $this->generateRandomString(255);
         $postContent = $this->generateRandomString(1024);
 
-        $crawler = $this->client->request('GET', '/en/admin/post/new');
+        $crawler = $this->client->request('GET', '/pt_BR/admin/post/new');
         $form = $crawler->selectButton('Create post')->form([
             'post[title]' => $postTitle,
             'post[summary]' => $postSummary,
@@ -142,7 +142,7 @@ class BlogControllerTest extends WebTestCase
 
     public function testAdminShowPost(): void
     {
-        $this->client->request('GET', '/en/admin/post/1');
+        $this->client->request('GET', '/pt_BR/admin/post/1');
 
         $this->assertResponseIsSuccessful();
     }
@@ -157,12 +157,12 @@ class BlogControllerTest extends WebTestCase
     {
         $newBlogPostTitle = 'Blog Post Title '.mt_rand();
 
-        $this->client->request('GET', '/en/admin/post/1/edit');
+        $this->client->request('GET', '/pt_BR/admin/post/1/edit');
         $this->client->submitForm('Save changes', [
             'post[title]' => $newBlogPostTitle,
         ]);
 
-        $this->assertResponseRedirects('/en/admin/post/1/edit', Response::HTTP_SEE_OTHER);
+        $this->assertResponseRedirects('/pt_BR/admin/post/1/edit', Response::HTTP_SEE_OTHER);
 
         /** @var PostRepository $postRepository */
         $postRepository = static::getContainer()->get(PostRepository::class);
@@ -181,10 +181,10 @@ class BlogControllerTest extends WebTestCase
      */
     public function testAdminDeletePost(): void
     {
-        $crawler = $this->client->request('GET', '/en/admin/post/1');
+        $crawler = $this->client->request('GET', '/pt_BR/admin/post/1');
         $this->client->submit($crawler->filter('#delete-form')->form());
 
-        $this->assertResponseRedirects('/en/admin/post/', Response::HTTP_SEE_OTHER);
+        $this->assertResponseRedirects('/pt_BR/admin/post/', Response::HTTP_SEE_OTHER);
 
         /** @var PostRepository $postRepository */
         $postRepository = static::getContainer()->get(PostRepository::class);
