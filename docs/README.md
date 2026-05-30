@@ -2,7 +2,7 @@
 
 Documentacao do contexto central da plataforma.
 
-Para documentacao geral do workspace, manual do usuario e cenarios integrados entre Core e Edge, consulte o repositorio principal: [VEREDAS principal](https://github.com/sertaodigitalorg/VEREDAS/blob/main/docs/README.md).
+Para documentacao geral do workspace, manual do usuario e cenarios integrados entre Core e Edge, consulte o repositorio principal: [VEREDAS principal](https://github.com/sertaodigitalorg/VEREDAS/blob/main/README.md).
 
 ## Conteudo
 
