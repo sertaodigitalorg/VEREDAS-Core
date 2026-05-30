@@ -15,7 +15,7 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 
 - Symfony Demo como base do `apps/core-web`, com login, blog interno, backoffice, fixtures e frontend Twig com Bootstrap em linguagem visual moderna inspirada em paineis como o Tabler.
 - Angular standalone como base do `apps/portal-aluno`.
-- PostgreSQL, Redis, MQTT e PgAdmin via `docker-compose.yml`.
+- PostgreSQL, Redis, MQTT, PgAdmin e Ollama (IA embarcada local) via `docker-compose.yml`.
 
 ## Execucao em duas stacks Docker no WSL
 
@@ -25,6 +25,7 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 - o `portal-aluno` fica publicado em `localhost:4200` para experiencias externas do aluno, pais e responsaveis.
 - o script unificado `c:/VEREDAS/scripts/wsl-stacks.ps1` ou `bash /mnt/c/VEREDAS/scripts/wsl-stacks.sh` opera as duas stacks no WSL.
 - o `Makefile` da stack Core padroniza subida e parada individual de cada servico.
+- o servico `ollama` fica publicado em `localhost:11434` por padrao para inferencia local no backoffice.
 
 ## Subida local
 
@@ -50,6 +51,23 @@ Use dentro do WSL em `c:/VEREDAS/VEREDAS-Core`:
 - `make up-redis`, `make down-redis`
 - `make up-mqtt`, `make down-mqtt`
 - `make up-pgadmin`, `make down-pgadmin`
+- `make up-ollama`, `make down-ollama`
+- `make ollama-pull-model` (usa `OLLAMA_MODEL`, padrao `llama3.2:3b`)
+- `make ollama-logs`
+
+### IA embarcada no admin (`/admin/ai`)
+
+1. Subir o Core com `make up-all` (ou no minimo `make up-ollama make up-core-web`).
+2. Baixar o modelo local com `make ollama-pull-model`.
+3. Acessar `http://localhost:8000/admin/ai` para testar consultas administrativas via IA local.
+4. Manter `AI_ALLOW_EXTERNAL=0` para operacao com dados sensiveis.
+
+Variaveis de ambiente relevantes:
+
+- `AI_PROVIDER` (padrao `ollama`)
+- `OLLAMA_BASE_URL` (padrao interno `http://ollama:11434`)
+- `OLLAMA_MODEL` (padrao `llama3.2:3b`)
+- `AI_ALLOW_EXTERNAL` (padrao `0`)
 
 ### Aliases legados
 

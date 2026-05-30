@@ -1,4 +1,18 @@
 services:
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
   core-web:
     build:
       context: ./apps/core-web
@@ -12,6 +26,10 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-veredas}:${POSTGRES_PASSWORD:-veredas_dev}@db:5432/${POSTGRES_DB:-veredas_core}?serverVersion=16&charset=utf8
       REDIS_URL: redis://redis:6379
       MQTT_URL: mqtt://mqtt:1883
+      AI_PROVIDER: ${AI_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      AI_ALLOW_EXTERNAL: ${AI_ALLOW_EXTERNAL:-0}
     depends_on:
       db:
         condition: service_healthy
@@ -19,6 +37,8 @@ services:
         condition: service_started
       mqtt:
         condition: service_started
+      ollama:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "php", "-r", "echo file_get_contents('http://127.0.0.1:8000/health');"]
       interval: 15s
@@ -97,3 +117,4 @@ services:
 
 volumes:
   postgres_data:
+  ollama_data:
