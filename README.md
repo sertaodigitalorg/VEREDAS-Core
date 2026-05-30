@@ -13,7 +13,7 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 
 ## Stack inicial
 
-- Symfony Demo como base do `apps/core-web`, com login, blog interno, backoffice e fixtures.
+- Symfony Demo como base do `apps/core-web`, com login, blog interno, backoffice, fixtures e frontend Twig com Bootstrap em linguagem visual moderna inspirada em paineis como o Tabler.
 - Angular standalone como base do `apps/portal-aluno`.
 - PostgreSQL, Redis, MQTT e PgAdmin via `docker-compose.yml`.
 
