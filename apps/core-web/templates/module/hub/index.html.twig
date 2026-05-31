@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Hub de Modulos | VEREDAS Core{% endblock %}
+
+{% block main %}
+    <div class="page-hero">
+        <p class="section-heading-eyebrow">Canal publico</p>
+        <h1>Hub de Modulos</h1>
+        <p class="page-intro mb-0">Pagina de orientacao publica com fluxos, portas de entrada e links de apoio para cada modulo do VEREDAS.</p>
+    </div>
+
+    <div class="content-card mb-4">
+        <div class="section-heading">
+            <div>
+                <p class="section-heading-eyebrow">Modulos disponiveis</p>
+                <h2>Escolha um modulo para entender o fluxo</h2>
+                <p class="section-heading-subtitle">Cada pagina apresenta objetivo, jornada e acessos relacionados ao dominio de politica publica.</p>
+            </div>
+        </div>
+
+        <div class="hero-grid">
+            {% for item in modules %}
+                <a class="hub-card-link" href="{{ path(item.route) }}">
+                    <article class="hub-card feature-card">
+                        <div class="hub-card-icon">
+                            <twig:ux:icon name="{{ item.icon }}"/>
+                        </div>
+                        <h3>{{ item.title }}</h3>
+                        <p class="page-intro mb-3">{{ item.description }}</p>
+                        <span class="hub-card-action">Acessar modulo <twig:ux:icon name="tabler:arrow-right"/></span>
+                    </article>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="content-card">
+        <div class="section-heading">
+            <div>
+                <p class="section-heading-eyebrow">Acessos publicos e operacionais</p>
+                <h2>PWAs e canais de informacao</h2>
+                <p class="section-heading-subtitle">Links para uso externo e operacional. Canais da stack Edge podem ser habilitados conforme ambiente.</p>
+            </div>
+        </div>
+
+        <div class="hero-grid">
+            {% for channel in publicChannels %}
+                <article class="feature-card">
+                    <div class="hub-card-icon">
+                        <twig:ux:icon name="{{ channel.icon }}"/>
+                    </div>
+                    <h3>{{ channel.title }}</h3>
+                    <p class="page-intro">{{ channel.description }}</p>
+                    {% if channel.url %}
+                        <a class="btn btn-outline-secondary" href="{{ channel.url }}" target="_blank" rel="noopener noreferrer">
+                            Abrir canal
+                        </a>
+                    {% else %}
+                        <div class="empty-state-card">Disponivel quando a stack Edge estiver publicada no ambiente.</div>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block body_id 'admin_post_show' %}
+
+{% block main %}
+    <div class="content-card">
+        <div class="section-heading">
+            <div>
+                <p class="section-heading-eyebrow">Detalhe da publicacao</p>
+                <h1>{{ post.title }}</h1>
+            </div>
+        </div>
+
+        <p class="post-metadata">
+            <span class="metadata"><twig:ux:icon name="tabler:calendar-month"/> {{ post.publishedAt|format_datetime('long', 'medium', '', 'UTC') }}</span>
+            <span class="metadata"><twig:ux:icon name="tabler:user"/> {{ post.author.fullName }}</span>
+        </p>
+
+        <div class="post-summary">
+            <p class="mb-0"><strong>{{ 'label.summary'|trans }}</strong>: {{ post.summary }}</p>
+        </div>
+
+        {{ post.content|markdown_to_html|sanitize_html }}
+
+        {{ include('blog/_post_tags.html.twig') }}
+    </div>
+{% endblock %}
+
+{% block sidebar %}
+    <div class="section">
+        <div class="sidebar-card">
+            <p class="sidebar-card-title">Editar conteudo</p>
+            <div class="d-grid">
+                <a href="{{ path('admin_post_edit', {id: post.id}) }}" class="btn btn-lg btn-success">
+                    <twig:ux:icon name="tabler:pencil"/> {{ 'action.edit_contents'|trans }}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="sidebar-card">
+            <p class="sidebar-card-title">Excluir publicacao</p>
+            {{ include('admin/blog/_delete_form.html.twig', {post: post}, with_context: false) }}
+        </div>
+    </div>
+
+    {{ parent() }}
+
+    {{ show_source_code(_self) }}
+{% endblock %}

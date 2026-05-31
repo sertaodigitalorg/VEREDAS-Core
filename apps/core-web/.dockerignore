@@ -1,0 +1,11 @@
+.git
+.idea
+.vscode
+node_modules
+vendor
+var
+.phpunit.cache
+.env.local
+.env.test.local
+npm-debug.log
+yarn-error.log

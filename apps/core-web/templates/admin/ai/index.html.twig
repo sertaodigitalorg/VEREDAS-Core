@@ -1,0 +1,87 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block body_id 'admin_ai' %}
+
+{% block main %}
+    <div class="page-hero">
+        <p class="section-heading-eyebrow">IA embarcada</p>
+        <h1>Assistente local do Core</h1>
+        <p class="page-intro mb-0">Consultas administrativas com processamento local via Ollama para reduzir exposicao de dados sensiveis.</p>
+    </div>
+
+    <div class="hero-grid mb-4">
+        <div class="feature-card">
+            <p class="section-heading-eyebrow">Status da infraestrutura</p>
+            <h3>Conexao com o motor local</h3>
+            {% if status.ok %}
+                <p class="mb-1"><strong>Ollama:</strong> Online</p>
+                <p class="table-meta mb-0">Modelos disponiveis detectados: {{ status.models }}</p>
+            {% else %}
+                <p class="mb-1"><strong>Ollama:</strong> Offline</p>
+                <p class="table-meta mb-0">{{ status.error ?: 'Servico nao respondeu.' }}</p>
+            {% endif %}
+        </div>
+
+        <div class="feature-card">
+            <p class="section-heading-eyebrow">Configuracao ativa</p>
+            <h3>Politica de IA</h3>
+            <ul>
+                <li><strong>Provider:</strong> {{ aiProvider }}</li>
+                <li><strong>Endpoint local:</strong> {{ ollamaBaseUrl }}</li>
+                <li><strong>Modelo:</strong> {{ ollamaModel }}</li>
+                <li><strong>Provedor externo permitido:</strong> {{ aiAllowExternal ? 'Sim' : 'Nao' }}</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="content-card mb-4">
+        <div class="section-heading">
+            <div>
+                <p class="section-heading-eyebrow">Consulta guiada</p>
+                <h2>Perguntar ao assistente local</h2>
+                <p class="section-heading-subtitle">Evite inserir dados alem do necessario e priorize contexto minimo para atender LGPD.</p>
+            </div>
+        </div>
+
+        <form method="post" action="{{ path('admin_ai_ask') }}" class="d-flex flex-column gap-3">
+            <input type="hidden" name="_token" value="{{ csrf_token('admin_ai_ask') }}">
+            <label for="prompt" class="form-label">Pergunta</label>
+            <textarea id="prompt" name="prompt" class="form-control" rows="7" required placeholder="Ex.: Qual foi a entrada e saida do aluno Joao da Silva hoje na rota 12?">{{ prompt }}</textarea>
+            <div>
+                <button type="submit" class="btn btn-primary">
+                    <twig:ux:icon name="tabler:send"/> Consultar IA local
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {% if result is not null %}
+        <div class="content-card">
+            <div class="section-heading">
+                <div>
+                    <p class="section-heading-eyebrow">Resposta</p>
+                    <h2>Resultado da inferencia</h2>
+                    <p class="section-heading-subtitle">Modelo usado: {{ result.model }}</p>
+                </div>
+            </div>
+
+            {% if result.ok %}
+                <div class="empty-state-card" style="white-space: pre-wrap;">{{ result.text }}</div>
+            {% else %}
+                <div class="empty-state-card">{{ result.error ?: 'Falha ao consultar o modelo local.' }}</div>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block sidebar %}
+    <div class="sidebar-card">
+        <p class="sidebar-card-title">Privacidade</p>
+        <p>Esta area foi pensada para uso com IA local no Core. Nao envie dados pessoais para provedores externos sem regra formal de anonimizacao e auditoria.</p>
+    </div>
+
+    <div class="sidebar-card">
+        <p class="sidebar-card-title">Fluxo recomendado</p>
+        <p>1) Subir o servico Ollama. 2) Baixar o modelo configurado. 3) Testar pergunta no admin. 4) Restringir acessos por perfil.</p>
+    </div>
+{% endblock %}

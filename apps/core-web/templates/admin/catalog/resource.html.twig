@@ -1,0 +1,100 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block body_id 'admin_catalog_resource' %}
+
+{% block main %}
+    <div class="page-hero">
+        <p class="section-heading-eyebrow">CRUD do cadastro</p>
+        <h1>{{ resource.title }}</h1>
+        <p class="page-intro mb-4">{{ resource.description }}</p>
+
+        <div class="resource-actions">
+            <a class="btn btn-primary" href="{{ path(hubRoute) }}">
+                <twig:ux:icon name="tabler:layout-grid"/> Voltar ao hub
+            </a>
+            <a class="btn btn-outline-secondary" href="#crud-acoes">
+                <twig:ux:icon name="tabler:list-details"/> Ver acoes do CRUD
+            </a>
+        </div>
+    </div>
+
+    <div class="content-card mb-4">
+        <div class="section-heading">
+            <div>
+                <p class="section-heading-eyebrow">Campos principais</p>
+                <h2>Estrutura inicial do cadastro</h2>
+                <p class="section-heading-subtitle">Campos-base para a primeira versao do CRUD administrativo.</p>
+            </div>
+        </div>
+
+        <div class="resource-pill-list">
+            {% for field in resource.fields %}
+                <span class="resource-pill">{{ field }}</span>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="crud-acoes" class="content-card mb-4">
+        <div class="section-heading">
+            <div>
+                <p class="section-heading-eyebrow">Fluxo de CRUD</p>
+                <h2>Acoes que esta tela deve suportar</h2>
+            </div>
+        </div>
+
+        <div class="hero-grid mt-0">
+            <div class="feature-card">
+                <h3>Criar</h3>
+                <p class="page-intro mb-0">Incluir novo registro com validacoes e relacoes minimas do cadastro.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Listar</h3>
+                <p class="page-intro mb-0">Pesquisar, filtrar, ordenar e localizar rapidamente registros ativos e inativos.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Editar</h3>
+                <p class="page-intro mb-0">Ajustar dados cadastrais, rastreando situacao operacional e dependencias.</p>
+            </div>
+            <div class="feature-card">
+                <h3>Inativar</h3>
+                <p class="page-intro mb-0">Encerrar uso sem perder historico e integridade das referencias do sistema.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-card">
+        <div class="section-heading">
+            <div>
+                <p class="section-heading-eyebrow">Dependencias</p>
+                <h2>Cadastros relacionados</h2>
+            </div>
+        </div>
+
+        {% if resource.dependencies is empty %}
+            <div class="empty-state-card">Este cadastro pode ser implantado de forma independente na primeira fase.</div>
+        {% else %}
+            <ul class="resource-bullet-list mb-0">
+                {% for dependency in resource.dependencies %}
+                    <li>{{ dependency }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block sidebar %}
+    <div class="sidebar-card">
+        <p class="sidebar-card-title">Hub de origem</p>
+        <p>{{ hubTitle }}</p>
+        <div class="d-grid">
+            <a class="btn btn-outline-secondary" href="{{ path(hubRoute) }}">
+                <twig:ux:icon name="tabler:arrow-left"/> Abrir hub
+            </a>
+        </div>
+    </div>
+
+    <div class="sidebar-card">
+        <p class="sidebar-card-title">Escopo desta pagina</p>
+        <p>Esta tela organiza o CRUD do cadastro, mesmo antes da etapa de modelagem persistente do dominio.</p>
+    </div>
+{% endblock %}

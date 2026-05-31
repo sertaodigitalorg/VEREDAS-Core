@@ -1,0 +1,39 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block body_id 'admin_catalog_hub' %}
+
+{% block main %}
+    <div class="page-hero">
+        <p class="section-heading-eyebrow">{{ eyebrow }}</p>
+        <h1>{{ title }}</h1>
+        <p class="page-intro mb-0">{{ description }}</p>
+    </div>
+
+    <div class="hero-grid mt-0">
+        {% for registry in registries %}
+            <a class="hub-card-link" href="{{ path(routeName, {slug: registry.slug}) }}">
+                <article class="feature-card hub-card">
+                    <div class="hub-card-icon">
+                        <twig:ux:icon name="{{ registry.icon }}" />
+                    </div>
+                    <p class="section-heading-eyebrow">Cadastro</p>
+                    <h3>{{ registry.title }}</h3>
+                    <p class="page-intro">{{ registry.description }}</p>
+                    <p class="hub-card-action mb-0">Abrir gestao do cadastro <twig:ux:icon name="tabler:arrow-right"/></p>
+                </article>
+            </a>
+        {% endfor %}
+    </div>
+{% endblock %}
+
+{% block sidebar %}
+    <div class="sidebar-card">
+        <p class="sidebar-card-title">Como usar este hub</p>
+        <p>Cada card leva a uma pagina de gestao preparada como entrada de CRUD para o cadastro escolhido.</p>
+    </div>
+
+    <div class="sidebar-card">
+        <p class="sidebar-card-title">Estrutura de navegacao</p>
+        <p>O menu superior do admin fica plano, sem dropdown, para manter acesso rapido a Dashboard, Educacao, Base Operacional e Comunicados.</p>
+    </div>
+{% endblock %}

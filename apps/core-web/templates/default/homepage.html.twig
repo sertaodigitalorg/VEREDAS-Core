@@ -1,0 +1,92 @@
+{% extends 'base.html.twig' %}
+
+{% block body_id 'homepage' %}
+
+{#
+    the homepage is a special page which displays neither a header nor a footer.
+    this is done with the 'trick' of defining empty Twig blocks without any content
+#}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block body %}
+    <div class="page-header">
+        <div>
+            <p class="section-heading-eyebrow mb-2">Plataforma Central</p>
+            <h1>{{ 'title.homepage'|trans|raw }}</h1>
+            <p class="page-intro mb-0">Painel de operacao para gestores municipais com visao de cadastros, rotas, modulos e acompanhamento de execucao em campo.</p>
+        </div>
+    </div>
+
+    <div class="page-hero">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-7">
+                <img src="{{ asset('images/veredas-logo.png') }}" alt="Logo VEREDAS" class="home-hero-logo">
+                <p class="section-heading-eyebrow">Gestao municipal</p>
+                <h2 class="mb-3">Tome decisao com informacao clara: equipe, frota, modulos e atendimento em um unico lugar.</h2>
+                <p class="page-intro mb-4">Aqui o gestor acompanha a operacao diaria, organiza cadastros essenciais, acessa modulos de politica publica e direciona equipes para execucao com mais previsibilidade.</p>
+                <div class="d-flex flex-wrap gap-3 justify-content-center">
+                    <a class="btn btn-primary btn-lg" href="{{ path('blog_index') }}">
+                        <twig:ux:icon name="tabler:speakerphone" font-size="21px" /> Comunicados internos
+                    </a>
+                    <a class="btn btn-outline-secondary btn-lg" href="{{ path('admin_dashboard') }}">
+                        <twig:ux:icon name="tabler:layout-dashboard" font-size="21px" /> Entrar no painel
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="hero-grid">
+                    <div class="metric-card">
+                        <div class="metric-value">Painel do gestor</div>
+                        <p class="metric-label">Acesso ao backoffice para acompanhar indicadores, cadastros e operacao.</p>
+                        <a class="hub-card-action" href="{{ path('admin_dashboard') }}">
+                            Abrir painel <twig:ux:icon name="tabler:arrow-right"/>
+                        </a>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">Central de integracao</div>
+                        <p class="metric-label">Camada de integracao para consumir eventos, metadados e sincronizacao.</p>
+                        <a class="hub-card-action" href="/api/v1/health">
+                            Ver status da API <twig:ux:icon name="tabler:arrow-right"/>
+                        </a>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">Hub de modulos</div>
+                        <p class="metric-label">Pagina publica com trilhas de operacao, fluxos e canais por modulo.</p>
+                        <a class="hub-card-action" href="{{ path('modules_hub') }}">
+                            Explorar modulos <twig:ux:icon name="tabler:arrow-right"/>
+                        </a>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">IA embarcada</div>
+                        <p class="metric-label">Assistente local para apoiar consultas operacionais com foco em privacidade.</p>
+                        <a class="hub-card-action" href="{{ path('admin_ai_index') }}">
+                            Ir para IA <twig:ux:icon name="tabler:arrow-right"/>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hero-grid">
+        <div class="feature-card">
+            <p class="section-heading-eyebrow">Mural interno</p>
+            <h3>Comunicacao da operacao</h3>
+            <p class="page-intro mb-4">Centralize avisos da secretaria, orientacoes para equipes e atualizacoes de rotina para reduzir ruido no dia a dia.</p>
+            <a class="btn btn-outline-secondary" href="{{ path('blog_index') }}">
+                <twig:ux:icon name="tabler:article"/> Explorar mural
+            </a>
+        </div>
+
+        <div class="feature-card">
+            <p class="section-heading-eyebrow">Canal publico de modulos</p>
+            <h3>Fluxos, acessos e orientacoes</h3>
+            <p class="page-intro mb-4">Acesse o hub publico de modulos para consultar explicacoes por dominio, links de operacao e portas de entrada para usuarios externos.</p>
+            <a class="btn btn-outline-secondary" href="{{ path('modules_hub') }}">
+                <twig:ux:icon name="tabler:category"/> Abrir hub de modulos
+            </a>
+        </div>
+    </div>
+{% endblock %}

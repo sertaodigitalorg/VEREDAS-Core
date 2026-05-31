@@ -1,0 +1,75 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block body_id 'admin_post_index' %}
+
+{% block main %}
+    <div class="content-card">
+        <div class="section-heading">
+            <div>
+                <p class="section-heading-eyebrow">Backoffice do Core</p>
+                <h1>{{ 'title.post_list'|trans }}</h1>
+                <p class="section-heading-subtitle">Gerencie comunicados internos e acompanhe o conteúdo operacional publicado no Core Web.</p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-modern table-middle-aligned">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'label.title'|trans }}</th>
+                        <th scope="col"><twig:ux:icon name="tabler:calendar-month"/> {{ 'label.published_at'|trans }}</th>
+                        <th scope="col" class="text-end"><twig:ux:icon name="tabler:settings"/> {{ 'label.actions'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for post in posts %}
+                    <tr>
+                        <td>
+                            <div class="table-title">{{ post.title }}</div>
+                            <p class="table-meta">Conteudo administrativo do Core Web.</p>
+                        </td>
+                        {#
+                            It's not mandatory to set the timezone in format_datetime(). This is done to
+                            avoid errors when the 'intl' PHP extension is not available and the application
+                            is forced to use the limited "intl polyfill", which only supports UTC and GMT
+                        #}
+                        <td>{{ post.publishedAt|format_datetime('medium', 'short', '', 'UTC') }}</td>
+                        <td class="text-end">
+                            <div class="item-actions">
+                                <a href="{{ path('admin_post_show', {id: post.id}) }}" class="btn btn-sm btn-outline-secondary">
+                                    <twig:ux:icon name="tabler:eye"/> {{ 'action.show'|trans }}
+                                </a>
+
+                                <a href="{{ path('admin_post_edit', {id: post.id}) }}" class="btn btn-sm btn-primary">
+                                    <twig:ux:icon name="tabler:pencil"/> {{ 'action.edit'|trans }}
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="3" class="empty-state">{{ 'post.no_posts_found'|trans }}</td>
+                   </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}
+
+{% block sidebar %}
+    <div class="section actions">
+        <div class="sidebar-card">
+            <p class="sidebar-card-title">Novo comunicado</p>
+            <div class="d-grid">
+                <a href="{{ path('admin_post_new') }}" class="btn btn-lg btn-success">
+                    <twig:ux:icon name="tabler:pencil"/> {{ 'action.create_post'|trans }}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {{ parent() }}
+
+    {{ show_source_code(_self) }}
+{% endblock %}

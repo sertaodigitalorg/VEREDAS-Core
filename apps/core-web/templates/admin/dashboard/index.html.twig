@@ -1,0 +1,167 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block body_id 'admin_dashboard' %}
+
+{% block main %}
+    <div class="page-hero">
+        <p class="section-heading-eyebrow">Painel principal</p>
+        <h1>Dashboard operacional do admin</h1>
+        <p class="page-intro mb-0">Esta e a pagina principal do backoffice. Ela concentra atalhos, leitura operacional do Core e a base de cadastros necessaria para o transporte e a sincronizacao com o Edge.</p>
+
+        <div class="hero-grid">
+            {% for metric in metrics %}
+                <div class="metric-card">
+                    <div class="metric-value">{{ metric.value }}</div>
+                    <p class="metric-label">{{ metric.label }}</p>
+                    <p class="table-meta mb-0">{{ metric.description }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="hero-grid mb-4">
+        <div class="feature-card">
+            <p class="section-heading-eyebrow">Acesso rapido</p>
+            <h3>Operacoes do backoffice</h3>
+            <p class="page-intro mb-4">Use o dashboard como ponto de entrada do admin e siga para os fluxos de comunicados, modulos e acompanhamento operacional.</p>
+            <div class="d-flex flex-wrap gap-3">
+                <a class="btn btn-primary" href="{{ path('admin_education_hub') }}">
+                    <twig:ux:icon name="tabler:school"/> Hub de Educacao
+                </a>
+                <a class="btn btn-outline-secondary" href="{{ path('admin_operations_hub') }}">
+                    <twig:ux:icon name="tabler:building-warehouse"/> Base Operacional
+                </a>
+                <a class="btn btn-primary" href="{{ path('admin_post_index') }}">
+                    <twig:ux:icon name="tabler:list"/> Lista de posts
+                </a>
+                <a class="btn btn-outline-secondary" href="{{ path('admin_post_new') }}">
+                    <twig:ux:icon name="tabler:pencil"/> Novo comunicado
+                </a>
+                <a class="btn btn-outline-secondary" href="{{ path('module_education_index') }}">
+                    <twig:ux:icon name="tabler:school"/> Modulo educacao
+                </a>
+                <a class="btn btn-primary" href="{{ path('admin_ai_index') }}">
+                    <twig:ux:icon name="tabler:cpu"/> IA embarcada
+                </a>
+            </div>
+        </div>
+
+        <div class="feature-card">
+            <p class="section-heading-eyebrow">Cadastros prioritarios</p>
+            <h3>O que precisa existir em <code>/admin</code></h3>
+            <p class="page-intro mb-0">O admin agora separa cadastros do modulo Educacao e uma Base Operacional com estruturas comuns a todos os modulos.</p>
+        </div>
+    </div>
+
+    <div class="content-card mb-4">
+        <div class="section-heading">
+            <div>
+                <p class="section-heading-eyebrow">Cadastros administrativos</p>
+                <h2>Estrutura recomendada do <code>/admin</code></h2>
+                <p class="section-heading-subtitle">A base inicial abaixo cobre transporte escolar, operacao em campo e sustentacao do Edge.</p>
+            </div>
+        </div>
+
+        <div class="hero-grid">
+            {% for group in registrationGroups %}
+                <div class="feature-card">
+                    <h3>{{ group.title }}</h3>
+                    <ul>
+                        {% for item in group.items %}
+                            <li>{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="content-card mb-4">
+        <div class="section-heading">
+            <div>
+                <p class="section-heading-eyebrow">Sincronizacao</p>
+                <h2>Ultimos eventos recebidos</h2>
+                <p class="section-heading-subtitle">Leitura rapida dos registros mais recentes de integracao entre Edge e Core.</p>
+            </div>
+        </div>
+
+        {% if latestSyncEvents is empty %}
+            <div class="empty-state-card">Nenhum evento de sincronizacao foi recebido ainda.</div>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-modern table-middle-aligned">
+                    <thead>
+                        <tr>
+                            <th>Evento</th>
+                            <th>Edge</th>
+                            <th>Status</th>
+                            <th>Recebido em</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in latestSyncEvents %}
+                            <tr>
+                                <td>
+                                    <div class="table-title">{{ event.eventName }}</div>
+                                    <p class="table-meta mb-0">{{ event.aggregateType ?: 'sem agregado' }}{% if event.aggregateId %} · {{ event.aggregateId }}{% endif %}</p>
+                                </td>
+                                <td>{{ event.edgeId }}</td>
+                                <td>{{ event.status }}</td>
+                                <td>{{ event.receivedAt|date('d/m/Y H:i') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="content-card">
+        <div class="section-heading">
+            <div>
+                <p class="section-heading-eyebrow">Comunicacao interna</p>
+                <h2>Seus comunicados recentes</h2>
+            </div>
+        </div>
+
+        {% if recentPosts is empty %}
+            <div class="empty-state-card">Voce ainda nao publicou comunicados no Core Web.</div>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-modern table-middle-aligned">
+                    <thead>
+                        <tr>
+                            <th>Titulo</th>
+                            <th>Publicado em</th>
+                            <th class="text-end">Acoes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for post in recentPosts %}
+                            <tr>
+                                <td>
+                                    <div class="table-title">{{ post.title }}</div>
+                                    <p class="table-meta mb-0">{{ post.summary }}</p>
+                                </td>
+                                <td>{{ post.publishedAt|format_datetime('medium', 'short', '', 'UTC') }}</td>
+                                <td class="text-end">
+                                    <div class="item-actions">
+                                        <a href="{{ path('admin_post_show', {id: post.id}) }}" class="btn btn-sm btn-outline-secondary">
+                                            <twig:ux:icon name="tabler:eye"/> Exibir
+                                        </a>
+                                        <a href="{{ path('admin_post_edit', {id: post.id}) }}" class="btn btn-sm btn-primary">
+                                            <twig:ux:icon name="tabler:pencil"/> Editar
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block sidebar %}
+{% endblock %}
