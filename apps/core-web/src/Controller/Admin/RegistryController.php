@@ -4,206 +4,28 @@
 
 namespace App\Controller\Admin;
 
+use App\Education\RegistryCatalog;
 use App\Entity\User;
+use App\Entity\Education\AbstractEducationEntity;
+use App\Form\EducationEntityType;
+use App\Pagination\Paginator;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/admin')]
 #[IsGranted(User::ROLE_ADMIN)]
 final class RegistryController extends AbstractController
 {
-    private const EDUCATION_REGISTRIES = [
-        'alunos' => [
-            'title' => 'Alunos',
-            'description' => 'Cadastro mestre dos estudantes atendidos pelo transporte e pelas rotinas operacionais da educacao.',
-            'icon' => 'tabler:school',
-            'fields' => ['Codigo interno', 'Nome completo', 'Data de nascimento', 'Escola', 'Turma', 'Turno', 'Situacao da matricula'],
-            'dependencies' => ['Escolas', 'Turmas', 'Turnos', 'Responsaveis'],
-        ],
-        'responsaveis' => [
-            'title' => 'Responsaveis',
-            'description' => 'Vincula pais, maes ou responsaveis legais aos alunos e registra contatos para comunicacao e autorizacoes.',
-            'icon' => 'tabler:users',
-            'fields' => ['Nome completo', 'CPF', 'Telefone', 'Endereco', 'Grau de parentesco', 'Contato principal'],
-            'dependencies' => ['Alunos', 'Enderecos operacionais'],
-        ],
-        'matriculas' => [
-            'title' => 'Matriculas',
-            'description' => 'Controla a vinculacao do aluno com escola, etapa, turma, turno e status letivo.',
-            'icon' => 'tabler:id-badge-2',
-            'fields' => ['Aluno', 'Ano letivo', 'Escola', 'Turma', 'Turno', 'Situacao', 'Data de ingresso'],
-            'dependencies' => ['Alunos', 'Escolas', 'Turmas', 'Calendario letivo'],
-        ],
-        'escolas' => [
-            'title' => 'Escolas',
-            'description' => 'Mantem as unidades escolares, seus codigos, enderecos e a capacidade operacional associada.',
-            'icon' => 'tabler:building-community',
-            'fields' => ['Nome da unidade', 'Codigo INEP', 'Endereco', 'Rede', 'Gestor responsavel', 'Latitude e longitude'],
-            'dependencies' => ['Enderecos operacionais'],
-        ],
-        'turmas' => [
-            'title' => 'Turmas',
-            'description' => 'Organiza as turmas por serie, escola, ano letivo e capacidade para suportar roteirizacao e alocacao.',
-            'icon' => 'tabler:users-group',
-            'fields' => ['Codigo da turma', 'Escola', 'Serie ou etapa', 'Turno', 'Capacidade', 'Professor regente'],
-            'dependencies' => ['Escolas', 'Turnos', 'Calendario letivo'],
-        ],
-        'turnos' => [
-            'title' => 'Turnos',
-            'description' => 'Define janelas de entrada e saida para montar rotas escolares e controles de presenca.',
-            'icon' => 'tabler:clock-hour-8',
-            'fields' => ['Nome do turno', 'Hora de entrada', 'Hora de saida', 'Tolerancia', 'Tipo de jornada'],
-            'dependencies' => ['Calendario letivo'],
-        ],
-        'calendario-letivo' => [
-            'title' => 'Calendario letivo',
-            'description' => 'Define dias letivos, recessos, feriados e excecoes que impactam transporte e operacao escolar.',
-            'icon' => 'tabler:calendar-event',
-            'fields' => ['Ano letivo', 'Data', 'Tipo do dia', 'Observacao', 'Aplica em toda a rede'],
-            'dependencies' => ['Escolas', 'Turnos'],
-        ],
-        'linhas-escolares' => [
-            'title' => 'Linhas escolares',
-            'description' => 'Estrutura as linhas e rotas do transporte escolar com referencia a escola, veiculo e equipe.',
-            'icon' => 'tabler:route',
-            'fields' => ['Codigo da linha', 'Descricao', 'Escola atendida', 'Veiculo padrao', 'Motorista titular', 'Monitor titular'],
-            'dependencies' => ['Veiculos', 'Motoristas', 'Monitores', 'Escolas'],
-        ],
-        'paradas-escolares' => [
-            'title' => 'Paradas escolares',
-            'description' => 'Mantem pontos de embarque e desembarque com geolocalizacao e regras de seguranca.',
-            'icon' => 'tabler:map-pin',
-            'fields' => ['Nome da parada', 'Endereco', 'Latitude e longitude', 'Regra de embarque', 'Status'],
-            'dependencies' => ['Linhas escolares', 'Enderecos operacionais'],
-        ],
-        'vinculos-transporte' => [
-            'title' => 'Vinculos de transporte',
-            'description' => 'Relaciona aluno, responsavel, linha, parada e condicoes especiais para a execucao da rota.',
-            'icon' => 'tabler:link',
-            'fields' => ['Aluno', 'Responsavel', 'Linha', 'Parada', 'Tipo de atendimento', 'Observacoes'],
-            'dependencies' => ['Alunos', 'Responsaveis', 'Linhas escolares', 'Paradas escolares'],
-        ],
-        'solicitacoes' => [
-            'title' => 'Solicitacoes de transporte',
-            'description' => 'Centraliza pedidos, analises e aprovacoes para ingresso ou mudanca no transporte escolar.',
-            'icon' => 'tabler:clipboard-text',
-            'fields' => ['Protocolo', 'Aluno', 'Solicitante', 'Tipo da solicitacao', 'Status', 'Motivo da analise'],
-            'dependencies' => ['Alunos', 'Responsaveis', 'Motivos de ocorrencia'],
-        ],
-    ];
-
-    private const SHARED_REGISTRIES = [
-        'veiculos' => [
-            'title' => 'Veiculos',
-            'description' => 'Cadastro dos ativos de frota utilizados em educacao e nos demais modulos operacionais.',
-            'icon' => 'tabler:bus',
-            'fields' => ['Placa', 'Prefixo', 'Modelo', 'Capacidade', 'Acessibilidade', 'Status operacional'],
-            'dependencies' => ['Operadores e prestadores'],
-        ],
-        'motoristas' => [
-            'title' => 'Motoristas',
-            'description' => 'Base unica de condutores vinculados a rotas, veiculos e jornadas operacionais.',
-            'icon' => 'tabler:steering-wheel',
-            'fields' => ['Nome completo', 'CPF', 'CNH', 'Validade da CNH', 'Operador', 'Status'],
-            'dependencies' => ['Operadores e prestadores'],
-        ],
-        'monitores' => [
-            'title' => 'Monitores',
-            'description' => 'Base transversal de monitores e acompanhantes de bordo para operacoes escolares e assistenciais.',
-            'icon' => 'tabler:user-heart',
-            'fields' => ['Nome completo', 'CPF', 'Telefone', 'Qualificacao', 'Operador', 'Status'],
-            'dependencies' => ['Operadores e prestadores'],
-        ],
-        'dispositivos-edge' => [
-            'title' => 'Dispositivos Edge',
-            'description' => 'Registra unidades embarcadas, identidade do edge e parametros de sincronizacao com o Core.',
-            'icon' => 'tabler:device-laptop',
-            'fields' => ['Edge ID', 'Serial', 'Veiculo vinculado', 'Versao', 'Ultima sincronizacao', 'Status'],
-            'dependencies' => ['Veiculos'],
-        ],
-        'garagens-patios' => [
-            'title' => 'Garagens e patios',
-            'description' => 'Mantem bases de apoio, garagens e locais de saida e retorno das frotas.',
-            'icon' => 'tabler:building-warehouse',
-            'fields' => ['Nome da base', 'Endereco', 'Responsavel', 'Capacidade de frota', 'Horario de operacao'],
-            'dependencies' => ['Enderecos operacionais'],
-        ],
-        'operadores-prestadores' => [
-            'title' => 'Operadores e prestadores',
-            'description' => 'Centraliza empresas, cooperativas e equipes responsaveis pela execucao operacional.',
-            'icon' => 'tabler:briefcase',
-            'fields' => ['Razao social', 'CNPJ', 'Contato', 'Tipo de contrato', 'Status'],
-            'dependencies' => ['Garagens e patios'],
-        ],
-        'usuarios-internos' => [
-            'title' => 'Usuarios internos',
-            'description' => 'Cadastro dos usuarios com acesso ao backoffice, auditoria e operacao administrativa.',
-            'icon' => 'tabler:user-shield',
-            'fields' => ['Nome', 'Username', 'Email', 'Perfil', 'Ultimo acesso', 'Status'],
-            'dependencies' => ['Perfis e permissoes'],
-        ],
-        'perfis-permissoes' => [
-            'title' => 'Perfis e permissoes',
-            'description' => 'Estrutura de autorizacao do Core para limitar acesso a modulos, cadastros e acoes sensiveis.',
-            'icon' => 'tabler:shield-check',
-            'fields' => ['Nome do perfil', 'Escopo', 'Permissoes de leitura', 'Permissoes de escrita', 'Status'],
-            'dependencies' => ['Usuarios internos'],
-        ],
-        'motivos-ocorrencia' => [
-            'title' => 'Motivos de ocorrencia',
-            'description' => 'Tabela padrao de justificativas, excecoes e classificacoes para eventos operacionais.',
-            'icon' => 'tabler:alert-triangle',
-            'fields' => ['Codigo', 'Descricao', 'Categoria', 'Modulo de aplicacao', 'Ativo'],
-            'dependencies' => ['Usuarios internos'],
-        ],
-        'enderecos-operacionais' => [
-            'title' => 'Enderecos operacionais',
-            'description' => 'Base transversal de logradouros, bairros, referencias e geolocalizacao para uso em todos os modulos.',
-            'icon' => 'tabler:map-search',
-            'fields' => ['CEP', 'Logradouro', 'Numero', 'Bairro', 'Cidade', 'Latitude e longitude'],
-            'dependencies' => [],
-        ],
-    ];
-
-    private const HEALTH_REGISTRIES = [
-        'pacientes' => [
-            'title' => 'Pacientes',
-            'description' => 'Cadastro de pacientes com identificacao, contatos e informacoes essenciais para o atendimento municipal.',
-            'icon' => 'tabler:user-heart',
-            'fields' => ['Nome completo', 'CPF ou CNS', 'Data de nascimento', 'Unidade de referencia', 'Contato principal', 'Status'],
-            'dependencies' => ['Unidades de saude', 'Enderecos operacionais'],
-        ],
-        'profissionais-saude' => [
-            'title' => 'Profissionais de saude',
-            'description' => 'Base de medicos, enfermeiros e equipes de apoio para agendas e execucao assistencial.',
-            'icon' => 'tabler:stethoscope',
-            'fields' => ['Nome completo', 'Registro profissional', 'Especialidade', 'Unidade', 'Escala', 'Status'],
-            'dependencies' => ['Unidades de saude'],
-        ],
-        'unidades-saude' => [
-            'title' => 'Unidades de saude',
-            'description' => 'Cadastro de UBS, hospitais e pontos de atendimento para vinculacao operacional e assistencial.',
-            'icon' => 'tabler:building-hospital',
-            'fields' => ['Nome da unidade', 'CNES', 'Endereco', 'Gestor', 'Tipo da unidade', 'Status'],
-            'dependencies' => ['Enderecos operacionais'],
-        ],
-        'agendamentos' => [
-            'title' => 'Agendamentos',
-            'description' => 'Controle de consultas, retornos e prioridades para organizar fluxos de atendimento.',
-            'icon' => 'tabler:calendar-time',
-            'fields' => ['Paciente', 'Profissional', 'Especialidade', 'Data e horario', 'Tipo', 'Status'],
-            'dependencies' => ['Pacientes', 'Profissionais de saude', 'Unidades de saude'],
-        ],
-        'transporte-sanitario' => [
-            'title' => 'Transporte sanitario',
-            'description' => 'Vinculacao de pacientes, rotas e veiculos para deslocamentos assistenciais e regulados.',
-            'icon' => 'tabler:ambulance',
-            'fields' => ['Paciente', 'Origem', 'Destino', 'Data', 'Veiculo', 'Prioridade'],
-            'dependencies' => ['Pacientes', 'Veiculos', 'Motoristas', 'Motivos de ocorrencia'],
-        ],
-    ];
+    public function __construct(
+        private readonly RegistryCatalog $catalog,
+    ) {
+    }
 
     /**
      * Renders the education hub as a card-based entry point for all module registries.
@@ -216,7 +38,7 @@ final class RegistryController extends AbstractController
             'Cadastros do modulo educacao organizados em cards para abrir a pagina de gestao de cada dominio.',
             'Modulo educacao',
             'admin_education_registry',
-            self::normalizeRegistries(self::EDUCATION_REGISTRIES),
+            $this->catalog->education(),
         );
     }
 
@@ -231,7 +53,7 @@ final class RegistryController extends AbstractController
             'Cadastros estruturantes compartilhados entre educacao e demais modulos do VEREDAS Core.',
             'Cadastros comuns',
             'admin_operations_registry',
-            self::normalizeRegistries(self::SHARED_REGISTRIES),
+            $this->catalog->shared(),
         );
     }
 
@@ -246,7 +68,7 @@ final class RegistryController extends AbstractController
             'Cadastros do modulo saude para organizar atendimento, equipes e operacao assistencial.',
             'Modulo saude',
             'admin_health_registry',
-            self::normalizeRegistries(self::HEALTH_REGISTRIES),
+            $this->catalog->health(),
         );
     }
 
@@ -254,14 +76,82 @@ final class RegistryController extends AbstractController
      * Renders the management page for a single education registry.
      */
     #[Route('/education/{slug}', name: 'admin_education_registry', methods: ['GET'])]
-    public function educationRegistry(string $slug): Response
-    {
-        return $this->renderResource(
-            self::EDUCATION_REGISTRIES,
-            $slug,
-            'Hub de Educacao',
-            'admin_education_hub',
-        );
+    public function educationRegistry(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        string $slug,
+    ): Response {
+        $registry = $this->findEducationRegistry($slug);
+
+        $filters = [
+            'q' => trim((string) $request->query->get('q', '')),
+            'status' => $this->normalizeStatus((string) $request->query->get('status', 'active')),
+            'sort' => $this->normalizeSort((string) $request->query->get('sort', 'updatedAt')),
+            'direction' => $this->normalizeDirection((string) $request->query->get('direction', 'desc')),
+        ];
+
+        $paginator = (new Paginator($this->buildRegistryQuery($entityManager, $registry, $filters)))
+            ->paginate(max(1, $request->query->getInt('page', 1)));
+
+        return $this->render('admin/registry/index.html.twig', [
+            'registry' => $registry,
+            'paginator' => $paginator,
+            'filters' => $filters,
+            'rows' => $this->buildRegistryRows($paginator->getResults(), $registry),
+            'indexRoute' => 'admin_education_registry',
+            'newRoute' => 'admin_education_registry_new',
+            'editRoute' => 'admin_education_registry_edit',
+            'inactivateRoute' => 'admin_education_registry_inactivate',
+            'hubRoute' => 'admin_education_hub',
+        ]);
+    }
+
+    #[Route('/education/{slug}/new', name: 'admin_education_registry_new', methods: ['GET', 'POST'])]
+    public function educationNew(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        string $slug,
+    ): Response {
+        $registry = $this->findEducationRegistry($slug);
+        $record = $this->instantiateRegistryEntity($registry);
+
+        return $this->handleRegistryForm($request, $entityManager, $registry, $record, true, 'admin_education_registry', 'admin_education_registry_inactivate');
+    }
+
+    #[Route('/education/{slug}/{id}/edit', name: 'admin_education_registry_edit', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET', 'POST'])]
+    public function educationEdit(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        string $slug,
+        int $id,
+    ): Response {
+        $registry = $this->findEducationRegistry($slug);
+        $record = $this->findRegistryEntity($entityManager, $registry, $id);
+
+        return $this->handleRegistryForm($request, $entityManager, $registry, $record, false, 'admin_education_registry', 'admin_education_registry_inactivate');
+    }
+
+    #[Route('/education/{slug}/{id}/inactivate', name: 'admin_education_registry_inactivate', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['POST'])]
+    public function educationInactivate(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        string $slug,
+        int $id,
+    ): Response {
+        $registry = $this->findEducationRegistry($slug);
+        $record = $this->findRegistryEntity($entityManager, $registry, $id);
+
+        /** @var string|null $token */
+        $token = $request->getPayload()->get('token');
+
+        if ($this->isCsrfTokenValid('education_inactivate_'.$record->getId(), $token)) {
+            $record->setIsActive(false);
+            $record->touch();
+            $entityManager->flush();
+            $this->addFlash('success', 'Registro inativado com sucesso.');
+        }
+
+        return $this->redirectToRoute('admin_education_registry', ['slug' => $slug], Response::HTTP_SEE_OTHER);
     }
 
     /**
@@ -271,8 +161,7 @@ final class RegistryController extends AbstractController
     public function operationsRegistry(string $slug): Response
     {
         return $this->renderResource(
-            self::SHARED_REGISTRIES,
-            $slug,
+            $this->catalog->sharedRegistry($slug),
             'Base Operacional',
             'admin_operations_hub',
         );
@@ -282,18 +171,87 @@ final class RegistryController extends AbstractController
      * Renders the management page for a single health registry.
      */
     #[Route('/health/{slug}', name: 'admin_health_registry', methods: ['GET'])]
-    public function healthRegistry(string $slug): Response
+    public function healthRegistry(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        string $slug,
+    ): Response
     {
-        return $this->renderResource(
-            self::HEALTH_REGISTRIES,
-            $slug,
-            'Hub de Saude',
-            'admin_health_hub',
-        );
+        $registry = $this->findHealthRegistry($slug);
+
+        $filters = [
+            'q' => trim((string) $request->query->get('q', '')),
+            'status' => $this->normalizeStatus((string) $request->query->get('status', 'active')),
+            'sort' => $this->normalizeSort((string) $request->query->get('sort', 'updatedAt')),
+            'direction' => $this->normalizeDirection((string) $request->query->get('direction', 'desc')),
+        ];
+
+        $paginator = (new Paginator($this->buildRegistryQuery($entityManager, $registry, $filters)))
+            ->paginate(max(1, $request->query->getInt('page', 1)));
+
+        return $this->render('admin/registry/index.html.twig', [
+            'registry' => $registry,
+            'paginator' => $paginator,
+            'filters' => $filters,
+            'rows' => $this->buildRegistryRows($paginator->getResults(), $registry),
+            'indexRoute' => 'admin_health_registry',
+            'newRoute' => 'admin_health_registry_new',
+            'editRoute' => 'admin_health_registry_edit',
+            'inactivateRoute' => 'admin_health_registry_inactivate',
+            'hubRoute' => 'admin_health_hub',
+        ]);
+    }
+
+    #[Route('/health/{slug}/new', name: 'admin_health_registry_new', methods: ['GET', 'POST'])]
+    public function healthNew(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        string $slug,
+    ): Response {
+        $registry = $this->findHealthRegistry($slug);
+        $record = $this->instantiateRegistryEntity($registry);
+
+        return $this->handleRegistryForm($request, $entityManager, $registry, $record, true, 'admin_health_registry', 'admin_health_registry_inactivate');
+    }
+
+    #[Route('/health/{slug}/{id}/edit', name: 'admin_health_registry_edit', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET', 'POST'])]
+    public function healthEdit(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        string $slug,
+        int $id,
+    ): Response {
+        $registry = $this->findHealthRegistry($slug);
+        $record = $this->findRegistryEntity($entityManager, $registry, $id);
+
+        return $this->handleRegistryForm($request, $entityManager, $registry, $record, false, 'admin_health_registry', 'admin_health_registry_inactivate');
+    }
+
+    #[Route('/health/{slug}/{id}/inactivate', name: 'admin_health_registry_inactivate', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['POST'])]
+    public function healthInactivate(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        string $slug,
+        int $id,
+    ): Response {
+        $registry = $this->findHealthRegistry($slug);
+        $record = $this->findRegistryEntity($entityManager, $registry, $id);
+
+        /** @var string|null $token */
+        $token = $request->getPayload()->get('token');
+
+        if ($this->isCsrfTokenValid('education_inactivate_'.$record->getId(), $token)) {
+            $record->setIsActive(false);
+            $record->touch();
+            $entityManager->flush();
+            $this->addFlash('success', 'Registro inativado com sucesso.');
+        }
+
+        return $this->redirectToRoute('admin_health_registry', ['slug' => $slug], Response::HTTP_SEE_OTHER);
     }
 
     /**
-     * @param array<string, array<string, mixed>> $registries
+     * @param array<int, array<string, mixed>> $registries
      */
     private function renderHub(
         string $title,
@@ -312,40 +270,286 @@ final class RegistryController extends AbstractController
     }
 
     /**
-     * @param array<string, array<string, mixed>> $registries
+     * @param array<string, mixed> $resource
      */
     private function renderResource(
-        array $registries,
-        string $slug,
+        array $resource,
         string $hubTitle,
         string $hubRoute,
     ): Response {
-        if (!isset($registries[$slug])) {
-            throw $this->createNotFoundException(sprintf('Cadastro "%s" nao encontrado.', $slug));
-        }
-
-        $resource = $registries[$slug];
-
         return $this->render('admin/catalog/resource.html.twig', [
-            'resource' => ['slug' => $slug] + $resource,
+            'resource' => $resource,
             'hubTitle' => $hubTitle,
             'hubRoute' => $hubRoute,
         ]);
     }
 
     /**
-     * @param array<string, array<string, mixed>> $registries
+     * @param array<string, mixed> $registry
+     */
+    private function handleRegistryForm(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        array $registry,
+        AbstractEducationEntity $record,
+        bool $isNew,
+        string $indexRoute,
+        string $inactivateRoute,
+    ): Response {
+        $form = $this->createForm(EducationEntityType::class, $record, [
+            'registry' => $registry,
+        ]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $record->touch();
+
+            if ($isNew) {
+                $entityManager->persist($record);
+            }
+
+            $entityManager->flush();
+
+            $this->addFlash('success', $isNew ? 'Registro criado com sucesso.' : 'Registro atualizado com sucesso.');
+
+            return $this->redirectToRoute($indexRoute, ['slug' => $registry['slug']], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('admin/registry/form.html.twig', [
+            'registry' => $registry,
+            'record' => $record,
+            'form' => $form,
+            'isNew' => $isNew,
+            'indexRoute' => $indexRoute,
+            'inactivateRoute' => $inactivateRoute,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function findEducationRegistry(string $slug): array
+    {
+        try {
+            return $this->catalog->educationRegistry($slug);
+        } catch (\InvalidArgumentException) {
+            throw $this->createNotFoundException(sprintf('Cadastro "%s" nao encontrado.', $slug));
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function findHealthRegistry(string $slug): array
+    {
+        try {
+            return $this->catalog->healthRegistry($slug);
+        } catch (\InvalidArgumentException) {
+            throw $this->createNotFoundException(sprintf('Cadastro "%s" nao encontrado.', $slug));
+        }
+    }
+
+    private function instantiateRegistryEntity(array $registry): AbstractEducationEntity
+    {
+        /** @var class-string<AbstractEducationEntity>|null $class */
+        $class = $registry['entity'] ?? null;
+
+        if (null === $class || !is_a($class, AbstractEducationEntity::class, true)) {
+            throw new \LogicException('Cadastro de educacao sem entidade configurada.');
+        }
+
+        return new $class();
+    }
+
+    private function findRegistryEntity(EntityManagerInterface $entityManager, array $registry, int $id): AbstractEducationEntity
+    {
+        /** @var class-string<AbstractEducationEntity> $class */
+        $class = $registry['entity'];
+        $record = $entityManager->find($class, $id);
+
+        if (!$record instanceof AbstractEducationEntity) {
+            throw $this->createNotFoundException('Registro de educacao nao encontrado.');
+        }
+
+        return $record;
+    }
+
+    /**
+     * @param array<string, mixed> $registry
+     * @param array<string, string> $filters
+     */
+    private function buildRegistryQuery(EntityManagerInterface $entityManager, array $registry, array $filters): QueryBuilder
+    {
+        /** @var class-string<object> $class */
+        $class = $registry['entity'];
+        $repository = $entityManager->getRepository($class);
+
+        if (!method_exists($repository, 'createQueryBuilder')) {
+            throw new \LogicException('Repositorio sem suporte a QueryBuilder para cadastro de educacao.');
+        }
+
+        /** @var QueryBuilder $qb */
+        $qb = $repository->createQueryBuilder('item');
+        $joins = [];
+
+        if ('inactive' === $filters['status']) {
+            $qb->andWhere('item.isActive = :isActive')->setParameter('isActive', false);
+        } elseif ('all' !== $filters['status']) {
+            $qb->andWhere('item.isActive = :isActive')->setParameter('isActive', true);
+        }
+
+        /** @var array<int, string> $searchFields */
+        $searchFields = $registry['search'] ?? [];
+        foreach ($this->extractSearchTerms($filters['q']) as $index => $term) {
+            $parameter = 'term_'.$index;
+            $orExpressions = [];
+
+            foreach ($searchFields as $path) {
+                $orExpressions[] = $this->resolveFieldExpression($qb, $joins, $path).' LIKE :'.$parameter;
+            }
+
+            if ([] !== $orExpressions) {
+                $qb->andWhere($qb->expr()->orX(...$orExpressions))
+                    ->setParameter($parameter, '%'.$term.'%');
+            }
+        }
+
+        /** @var array<string, string> $sorts */
+        $sorts = $registry['sorts'] ?? [];
+        $sortPath = $sorts[$filters['sort']] ?? 'updatedAt';
+        $sortField = $this->resolveFieldExpression($qb, $joins, $sortPath);
+
+        $qb->orderBy($sortField, strtoupper($filters['direction']))
+            ->addOrderBy('item.id', 'DESC');
+
+        return $qb;
+    }
+
+    /**
+     * @param iterable<int, AbstractEducationEntity> $results
+     * @param array<string, mixed> $registry
      *
      * @return array<int, array<string, mixed>>
      */
-    private static function normalizeRegistries(array $registries): array
+    private function buildRegistryRows(iterable $results, array $registry): array
     {
-        $items = [];
+        /** @var array<string, string> $list */
+        $list = $registry['list'] ?? [];
+        $rows = [];
 
-        foreach ($registries as $slug => $registry) {
-            $items[] = ['slug' => $slug] + $registry;
+        foreach ($results as $entity) {
+            $rows[] = [
+                'id' => $entity->getId(),
+                'display' => $this->formatEntityValue($this->readEntityPath($entity, $list['display'] ?? 'id')),
+                'reference' => $this->formatEntityValue($this->readEntityPath($entity, $list['reference'] ?? 'id')),
+                'context' => $this->formatEntityValue($this->readEntityPath($entity, $list['context'] ?? 'id')),
+                'isActive' => $entity->isActive(),
+                'updatedAt' => $entity->getUpdatedAt(),
+            ];
         }
 
-        return $items;
+        return $rows;
+    }
+
+    /**
+     * @param array<string, string> $joins
+     */
+    private function resolveFieldExpression(QueryBuilder $qb, array &$joins, string $path): string
+    {
+        if (!str_contains($path, '.')) {
+            return 'item.'.$path;
+        }
+
+        $parts = explode('.', $path);
+        $alias = 'item';
+        $joinedPath = '';
+
+        foreach (array_slice($parts, 0, -1) as $part) {
+            $joinedPath = '' === $joinedPath ? $part : $joinedPath.'.'.$part;
+
+            if (!isset($joins[$joinedPath])) {
+                $joinAlias = 'join_'.count($joins);
+                $qb->leftJoin($alias.'.'.$part, $joinAlias);
+                $joins[$joinedPath] = $joinAlias;
+            }
+
+            $alias = $joins[$joinedPath];
+        }
+
+        return $alias.'.'.end($parts);
+    }
+
+    private function readEntityPath(object $entity, string $path): mixed
+    {
+        $value = $entity;
+
+        foreach (explode('.', $path) as $segment) {
+            if (null === $value) {
+                return null;
+            }
+
+            $getter = 'get'.ucfirst($segment);
+            $isser = 'is'.ucfirst($segment);
+
+            if (method_exists($value, $getter)) {
+                $value = $value->{$getter}();
+                continue;
+            }
+
+            if (method_exists($value, $isser)) {
+                $value = $value->{$isser}();
+                continue;
+            }
+
+            return null;
+        }
+
+        return $value;
+    }
+
+    /**
+     * @return string[]
+     */
+    private function extractSearchTerms(string $query): array
+    {
+        $terms = preg_split('/\s+/', trim($query));
+
+        if (!is_array($terms)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_unique($terms), static fn (string $term): bool => '' !== $term));
+    }
+
+    private function formatEntityValue(mixed $value): string
+    {
+        if (null === $value) {
+            return '';
+        }
+
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format('d/m/Y');
+        }
+
+        if (is_bool($value)) {
+            return $value ? 'Sim' : 'Nao';
+        }
+
+        return trim((string) $value);
+    }
+
+    private function normalizeStatus(string $status): string
+    {
+        return in_array($status, ['active', 'inactive', 'all'], true) ? $status : 'active';
+    }
+
+    private function normalizeSort(string $sort): string
+    {
+        return in_array($sort, ['display', 'reference', 'context', 'createdAt', 'updatedAt'], true) ? $sort : 'updatedAt';
+    }
+
+    private function normalizeDirection(string $direction): string
+    {
+        return 'asc' === strtolower($direction) ? 'asc' : 'desc';
     }
 }

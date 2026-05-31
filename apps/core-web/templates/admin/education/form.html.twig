@@ -1,0 +1,69 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block body_id 'admin_education_registry_form' %}
+
+{% block main %}
+    <div class="page-hero">
+        <p class="section-heading-eyebrow">CRUD do cadastro</p>
+        <h1>{{ isNew ? 'Incluir novo ' ~ registry.title|lower : 'Editar ' ~ registry.title|lower }}</h1>
+        <p class="page-intro mb-4">{{ registry.description }}</p>
+
+        <div class="resource-actions">
+            <a class="btn btn-outline-secondary" href="{{ path('admin_education_registry', {slug: registry.slug}) }}">
+                <twig:ux:icon name="tabler:arrow-left"/> Voltar para a lista
+            </a>
+        </div>
+    </div>
+
+    <div class="content-card">
+        <div class="section-heading">
+            <div>
+                <p class="section-heading-eyebrow">Formulario dinamico</p>
+                <h2>{{ isNew ? 'Preencha os dados do novo registro' : 'Atualize os dados do registro' }}</h2>
+            </div>
+        </div>
+
+        {{ form_start(form) }}
+            <div class="row g-3">
+                {% for field in registry.fields %}
+                    <div class="col-12 {{ field.type == 'textarea' ? '' : 'col-lg-6' }}">
+                        {{ form_row(attribute(form, field.property)) }}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="resource-actions mt-4">
+                <button class="btn btn-primary" type="submit">
+                    <twig:ux:icon name="tabler:device-floppy"/> {{ isNew ? 'Salvar registro' : 'Salvar alteracoes' }}
+                </button>
+                <a class="btn btn-outline-secondary" href="{{ path('admin_education_registry', {slug: registry.slug}) }}">Cancelar</a>
+            </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}
+
+{% block sidebar %}
+    <div class="sidebar-card">
+        <p class="sidebar-card-title">Campos previstos</p>
+        <ul class="resource-bullet-list mb-0">
+            {% for field in registry.fields %}
+                <li>{{ field.label }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    {% if not isNew and record.isActive %}
+        <div class="sidebar-card">
+            <p class="sidebar-card-title">Inativacao</p>
+            <p>Inative o registro sem apagar o historico do cadastro.</p>
+            <form method="post" action="{{ path('admin_education_registry_inactivate', {slug: registry.slug, id: record.id}) }}">
+                <input type="hidden" name="token" value="{{ csrf_token('education_inactivate_' ~ record.id) }}">
+                <div class="d-grid">
+                    <button class="btn btn-outline-secondary" type="submit">
+                        <twig:ux:icon name="tabler:archive"/> Inativar registro
+                    </button>
+                </div>
+            </form>
+        </div>
+    {% endif %}
+{% endblock %}

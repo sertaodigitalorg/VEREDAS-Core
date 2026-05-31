@@ -1,0 +1,178 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block body_id 'admin_registry_index' %}
+
+{% block main %}
+    <div class="page-hero">
+        <p class="section-heading-eyebrow">CRUD do cadastro</p>
+        <h1>{{ registry.title }}</h1>
+        <p class="page-intro mb-4">{{ registry.description }}</p>
+
+        <div class="resource-actions">
+            <a class="btn btn-primary" href="{{ path(newRoute, {slug: registry.slug}) }}">
+                <twig:ux:icon name="tabler:plus"/> Incluir novo
+            </a>
+            <a class="btn btn-outline-secondary" href="{{ path(hubRoute) }}">
+                <twig:ux:icon name="tabler:layout-grid"/> Voltar ao hub
+            </a>
+        </div>
+    </div>
+
+    <div class="content-card mb-4">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-lg-5">
+                <label class="form-label" for="registry-search">Busca</label>
+                <input id="registry-search" class="form-control" type="search" name="q" value="{{ filters.q }}" placeholder="Pesquisar por registro, referencia ou contexto">
+            </div>
+            <div class="col-md-3 col-lg-2">
+                <label class="form-label" for="registry-status">Status</label>
+                <select id="registry-status" class="form-select" name="status">
+                    <option value="active" {{ filters.status == 'active' ? 'selected' }}>Ativos</option>
+                    <option value="inactive" {{ filters.status == 'inactive' ? 'selected' }}>Inativos</option>
+                    <option value="all" {{ filters.status == 'all' ? 'selected' }}>Todos</option>
+                </select>
+            </div>
+            <div class="col-md-3 col-lg-2">
+                <label class="form-label" for="registry-sort">Ordenar por</label>
+                <select id="registry-sort" class="form-select" name="sort">
+                    <option value="updatedAt" {{ filters.sort == 'updatedAt' ? 'selected' }}>Atualizacao</option>
+                    <option value="display" {{ filters.sort == 'display' ? 'selected' }}>Registro</option>
+                    <option value="reference" {{ filters.sort == 'reference' ? 'selected' }}>Referencia</option>
+                    <option value="context" {{ filters.sort == 'context' ? 'selected' }}>Contexto</option>
+                    <option value="createdAt" {{ filters.sort == 'createdAt' ? 'selected' }}>Criacao</option>
+                </select>
+            </div>
+            <div class="col-md-3 col-lg-2">
+                <label class="form-label" for="registry-direction">Direcao</label>
+                <select id="registry-direction" class="form-select" name="direction">
+                    <option value="desc" {{ filters.direction == 'desc' ? 'selected' }}>Descendente</option>
+                    <option value="asc" {{ filters.direction == 'asc' ? 'selected' }}>Ascendente</option>
+                </select>
+            </div>
+            <div class="col-lg-1 d-grid">
+                <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="content-card">
+        <div class="section-heading">
+            <div>
+                <p class="section-heading-eyebrow">Grid</p>
+                <h2>Lista paginada do cadastro</h2>
+                <p class="section-heading-subtitle">{{ paginator.numResults }} registro(s) localizado(s).</p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-modern table-middle-aligned">
+                <thead>
+                    <tr>
+                        <th scope="col">
+                            <a href="{{ path(indexRoute, {slug: registry.slug, q: filters.q, status: filters.status, sort: 'display', direction: filters.sort == 'display' and filters.direction == 'asc' ? 'desc' : 'asc'}) }}">Registro</a>
+                        </th>
+                        <th scope="col">
+                            <a href="{{ path(indexRoute, {slug: registry.slug, q: filters.q, status: filters.status, sort: 'reference', direction: filters.sort == 'reference' and filters.direction == 'asc' ? 'desc' : 'asc'}) }}">Referencia</a>
+                        </th>
+                        <th scope="col">
+                            <a href="{{ path(indexRoute, {slug: registry.slug, q: filters.q, status: filters.status, sort: 'context', direction: filters.sort == 'context' and filters.direction == 'asc' ? 'desc' : 'asc'}) }}">Contexto</a>
+                        </th>
+                        <th scope="col">Status</th>
+                        <th scope="col">
+                            <a href="{{ path(indexRoute, {slug: registry.slug, q: filters.q, status: filters.status, sort: 'updatedAt', direction: filters.sort == 'updatedAt' and filters.direction == 'asc' ? 'desc' : 'asc'}) }}">Atualizado em</a>
+                        </th>
+                        <th scope="col" class="text-end">Acoes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <td>
+                            <div class="table-title">{{ row.display ?: 'Sem identificacao' }}</div>
+                        </td>
+                        <td>{{ row.reference ?: 'Sem referencia' }}</td>
+                        <td>{{ row.context ?: 'Sem contexto' }}</td>
+                        <td>
+                            <span class="badge text-bg-{{ row.isActive ? 'success' : 'secondary' }}">{{ row.isActive ? 'Ativo' : 'Inativo' }}</span>
+                        </td>
+                        <td>{{ row.updatedAt|format_datetime('short', 'short', '', 'UTC') }}</td>
+                        <td class="text-end">
+                            <div class="item-actions justify-content-end">
+                                <a href="{{ path(editRoute, {slug: registry.slug, id: row.id}) }}" class="btn btn-sm btn-primary">
+                                    <twig:ux:icon name="tabler:pencil"/> Editar
+                                </a>
+                                {% if row.isActive %}
+                                    <form method="post" action="{{ path(inactivateRoute, {slug: registry.slug, id: row.id}) }}">
+                                        <input type="hidden" name="token" value="{{ csrf_token('education_inactivate_' ~ row.id) }}">
+                                        <button class="btn btn-sm btn-outline-secondary" type="submit">
+                                            <twig:ux:icon name="tabler:archive"/> Inativar
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="empty-state">Nenhum registro encontrado para os filtros informados.</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if paginator.hasToPaginate %}
+        <div class="pagination-shell">
+            <ul class="pagination pagination-lg">
+                {% if paginator.hasPreviousPage %}
+                    <li class="page-item page-item-nav">
+                        <a class="page-link" href="{{ path(indexRoute, {slug: registry.slug, page: paginator.previousPage, q: filters.q, status: filters.status, sort: filters.sort, direction: filters.direction}) }}">Anterior</a>
+                    </li>
+                {% else %}
+                    <li class="page-item page-item-nav disabled"><span class="page-link">Anterior</span></li>
+                {% endif %}
+
+                {% for i in 1..paginator.lastPage %}
+                    {% if i == paginator.currentPage %}
+                        <li class="page-item page-item-index active"><span class="page-link">{{ i }}</span></li>
+                    {% else %}
+                        <li class="page-item page-item-index"><a class="page-link" href="{{ path(indexRoute, {slug: registry.slug, page: i, q: filters.q, status: filters.status, sort: filters.sort, direction: filters.direction}) }}">{{ i }}</a></li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if paginator.hasNextPage %}
+                    <li class="page-item page-item-nav">
+                        <a class="page-link" href="{{ path(indexRoute, {slug: registry.slug, page: paginator.nextPage, q: filters.q, status: filters.status, sort: filters.sort, direction: filters.direction}) }}">Proxima</a>
+                    </li>
+                {% else %}
+                    <li class="page-item page-item-nav disabled"><span class="page-link">Proxima</span></li>
+                {% endif %}
+            </ul>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block sidebar %}
+    <div class="sidebar-card">
+        <p class="sidebar-card-title">Campos principais</p>
+        <div class="resource-pill-list">
+            {% for field in registry.fields %}
+                <span class="resource-pill">{{ field.label }}</span>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="sidebar-card">
+        <p class="sidebar-card-title">Cadastros relacionados</p>
+        {% if registry.dependencies is empty %}
+            <p class="mb-0">Este cadastro pode ser mantido sem dependencias na primeira fase.</p>
+        {% else %}
+            <ul class="resource-bullet-list mb-0">
+                {% for dependency in registry.dependencies %}
+                    <li>{{ dependency }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endblock %}
