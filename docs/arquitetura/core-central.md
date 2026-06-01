@@ -27,7 +27,7 @@ Nesse contexto, o Core e responsavel por:
 ### Aplicacoes
 
 - Symfony em `apps/core-web`, concentrando home inicial, backoffice em `/admin`, endpoints em `/api` e frontend Twig com Bootstrap em linguagem visual moderna inspirada em paineis como o Tabler;
-- Angular em `apps/portal-aluno`, concentrando jornadas externas de aluno, pais e responsaveis.
+- frontend web/PWA publicado no repositorio `VEREDAS-PWA`, com o app `portal-aluno` concentrando jornadas externas de aluno, pais e responsaveis.
 
 ### Dados e comunicacao
 
@@ -77,6 +77,16 @@ O Core nao executa a operacao embarcada localmente. Seu papel e:
 - receber sincronizacoes offline posteriores;
 - consolidar eventos e trilhas de auditoria;
 - redistribuir atualizacoes para paines administrativos e integracoes.
+
+## Relacao com os canais PWA
+
+Os canais externos nao sao mantidos dentro do repositorio do Core. O papel do Core e:
+
+- publicar APIs e fallback web para os apps do repositorio `VEREDAS-PWA`;
+- centralizar autenticacao, cadastro mestre e regras institucionais compartilhadas;
+- manter URLs e contratos estaveis para `portal-aluno`, `pwa-motorista`, `pwa-monitor` e `pwa-paciente`.
+
+O detalhamento desses canais esta em `docs/arquitetura/canais-externos.md`.
 
 ## Integracao com Plataforma360
 

@@ -114,6 +114,7 @@ Aliases legados disponiveis:
 - documentacao geral do workspace: [VEREDAS principal](https://github.com/sertaodigitalorg/VEREDAS/blob/main/README.md)
 - indice geral: [docs/README.md](docs/README.md)
 - arquitetura central: [docs/arquitetura/core-central.md](docs/arquitetura/core-central.md)
+- canais externos PWA: [docs/arquitetura/canais-externos.md](docs/arquitetura/canais-externos.md)
 - integracoes institucionais: [docs/integracoes/README.md](docs/integracoes/README.md)
 - especializacoes de negocio: [docs/modulos/README.md](docs/modulos/README.md)
 - cenarios especificos do Core: [docs/modulos/cenarios-reais-teste.md](docs/modulos/cenarios-reais-teste.md)
