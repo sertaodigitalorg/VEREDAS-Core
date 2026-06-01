@@ -1,6 +1,14 @@
 # Portal Aluno
 
-Aplicacao Angular voltada a aluno, pais e responsaveis, consumindo os endpoints publicos e autenticados do Core.
+Historico local do antigo portal Angular de aluno, pais e responsaveis.
+
+## Estado atual
+
+Esta pasta nao e mais a origem oficial do frontend.
+
+- a manutencao ativa foi movida para `https://github.com/sertaodigitalorg/VEREDAS-PWA.git`;
+- o portal oficial agora roda como app `portal-aluno` dentro do repositorio `VEREDAS-PWA`;
+- o Core deve apenas expor APIs e apontar para esse frontend externo.
 
 ## Estrutura inicial
 
@@ -16,3 +24,7 @@ Disponibilizar um portal externo para:
 - acompanhamento de atendimento e transporte;
 - jornadas de aluno, pais e responsaveis;
 - futuras interacoes autenticadas com o Core.
+
+## Vinculo oficial
+
+Para evolucao funcional, usar o repositorio `VEREDAS-PWA` e nao esta pasta legada.
