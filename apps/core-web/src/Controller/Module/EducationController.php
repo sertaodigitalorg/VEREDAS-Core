@@ -34,8 +34,8 @@ final class EducationController extends AbstractController
             'publicChannels' => [
                 [
                     'title' => 'Portal do aluno',
-                    'description' => 'Canal web para alunos e responsaveis acompanharem informacoes publicadas pelo municipio.',
-                    'url' => 'http://localhost:4200',
+                    'description' => 'Canal Angular no VEREDAS-PWA para alunos e responsaveis acompanharem informacoes publicadas.',
+                    'url' => 'http://localhost:4401',
                     'icon' => 'tabler:world',
                 ],
                 [

@@ -5,7 +5,6 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 ## Estrutura
 
 - `apps/core-web`: aplicacao Symfony que concentra home inicial, backoffice em `/admin` e endpoints em `/api`.
-- `apps/portal-aluno`: portal Angular para aluno, pais e responsaveis.
 - `docs`: documentacao funcional e arquitetural do Core.
 - `infra`: infraestrutura compartilhada do ambiente central.
 - `integrations`: conectores e adaptadores para sistemas externos.
@@ -14,15 +13,16 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 ## Stack inicial
 
 - Symfony Demo como base do `apps/core-web`, com login, blog interno, backoffice, fixtures e frontend Twig com Bootstrap em linguagem visual moderna inspirada em paineis como o Tabler.
-- Angular standalone como base do `apps/portal-aluno`.
+- os PWAs web (portal aluno, motorista, monitor, paciente) estao no repositorio dedicado `VEREDAS-PWA`.
 - PostgreSQL, Redis, MQTT, PgAdmin e Ollama (IA embarcada local) via `docker-compose.yml`.
 
 ## Execucao em duas stacks Docker no WSL
 
 - o Core roda na stack `veredas-core` em `c:/VEREDAS/VEREDAS-Core`;
 - o Edge roda separadamente na stack `veredas-edge` em `c:/VEREDAS/VEREDAS-Edge`;
+- o VEREDAS-PWA roda em stack separada no repositorio `https://github.com/sertaodigitalorg/VEREDAS-PWA.git`;
 - o `core-web` fica publicado em `localhost:8000` para home inicial, backoffice e sincronizacao recebida do Edge.
-- o `portal-aluno` fica publicado em `localhost:4200` para experiencias externas do aluno, pais e responsaveis.
+- o `portal-aluno` passa a ser publicado pela stack VEREDAS-PWA em `localhost:4401`.
 - o script unificado `c:/VEREDAS/scripts/wsl-stacks.ps1` ou `bash /mnt/c/VEREDAS/scripts/wsl-stacks.sh` opera as duas stacks no WSL.
 - o `Makefile` da stack Core padroniza subida e parada individual de cada servico.
 - o servico `ollama` fica publicado em `localhost:11434` por padrao para inferencia local no backoffice.
@@ -32,7 +32,7 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 1. Copiar `.env.example` para `.env` se quiser customizar portas e credenciais.
 2. Subir os servicos do Core com `docker compose up --build`.
 3. Acessar o `core-web` em `http://localhost:8000/health`.
-4. Acessar o `portal-aluno` em `http://localhost:4200`.
+4. Acessar o `portal-aluno` em `http://localhost:4401` pela stack VEREDAS-PWA.
 5. Acessar o blog/login interno do Symfony em `http://localhost:8000/pt_BR/blog` e `http://localhost:8000/pt_BR/login`.
 6. Acessar o backoffice interno em `http://localhost:8000/pt_BR/admin/post/`.
 7. Acessar o primeiro modulo funcional em `http://localhost:8000/pt_BR/modules/education`.
@@ -46,7 +46,6 @@ Use dentro do WSL em `c:/VEREDAS/VEREDAS-Core`:
 - `make status`
 - `make logs`
 - `make up-core-web`, `make down-core-web`
-- `make up-portal-aluno`, `make down-portal-aluno`
 - `make up-db`, `make down-db`
 - `make up-redis`, `make down-redis`
 - `make up-mqtt`, `make down-mqtt`
@@ -72,7 +71,6 @@ Variaveis de ambiente relevantes:
 ### Aliases legados
 
 - `make up-api`, `make down-api`
-- `make up-admin`, `make down-admin`
 
 ### Alvos de aplicacao no container core-web
 

@@ -46,27 +46,6 @@ services:
       retries: 10
       start_period: 40s
 
-  portal-aluno:
-    build:
-      context: ./apps/portal-aluno
-    restart: unless-stopped
-    ports:
-      - "${ADMIN_PORT:-4200}:4200"
-    environment:
-      NODE_ENV: development
-      CORE_API_BASE_URL: http://localhost:${API_PORT:-8000}
-    volumes:
-      - ./apps/portal-aluno:/workspace
-    depends_on:
-      core-web:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:4200 || exit 1"]
-      interval: 20s
-      timeout: 10s
-      retries: 10
-      start_period: 60s
-
   db:
     image: postgres:16
     restart: unless-stopped

@@ -1,12 +1,12 @@
 DC := docker compose
-SERVICES := core-web portal-aluno db redis mqtt pgadmin ollama
+SERVICES := core-web db redis mqtt pgadmin ollama
 CORE_WEB_EXEC := $(DC) exec core-web
 OLLAMA_MODEL ?= llama3.2:3b
 
 .PHONY: up down up-all down-all restart-all status logs \
-	up-core-web down-core-web up-portal-aluno down-portal-aluno up-db down-db up-redis down-redis up-mqtt down-mqtt up-pgadmin down-pgadmin up-ollama down-ollama ollama-pull-model ollama-logs \
+	up-core-web down-core-web up-db down-db up-redis down-redis up-mqtt down-mqtt up-pgadmin down-pgadmin up-ollama down-ollama ollama-pull-model ollama-logs \
 	core-web-shell core-web-bash core-web-composer core-web-console db-create schema-update fixtures-load cache-clear sync-events \
-	up-api down-api up-admin down-admin api-shell api-bash api-composer api-console
+	up-api down-api api-shell api-bash api-composer api-console
 
 up: up-all
 
@@ -33,12 +33,6 @@ up-core-web:
 
 down-core-web:
 	$(DC) stop core-web
-
-up-portal-aluno:
-	$(DC) up -d --build portal-aluno
-
-down-portal-aluno:
-	$(DC) stop portal-aluno
 
 up-db:
 	$(DC) up -d db
@@ -106,10 +100,6 @@ sync-events:
 up-api: up-core-web
 
 down-api: down-core-web
-
-up-admin: up-portal-aluno
-
-down-admin: down-portal-aluno
 
 api-shell: core-web-shell
 

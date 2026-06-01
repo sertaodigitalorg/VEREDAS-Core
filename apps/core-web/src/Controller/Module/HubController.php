@@ -29,8 +29,8 @@ final class HubController extends AbstractController
         $publicChannels = [
             [
                 'title' => 'Portal do aluno',
-                'description' => 'Canal web para alunos e responsaveis acompanharem informacoes publicadas pelo municipio.',
-                'url' => 'http://localhost:4200',
+                'description' => 'Canal Angular publico no repositorio VEREDAS-PWA para alunos e responsaveis.',
+                'url' => 'http://localhost:4401',
                 'icon' => 'tabler:world',
             ],
             [
