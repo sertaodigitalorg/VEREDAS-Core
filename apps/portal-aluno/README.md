@@ -1,4 +1,13 @@
-# Portal Aluno
+# Portal do Aluno legado
+
+Este diretório permanece apenas como apontamento de migração.
+
+O Portal do Aluno ativo foi movido para o repositório `VEREDAS-PWA`:
+
+- https://github.com/sertaodigitalorg/VEREDAS-PWA.git
+
+Para executar ou evoluir o frontend, use a aplicação Angular `portal-aluno` no stack `VEREDAS-PWA`.
+O `VEREDAS-Core` mantém apenas os endpoints web/API consumidos por esse PWA.# Portal Aluno
 
 Historico local do antigo portal Angular de aluno, pais e responsaveis.
 
