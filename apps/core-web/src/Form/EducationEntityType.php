@@ -10,6 +10,8 @@ use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\Extension\Core\Type\EmailType;
+use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TimeType;
@@ -57,11 +59,13 @@ final class EducationEntityType extends AbstractType
     private function resolveType(array $field): string
     {
         return match ($field['type'] ?? 'text') {
-            'boolean_choice', 'choice' => ChoiceType::class,
+            'boolean_choice', 'choice', 'roles' => ChoiceType::class,
+            'email' => EmailType::class,
             'date' => DateType::class,
             'datetime' => DateTimeType::class,
             'entity' => EntityType::class,
             'integer' => IntegerType::class,
+            'password' => PasswordType::class,
             'textarea' => TextareaType::class,
             'time' => TimeType::class,
             default => TextType::class,
@@ -84,6 +88,11 @@ final class EducationEntityType extends AbstractType
             'boolean_choice' => $options + [
                 'choices' => ['Sim' => true, 'Nao' => false],
                 'placeholder' => 'Selecione',
+            ],
+            'roles' => $options + [
+                'choices' => $field['choices'] ?? [],
+                'multiple' => true,
+                'expanded' => false,
             ],
             'choice' => $options + [
                 'choices' => $this->choicesToMap($field['choices'] ?? []),

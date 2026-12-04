@@ -19,7 +19,7 @@ final class PwaContextController extends ApiController
             'capabilities' => ['viagem', 'checklist', 'alertas', 'sincronizacao'],
         ],
         'monitor' => [
-            'title' => 'PWA Monitor',
+            'title' => 'PWA Supervisor',
             'description' => 'Supervisao de bordo com leitura local prioritária e fallback web.',
             'actions' => ['Validar presenca', 'Registrar ocorrencia', 'Verificar alertas', 'Confirmar desembarque'],
             'capabilities' => ['presenca', 'ocorrencias', 'alertas', 'sincronizacao'],

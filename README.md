@@ -37,6 +37,27 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 6. Acessar o backoffice interno em `http://localhost:8000/pt_BR/admin/post/`.
 7. Acessar o primeiro modulo funcional em `http://localhost:8000/pt_BR/modules/education`.
 
+### Login do motorista
+
+- o motorista acessa o PWA em `http://localhost:4402`;
+- a conta pode ser criada por um administrador em `/pt_BR/admin/base-operacional/motoristas` ou por um supervisor aprovado na PWA Supervisor;
+- o endpoint de autenticacao aceita CPF ou nome de usuario e requer conexao com o Core;
+- apos autenticar, o motorista escolhe um veiculo ativo e em operacao, carregado por sessao autenticada;
+- o checklist obrigatorio registra saida e retorno, km e seis fotos em cada etapa (porta-malas, capo, laterais, frente e odometro); os km do retorno nao podem ser menores que os da saida;
+- as fotos aceitam JPG, PNG ou WebP ate 8 MB cada e ficam em volume Docker privado `driver_checklist_uploads`, fora da pasta publica;
+- `MOTORISTA_PWA_ORIGIN` limita a origem autorizada para o login e usa `http://localhost:4402` como padrao local. Em outros ambientes, configure a origem exata do PWA.
+
+### Cadastro e aprovacao de supervisores
+
+- o supervisor solicita acesso em `http://localhost:4403`, informando nome, CPF, telefone, e-mail, usuario e senha;
+- a central recebe a solicitacao no dashboard do admin e em `/pt_BR/admin/supervisor-registrations`;
+- o Admin tambem pode criar supervisores diretamente em `/pt_BR/admin/base-operacional/monitores` (menu **Supervisores**), informando perfil e credenciais;
+- ao aprovar uma solicitacao da PWA, a central cria a conta de acesso e o perfil persistente nesse mesmo cadastro; perfis e acessos podem ser editados ou inativados no Admin;
+- apos entrar, a PWA consulta as listas de motoristas e veiculos ativos em endpoints protegidos por sessao de supervisor;
+- o acesso fica liberado apos a aprovacao da solicitacao ou a criacao direta pelo Admin;
+- supervisores aprovados podem cadastrar motoristas pela PWA; os motoristas entram em `http://localhost:4402`;
+- `SUPERVISOR_PWA_ORIGIN` limita a origem autorizada e usa `http://localhost:4403` como padrao local.
+
 ## Makefile da stack Core
 
 Use dentro do WSL em `c:/VEREDAS/VEREDAS-Core`:

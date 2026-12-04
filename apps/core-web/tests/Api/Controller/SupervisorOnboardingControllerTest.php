@@ -1,0 +1,310 @@
+<?php
+
+namespace App\Tests\Api\Controller;
+
+use App\Entity\Operations\Driver;
+use App\Entity\Operations\SupervisorRegistrationRequest;
+use App\Entity\Operations\Supervisor;
+use App\Entity\Operations\Vehicle;
+use App\Entity\User;
+use App\Repository\UserRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class SupervisorOnboardingControllerTest extends WebTestCase
+{
+    private const SUPERVISOR_ORIGIN = 'http://localhost:4403';
+
+    private KernelBrowser $client;
+    private EntityManagerInterface $entityManager;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->client = static::createClient();
+        $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    }
+
+    public function testSupervisorRegistrationRequiresApprovalBeforeCreatingDrivers(): void
+    {
+        $username = 'supervisor_'.bin2hex(random_bytes(4));
+        $password = 'senha-supervisor-123';
+        $registrationPayload = [
+            'fullName' => 'Supervisor de Teste',
+            'cpf' => '900'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT),
+            'phone' => '(83) 90000-0000',
+            'email' => $username.'@teste.local',
+            'username' => $username,
+            'password' => $password,
+        ];
+
+        $this->jsonRequest('POST', '/api/v1/supervisor/registrations', $registrationPayload);
+        self::assertResponseStatusCodeSame(202);
+
+        $registration = $this->entityManager->getRepository(SupervisorRegistrationRequest::class)->findOneBy([
+            'username' => $username,
+        ]);
+        self::assertInstanceOf(SupervisorRegistrationRequest::class, $registration);
+        $registrationId = $registration->getId();
+        self::assertSame(SupervisorRegistrationRequest::STATUS_PENDING, $registration->getStatus());
+        self::assertNotSame($password, $registration->getPasswordHash());
+
+        $this->jsonRequest('POST', '/api/v1/supervisor/auth/login', [
+            'identifier' => $username,
+            'password' => $password,
+        ]);
+        self::assertResponseStatusCodeSame(401);
+
+        $this->client->request('POST', '/api/v1/supervisor/drivers', server: [
+            'HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN,
+            'CONTENT_TYPE' => 'application/json',
+        ], content: '{}');
+        self::assertResponseStatusCodeSame(401);
+        $this->client->request('GET', '/api/v1/supervisor/drivers', server: [
+            'HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN,
+        ]);
+        self::assertResponseStatusCodeSame(401);
+        $this->client->request('GET', '/api/v1/supervisor/vehicles', server: [
+            'HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN,
+        ]);
+        self::assertResponseStatusCodeSame(401);
+
+        /** @var UserRepository $users */
+        $users = static::getContainer()->get(UserRepository::class);
+        $admin = $users->findOneByUsername('jane_admin');
+        self::assertInstanceOf(User::class, $admin);
+        $this->client->loginUser($admin);
+
+        $this->client->request('GET', '/pt_BR/admin/dashboard');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h2', 'Solicitacoes de supervisores');
+        self::assertSelectorTextContains('.section-heading-subtitle', 'cadastro(s) aguardando aprovacao central.');
+
+        $crawler = $this->client->request('GET', '/pt_BR/admin/supervisor-registrations');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Solicitacoes de supervisores');
+        $approveForm = $crawler->filter(sprintf(
+            'form[action="/pt_BR/admin/supervisor-registrations/%d/approve"]',
+            $registration->getId(),
+        ))->form();
+        $this->client->submit($approveForm);
+        self::assertResponseRedirects();
+
+        $entityManager = $this->client->getContainer()->get(EntityManagerInterface::class);
+        $registration = $entityManager->find(SupervisorRegistrationRequest::class, $registrationId);
+        self::assertInstanceOf(SupervisorRegistrationRequest::class, $registration);
+        $users = $this->client->getContainer()->get(UserRepository::class);
+        $supervisor = $users->findOneByUsername($username);
+        self::assertInstanceOf(User::class, $supervisor);
+        self::assertContains(User::ROLE_SUPERVISOR, $supervisor->getRoles());
+        self::assertNull($registration->getPasswordHash());
+
+        $supervisorRecord = $entityManager->getRepository(Supervisor::class)->findOneBy([
+            'cpf' => $registrationPayload['cpf'],
+        ]);
+        self::assertInstanceOf(Supervisor::class, $supervisorRecord);
+        $supervisorRecordId = $supervisorRecord->getId();
+        $supervisorUserId = $supervisor->getId();
+        self::assertSame($supervisorUserId, $supervisorRecord->getUser()?->getId());
+        self::assertSame($registrationPayload['fullName'], $supervisorRecord->getFullName());
+        self::assertSame($registrationPayload['phone'], $supervisorRecord->getPhone());
+
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/monitores');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('table', $username);
+
+        $this->jsonRequest('POST', '/api/v1/supervisor/auth/login', [
+            'identifier' => $username,
+            'password' => $password,
+        ]);
+        self::assertResponseIsSuccessful();
+        $token = $this->responsePayload()['accessToken'];
+        self::assertIsString($token);
+
+        $driverUsername = 'driver_'.bin2hex(random_bytes(4));
+        $this->client->request(
+            'POST',
+            '/api/v1/supervisor/drivers',
+            server: [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_AUTHORIZATION' => 'Bearer '.$token,
+                'HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN,
+            ],
+            content: json_encode([
+                'fullName' => 'Motorista de Teste',
+                'cpf' => '800'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT),
+                'cnh' => 'CNH-'.bin2hex(random_bytes(3)),
+                'cnhExpiryDate' => '2030-12-31',
+                'username' => $driverUsername,
+                'password' => 'senha-motorista-123',
+                'operator' => '',
+            ], JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame('Motorista cadastrado com sucesso.', $this->responsePayload()['message']);
+
+        $driver = $this->client->getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(Driver::class)
+            ->findOneBy(['username' => $driverUsername]);
+        self::assertInstanceOf(Driver::class, $driver);
+        self::assertSame('Ativo', $driver->getStatus());
+        self::assertNotSame('senha-motorista-123', $driver->getPassword());
+
+        $vehiclePlate = 'SUP'.strtoupper(bin2hex(random_bytes(2)));
+        $vehicle = new Vehicle();
+        $vehicle->setPlate($vehiclePlate);
+        $vehicle->setPrefix('SUP-TEST');
+        $vehicle->setModel('Micro-onibus de teste');
+        $vehicle->setCapacity(20);
+        $vehicle->setAccessible(false);
+        $vehicle->setOperationalStatus('Ativo');
+        $entityManager = $this->client->getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($vehicle);
+        $entityManager->flush();
+
+        $authHeaders = [
+            'HTTP_AUTHORIZATION' => 'Bearer '.$token,
+            'HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN,
+        ];
+        $this->client->request('GET', '/api/v1/supervisor/auth/session', server: $authHeaders);
+        self::assertResponseIsSuccessful();
+        self::assertSame($username, $this->responsePayload()['supervisor']['username']);
+
+        $this->client->request('GET', '/api/v1/supervisor/drivers', server: $authHeaders);
+        self::assertResponseIsSuccessful();
+        $listedDrivers = $this->responsePayload()['drivers'];
+        self::assertIsArray($listedDrivers);
+        self::assertContains($driverUsername, array_column($listedDrivers, 'username'));
+
+        $this->client->request('GET', '/api/v1/supervisor/vehicles', server: $authHeaders);
+        self::assertResponseIsSuccessful();
+        $listedVehicles = $this->responsePayload()['vehicles'];
+        self::assertIsArray($listedVehicles);
+        self::assertContains($vehiclePlate, array_column($listedVehicles, 'plate'));
+
+        $this->client->request('POST', '/api/v1/supervisor/auth/logout', server: $authHeaders);
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/api/v1/supervisor/vehicles', server: $authHeaders);
+        self::assertResponseStatusCodeSame(401);
+        $this->client->request(
+            'POST',
+            '/api/v1/supervisor/drivers',
+            server: $authHeaders + ['CONTENT_TYPE' => 'application/json'],
+            content: '{}',
+        );
+        self::assertResponseStatusCodeSame(401);
+
+        $crawler = $this->client->request(
+            'GET',
+            sprintf('/pt_BR/admin/base-operacional/monitores/%d/edit', $supervisorRecordId),
+        );
+        $inactivateForm = $crawler->filter(sprintf(
+            'form[action="/pt_BR/admin/base-operacional/monitores/%d/inactivate"]',
+            $supervisorRecordId,
+        ))->form();
+        $this->client->submit($inactivateForm);
+        self::assertResponseRedirects('/pt_BR/admin/base-operacional/monitores', 303);
+
+        $entityManager = $this->client->getContainer()->get(EntityManagerInterface::class);
+        $supervisorRecord = $entityManager->find(Supervisor::class, $supervisorRecordId);
+        $supervisor = $entityManager->find(User::class, $supervisorUserId);
+        self::assertInstanceOf(Supervisor::class, $supervisorRecord);
+        self::assertInstanceOf(User::class, $supervisor);
+        self::assertFalse($supervisorRecord->isActive());
+        self::assertFalse($supervisor->isActive());
+    }
+
+    public function testSupervisorRegistrationRejectsForeignOriginAndInvalidData(): void
+    {
+        $this->client->request(
+            'POST',
+            '/api/v1/supervisor/registrations',
+            server: [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_ORIGIN' => 'https://example.invalid',
+            ],
+            content: json_encode([], JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseStatusCodeSame(403);
+
+        $this->jsonRequest('POST', '/api/v1/supervisor/registrations', [
+            'fullName' => 'Teste',
+            'cpf' => '123',
+            'phone' => '123',
+            'email' => 'invalido',
+            'username' => 'ab',
+            'password' => '123',
+        ]);
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testCentralCanRejectSupervisorRegistration(): void
+    {
+        $username = 'supervisor_rejeitado_'.bin2hex(random_bytes(4));
+        $this->jsonRequest('POST', '/api/v1/supervisor/registrations', [
+            'fullName' => 'Supervisor Rejeitado',
+            'cpf' => '700'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT),
+            'phone' => '(83) 90000-0001',
+            'email' => $username.'@teste.local',
+            'username' => $username,
+            'password' => 'senha-supervisor-123',
+        ]);
+        self::assertResponseStatusCodeSame(202);
+
+        $registration = $this->entityManager->getRepository(SupervisorRegistrationRequest::class)->findOneBy([
+            'username' => $username,
+        ]);
+        self::assertInstanceOf(SupervisorRegistrationRequest::class, $registration);
+        $registrationId = $registration->getId();
+
+        /** @var UserRepository $users */
+        $users = $this->client->getContainer()->get(UserRepository::class);
+        $admin = $users->findOneByUsername('jane_admin');
+        self::assertInstanceOf(User::class, $admin);
+        $this->client->loginUser($admin);
+
+        $crawler = $this->client->request('GET', '/pt_BR/admin/supervisor-registrations');
+        $rejectForm = $crawler->filter(sprintf(
+            'form[action="/pt_BR/admin/supervisor-registrations/%d/reject"]',
+            $registration->getId(),
+        ))->form();
+        $this->client->submit($rejectForm);
+        self::assertResponseRedirects();
+
+        $entityManager = $this->client->getContainer()->get(EntityManagerInterface::class);
+        $registration = $entityManager->find(SupervisorRegistrationRequest::class, $registrationId);
+        self::assertInstanceOf(SupervisorRegistrationRequest::class, $registration);
+        self::assertSame(SupervisorRegistrationRequest::STATUS_REJECTED, $registration->getStatus());
+        self::assertNull($registration->getPasswordHash());
+        $users = $this->client->getContainer()->get(UserRepository::class);
+        self::assertNull($users->findOneByUsername($username));
+    }
+
+    /**
+     * @param array<string, string> $payload
+     */
+    private function jsonRequest(string $method, string $uri, array $payload): void
+    {
+        $this->client->request(
+            $method,
+            $uri,
+            server: [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN,
+            ],
+            content: json_encode($payload, JSON_THROW_ON_ERROR),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function responsePayload(): array
+    {
+        $payload = json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($payload);
+
+        return $payload;
+    }
+}

@@ -19,8 +19,10 @@ use App\Entity\Health\HealthUnit;
 use App\Entity\Health\Patient;
 use App\Entity\Health\SanitaryTransport;
 use App\Entity\Operations\Driver;
+use App\Entity\Operations\Supervisor;
 use App\Entity\Operations\TransportOperator;
 use App\Entity\Operations\Vehicle;
+use App\Entity\User;
 
 final class RegistryCatalog
 {
@@ -165,9 +167,9 @@ final class RegistryCatalog
                 ['property' => 'school', 'label' => 'Escola atendida', 'type' => 'entity', 'class' => School::class, 'choice_label' => 'unitName', 'required' => true],
                 ['property' => 'defaultVehicle', 'label' => 'Veiculo padrao', 'type' => 'text', 'required' => false],
                 ['property' => 'primaryDriver', 'label' => 'Motorista titular', 'type' => 'text', 'required' => false],
-                ['property' => 'primaryMonitor', 'label' => 'Monitor titular', 'type' => 'text', 'required' => false],
+                ['property' => 'primaryMonitor', 'label' => 'Supervisor titular', 'type' => 'text', 'required' => false],
             ],
-            'dependencies' => ['Veiculos', 'Motoristas', 'Monitores', 'Escolas'],
+            'dependencies' => ['Veiculos', 'Motoristas', 'Supervisores', 'Escolas'],
             'list' => ['display' => 'description', 'reference' => 'lineCode', 'context' => 'school.unitName'],
             'search' => ['description', 'lineCode', 'school.unitName', 'defaultVehicle', 'primaryDriver', 'primaryMonitor'],
             'sorts' => ['display' => 'description', 'reference' => 'lineCode', 'context' => 'school.unitName', 'createdAt' => 'createdAt', 'updatedAt' => 'updatedAt'],
@@ -256,24 +258,40 @@ final class RegistryCatalog
             'description' => 'Base unica de condutores vinculados a rotas, veiculos e jornadas operacionais.',
             'icon' => 'tabler:steering-wheel',
             'fields' => [
+                ['property' => 'username', 'label' => 'Nome de usuario', 'type' => 'text', 'required' => false],
                 ['property' => 'fullName', 'label' => 'Nome completo', 'type' => 'text', 'required' => true],
                 ['property' => 'cpf', 'label' => 'CPF', 'type' => 'text', 'required' => true],
                 ['property' => 'cnh', 'label' => 'CNH', 'type' => 'text', 'required' => true],
                 ['property' => 'cnhExpiryDate', 'label' => 'Validade da CNH', 'type' => 'date', 'required' => true],
                 ['property' => 'operator', 'label' => 'Operador', 'type' => 'text', 'required' => false],
                 ['property' => 'status', 'label' => 'Status', 'type' => 'choice', 'required' => true, 'choices' => ['Ativo', 'Ferias', 'Licenca', 'Inativo']],
+                ['property' => 'plainPassword', 'label' => 'Senha de acesso (minimo 8 caracteres)', 'type' => 'password', 'required' => false],
             ],
             'dependencies' => ['Operadores e prestadores'],
-            'list' => ['display' => 'fullName', 'reference' => 'cpf', 'context' => 'operator'],
-            'search' => ['fullName', 'cpf', 'cnh', 'operator', 'status'],
-            'sorts' => ['display' => 'fullName', 'reference' => 'cpf', 'context' => 'operator', 'createdAt' => 'createdAt', 'updatedAt' => 'updatedAt'],
+            'list' => ['display' => 'fullName', 'reference' => 'cpf', 'context' => 'username'],
+            'search' => ['fullName', 'username', 'cpf', 'cnh', 'operator', 'status'],
+            'sorts' => ['display' => 'fullName', 'reference' => 'cpf', 'context' => 'username', 'createdAt' => 'createdAt', 'updatedAt' => 'updatedAt'],
         ],
         'monitores' => [
-            'title' => 'Monitores',
-            'description' => 'Base transversal de monitores e acompanhantes de bordo para operacoes escolares e assistenciais.',
+            'entity' => Supervisor::class,
+            'title' => 'Supervisores',
+            'description' => 'Cadastro de supervisores com conta de acesso vinculada; tambem recebe os cadastros aprovados pela central.',
             'icon' => 'tabler:user-heart',
-            'fields' => ['Nome completo', 'CPF', 'Telefone', 'Qualificacao', 'Operador', 'Status'],
+            'fields' => [
+                ['property' => 'fullName', 'label' => 'Nome completo', 'type' => 'text', 'required' => true],
+                ['property' => 'cpf', 'label' => 'CPF', 'type' => 'text', 'required' => true],
+                ['property' => 'phone', 'label' => 'Telefone', 'type' => 'text', 'required' => true],
+                ['property' => 'username', 'label' => 'Nome de usuario', 'type' => 'text', 'required' => true],
+                ['property' => 'email', 'label' => 'E-mail', 'type' => 'email', 'required' => true],
+                ['property' => 'plainPassword', 'label' => 'Senha de acesso (minimo 8 caracteres)', 'type' => 'password', 'required' => false],
+                ['property' => 'qualification', 'label' => 'Qualificacao', 'type' => 'text', 'required' => false],
+                ['property' => 'operator', 'label' => 'Operador', 'type' => 'entity', 'class' => TransportOperator::class, 'choice_label' => 'companyName', 'required' => false],
+                ['property' => 'status', 'label' => 'Status', 'type' => 'choice', 'required' => true, 'choices' => ['Ativo', 'Inativo']],
+            ],
             'dependencies' => ['Operadores e prestadores'],
+            'list' => ['display' => 'fullName', 'reference' => 'cpf', 'context' => 'user.username'],
+            'search' => ['fullName', 'cpf', 'phone', 'qualification', 'operator.companyName', 'user.username', 'user.email'],
+            'sorts' => ['display' => 'fullName', 'reference' => 'cpf', 'context' => 'user.username', 'createdAt' => 'createdAt', 'updatedAt' => 'updatedAt'],
         ],
         'dispositivos-edge' => [
             'title' => 'Dispositivos Edge',
@@ -307,11 +325,22 @@ final class RegistryCatalog
             'sorts' => ['display' => 'companyName', 'reference' => 'cnpj', 'context' => 'contractType', 'createdAt' => 'createdAt', 'updatedAt' => 'updatedAt'],
         ],
         'usuarios-internos' => [
+            'entity' => User::class,
             'title' => 'Usuarios internos',
             'description' => 'Cadastro dos usuarios com acesso ao backoffice, auditoria e operacao administrativa.',
             'icon' => 'tabler:user-shield',
-            'fields' => ['Nome', 'Username', 'Email', 'Perfil', 'Ultimo acesso', 'Status'],
+            'fields' => [
+                ['property' => 'fullName', 'label' => 'Nome completo', 'type' => 'text', 'required' => true],
+                ['property' => 'username', 'label' => 'Nome de usuario', 'type' => 'text', 'required' => true],
+                ['property' => 'email', 'label' => 'Email', 'type' => 'email', 'required' => true],
+                ['property' => 'roles', 'label' => 'Perfil', 'type' => 'roles', 'required' => true, 'choices' => ['Administrador' => User::ROLE_ADMIN, 'Usuario' => User::ROLE_USER]],
+                ['property' => 'plainPassword', 'label' => 'Senha', 'type' => 'password', 'required' => false],
+                ['property' => 'isActive', 'label' => 'Status', 'type' => 'boolean_choice', 'required' => true],
+            ],
             'dependencies' => ['Perfis e permissoes'],
+            'list' => ['display' => 'fullName', 'reference' => 'username', 'context' => 'email'],
+            'search' => ['fullName', 'username', 'email'],
+            'sorts' => ['display' => 'fullName', 'reference' => 'username', 'context' => 'email', 'createdAt' => 'createdAt', 'updatedAt' => 'updatedAt'],
         ],
         'perfis-permissoes' => [
             'title' => 'Perfis e permissoes',

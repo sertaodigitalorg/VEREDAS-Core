@@ -35,14 +35,16 @@ final class HubController extends AbstractController
             ],
             [
                 'title' => 'PWA do motorista',
-                'description' => 'Acesso operacional para execucao da rota em campo. URL definida pela stack Edge.',
-                'url' => null,
+                'description' => 'Acesso operacional para entrar na PWA do motorista e executar a rota em campo.',
+                'url' => 'http://localhost:4402',
+                'buttonLabel' => 'Acessar PWA Motorista',
                 'icon' => 'tabler:steering-wheel',
             ],
             [
-                'title' => 'PWA de monitoramento',
-                'description' => 'Canal para leitura de status da operacao, eventos e sincronizacao local.',
-                'url' => null,
+                'title' => 'PWA Supervisor',
+                'description' => 'Acesso para solicitar cadastro ou entrar na PWA Supervisor.',
+                'url' => 'http://localhost:4403',
+                'buttonLabel' => 'Acessar PWA Supervisor',
                 'icon' => 'tabler:activity-heartbeat',
             ],
         ];

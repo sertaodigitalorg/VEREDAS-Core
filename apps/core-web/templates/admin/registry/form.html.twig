@@ -57,7 +57,7 @@
             <p class="sidebar-card-title">Inativacao</p>
             <p>Inative o registro sem apagar o historico do cadastro.</p>
             <form method="post" action="{{ path(inactivateRoute, {slug: registry.slug, id: record.id}) }}">
-                <input type="hidden" name="token" value="{{ csrf_token('education_inactivate_' ~ record.id) }}">
+                <input type="hidden" name="token" value="{{ csrf_token(inactivateTokenPrefix ~ '_' ~ record.id) }}">
                 <div class="d-grid">
                     <button class="btn btn-outline-secondary" type="submit">
                         <twig:ux:icon name="tabler:archive"/> Inativar registro

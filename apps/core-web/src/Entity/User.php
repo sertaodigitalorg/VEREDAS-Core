@@ -12,6 +12,7 @@
 namespace App\Entity;
 
 use App\Repository\UserRepository;
+use App\Entity\Education\AbstractEducationEntity;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -28,18 +29,14 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: 'core_user')]
-class User implements UserInterface, PasswordAuthenticatedUserInterface
+class User extends AbstractEducationEntity implements UserInterface, PasswordAuthenticatedUserInterface
 {
     // We can use constants for roles to find usages all over the application rather
     // than doing a full-text search on the "ROLE_" string.
     // It also prevents from making typo errors.
     final public const ROLE_USER = 'ROLE_USER';
     final public const ROLE_ADMIN = 'ROLE_ADMIN';
-
-    #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column(type: Types::INTEGER)]
-    private ?int $id = null;
+    final public const ROLE_SUPERVISOR = 'ROLE_SUPERVISOR';
 
     #[ORM\Column(type: Types::STRING)]
     #[Assert\NotBlank]
@@ -63,9 +60,22 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: Types::JSON)]
     private array $roles = [];
 
-    public function getId(): ?int
+    #[Assert\Length(min: 6)]
+    private ?string $plainPassword = null;
+
+    public function __construct()
     {
-        return $this->id;
+        parent::__construct();
+    }
+
+    public function getPlainPassword(): ?string
+    {
+        return $this->plainPassword;
+    }
+
+    public function setPlainPassword(?string $plainPassword): void
+    {
+        $this->plainPassword = $plainPassword;
     }
 
     public function setFullName(string $fullName): void

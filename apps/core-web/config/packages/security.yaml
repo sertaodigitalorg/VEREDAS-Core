@@ -64,6 +64,7 @@ security:
     # The ROLE_ADMIN role inherits from the ROLE_USER role
     role_hierarchy:
         ROLE_ADMIN: ROLE_USER
+        ROLE_SUPERVISOR: ROLE_USER
 
 when@test:
     # this configuration simplifies testing URLs protected by the security mechanism
