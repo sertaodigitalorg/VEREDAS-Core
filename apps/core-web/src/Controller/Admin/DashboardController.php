@@ -5,9 +5,11 @@
 namespace App\Controller\Admin;
 
 use App\Entity\User;
+use App\Entity\Operations\SupervisorRegistrationRequest;
 use App\Repository\PostRepository;
 use App\Repository\SyncEventRepository;
 use App\Repository\UserRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -36,6 +38,7 @@ final class DashboardController extends AbstractController
         PostRepository $posts,
         SyncEventRepository $syncEvents,
         UserRepository $users,
+        EntityManagerInterface $entityManager,
     ): Response {
         $metrics = [
             [
@@ -63,7 +66,7 @@ final class DashboardController extends AbstractController
         $registrationGroups = [
             [
                 'title' => 'Pessoas e atendimento',
-                'items' => ['Passageiro ou aluno', 'Responsavel', 'Motorista', 'Monitor'],
+                'items' => ['Passageiro ou aluno', 'Responsavel', 'Motorista', 'Supervisor'],
             ],
             [
                 'title' => 'Operacao de transporte',
@@ -84,6 +87,9 @@ final class DashboardController extends AbstractController
             'latestSyncEvents' => $syncEvents->findLatest(5),
             'recentPosts' => $posts->findBy(['author' => $user], ['publishedAt' => 'DESC'], 5),
             'registrationGroups' => $registrationGroups,
+            'pendingSupervisorCount' => $entityManager->getRepository(SupervisorRegistrationRequest::class)->count([
+                'status' => SupervisorRegistrationRequest::STATUS_PENDING,
+            ]),
         ]);
     }
 }

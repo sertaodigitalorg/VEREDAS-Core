@@ -7,6 +7,8 @@ namespace App\Controller\Admin;
 use App\Education\RegistryCatalog;
 use App\Entity\User;
 use App\Entity\Education\AbstractEducationEntity;
+use App\Entity\Operations\Driver;
+use App\Entity\Operations\Supervisor;
 use App\Form\EducationEntityType;
 use App\Pagination\Paginator;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,6 +19,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Form\FormError;
 
 #[Route('/admin')]
 #[IsGranted(User::ROLE_ADMIN)]
@@ -24,6 +28,7 @@ final class RegistryController extends AbstractController
 {
     public function __construct(
         private readonly RegistryCatalog $catalog,
+        private readonly UserPasswordHasherInterface $passwordHasher,
     ) {
     }
 
@@ -158,13 +163,92 @@ final class RegistryController extends AbstractController
      * Renders the management page for a shared operational registry.
      */
     #[Route('/base-operacional/{slug}', name: 'admin_operations_registry', methods: ['GET'])]
-    public function operationsRegistry(string $slug): Response
+    public function operationsRegistry(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        string $slug,
+    ): Response
     {
-        return $this->renderResource(
-            $this->catalog->sharedRegistry($slug),
-            'Base Operacional',
-            'admin_operations_hub',
-        );
+        $registry = $this->findSharedRegistry($slug);
+
+        if (!isset($registry['entity'])) {
+            return $this->renderResource(
+                $registry,
+                'Base Operacional',
+                'admin_operations_hub',
+            );
+        }
+
+        $filters = [
+            'q' => trim((string) $request->query->get('q', '')),
+            'status' => $this->normalizeStatus((string) $request->query->get('status', 'active')),
+            'sort' => $this->normalizeSort((string) $request->query->get('sort', 'updatedAt')),
+            'direction' => $this->normalizeDirection((string) $request->query->get('direction', 'desc')),
+        ];
+
+        $paginator = (new Paginator($this->buildRegistryQuery($entityManager, $registry, $filters)))
+            ->paginate(max(1, $request->query->getInt('page', 1)));
+
+        return $this->render('admin/registry/index.html.twig', [
+            'registry' => $registry,
+            'paginator' => $paginator,
+            'filters' => $filters,
+            'rows' => $this->buildRegistryRows($paginator->getResults(), $registry),
+            'indexRoute' => 'admin_operations_registry',
+            'newRoute' => 'admin_operations_registry_new',
+            'editRoute' => 'admin_operations_registry_edit',
+            'inactivateRoute' => 'admin_operations_registry_inactivate',
+            'hubRoute' => 'admin_operations_hub',
+            'inactivateTokenPrefix' => 'operations_inactivate',
+        ]);
+    }
+
+    #[Route('/base-operacional/{slug}/new', name: 'admin_operations_registry_new', methods: ['GET', 'POST'])]
+    public function operationsNew(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        string $slug,
+    ): Response {
+        $registry = $this->findSharedRegistry($slug);
+        $record = $this->instantiateRegistryEntity($registry);
+
+        return $this->handleRegistryForm($request, $entityManager, $registry, $record, true, 'admin_operations_registry', 'admin_operations_registry_inactivate', 'operations_inactivate');
+    }
+
+    #[Route('/base-operacional/{slug}/{id}/edit', name: 'admin_operations_registry_edit', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET', 'POST'])]
+    public function operationsEdit(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        string $slug,
+        int $id,
+    ): Response {
+        $registry = $this->findSharedRegistry($slug);
+        $record = $this->findRegistryEntity($entityManager, $registry, $id);
+
+        return $this->handleRegistryForm($request, $entityManager, $registry, $record, false, 'admin_operations_registry', 'admin_operations_registry_inactivate', 'operations_inactivate');
+    }
+
+    #[Route('/base-operacional/{slug}/{id}/inactivate', name: 'admin_operations_registry_inactivate', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['POST'])]
+    public function operationsInactivate(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        string $slug,
+        int $id,
+    ): Response {
+        $registry = $this->findSharedRegistry($slug);
+        $record = $this->findRegistryEntity($entityManager, $registry, $id);
+
+        /** @var string|null $token */
+        $token = $request->getPayload()->get('token');
+
+        if ($this->isCsrfTokenValid('operations_inactivate_'.$record->getId(), $token)) {
+            $record->setIsActive(false);
+            $record->touch();
+            $entityManager->flush();
+            $this->addFlash('success', 'Registro inativado com sucesso.');
+        }
+
+        return $this->redirectToRoute('admin_operations_registry', ['slug' => $slug], Response::HTTP_SEE_OTHER);
     }
 
     /**
@@ -295,13 +379,106 @@ final class RegistryController extends AbstractController
         bool $isNew,
         string $indexRoute,
         string $inactivateRoute,
+        string $inactivateTokenPrefix = 'education_inactivate',
     ): Response {
         $form = $this->createForm(EducationEntityType::class, $record, [
             'registry' => $registry,
         ]);
         $form->handleRequest($request);
 
+        if ($record instanceof User && $isNew && '' === trim((string) $record->getPlainPassword())) {
+            $form->get('plainPassword')->addError(new FormError('Informe uma senha para o novo usuario.'));
+        }
+
+        if ($record instanceof Driver && $form->isSubmitted()) {
+            $plainPassword = trim((string) $record->getPlainPassword());
+            if ('' !== $plainPassword && mb_strlen($plainPassword) < 8) {
+                $form->get('plainPassword')->addError(new FormError('A senha do motorista deve ter pelo menos 8 caracteres.'));
+            }
+
+            $username = trim((string) $record->getUsername());
+            if ('' !== $username && (mb_strlen($username) < 3 || mb_strlen($username) > 80)) {
+                $form->get('username')->addError(new FormError('O nome de usuario deve ter entre 3 e 80 caracteres.'));
+            }
+        }
+
+        if ($record instanceof Supervisor && $form->isSubmitted()) {
+            $plainPassword = trim((string) $record->getPlainPassword());
+
+            if ($isNew && '' === $plainPassword) {
+                $form->get('plainPassword')->addError(new FormError('Informe uma senha de acesso para o supervisor.'));
+            } elseif ('' !== $plainPassword && mb_strlen($plainPassword) < 8) {
+                $form->get('plainPassword')->addError(new FormError('A senha do supervisor deve ter pelo menos 8 caracteres.'));
+            }
+
+            foreach (['username' => 'Nome de usuario', 'email' => 'E-mail'] as $property => $label) {
+                $value = trim((string) $record->{'get'.ucfirst($property)}());
+                if ('' === $value) {
+                    $form->get($property)->addError(new FormError(sprintf('Informe %s.', mb_strtolower($label))));
+
+                    continue;
+                }
+
+                if ('username' === $property && (mb_strlen($value) < 3 || mb_strlen($value) > 50)) {
+                    $form->get($property)->addError(new FormError('O nome de usuario deve ter entre 3 e 50 caracteres.'));
+
+                    continue;
+                }
+
+                if ('email' === $property && false === filter_var($value, FILTER_VALIDATE_EMAIL)) {
+                    $form->get($property)->addError(new FormError('Informe um e-mail valido.'));
+
+                    continue;
+                }
+
+                $existingUser = $entityManager->getRepository(User::class)->findOneBy([$property => $value]);
+                if (null !== $existingUser
+                    && $existingUser->getId() !== $record->getUser()?->getId()
+                ) {
+                    $form->get($property)->addError(new FormError(sprintf('Ja existe uma conta com este %s.', mb_strtolower($label))));
+                }
+            }
+        }
+
         if ($form->isSubmitted() && $form->isValid()) {
+            if ($record instanceof User) {
+                $plainPassword = trim((string) $record->getPlainPassword());
+                if ('' !== $plainPassword) {
+                    $record->setPassword($this->passwordHasher->hashPassword($record, $plainPassword));
+                } elseif ($isNew) {
+                    throw new \LogicException('Usuario novo sem senha.');
+                }
+                $record->setPlainPassword(null);
+            }
+
+            if ($record instanceof Driver) {
+                $plainPassword = trim((string) $record->getPlainPassword());
+                if ('' !== $plainPassword) {
+                    $record->setPasswordHash($this->passwordHasher->hashPassword($record, $plainPassword));
+                }
+                $record->eraseCredentials();
+            }
+
+            if ($record instanceof Supervisor) {
+                $plainPassword = trim((string) $record->getPlainPassword());
+                $user = $record->getUser();
+
+                if ($isNew) {
+                    $user = new User();
+                    $user->setFullName($record->getFullName());
+                    $user->setUsername($record->getUsername());
+                    $user->setEmail($record->getEmail());
+                    $user->setRoles([User::ROLE_SUPERVISOR]);
+                    $user->setPassword($this->passwordHasher->hashPassword($user, $plainPassword));
+                    $record->setUser($user);
+                    $entityManager->persist($user);
+                } elseif ('' !== $plainPassword && null !== $user) {
+                    $user->setPassword($this->passwordHasher->hashPassword($user, $plainPassword));
+                }
+
+                $record->eraseCredentials();
+            }
+
             $record->touch();
 
             if ($isNew) {
@@ -322,6 +499,7 @@ final class RegistryController extends AbstractController
             'isNew' => $isNew,
             'indexRoute' => $indexRoute,
             'inactivateRoute' => $inactivateRoute,
+            'inactivateTokenPrefix' => $inactivateTokenPrefix,
         ]);
     }
 
@@ -344,6 +522,18 @@ final class RegistryController extends AbstractController
     {
         try {
             return $this->catalog->healthRegistry($slug);
+        } catch (\InvalidArgumentException) {
+            throw $this->createNotFoundException(sprintf('Cadastro "%s" nao encontrado.', $slug));
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function findSharedRegistry(string $slug): array
+    {
+        try {
+            return $this->catalog->sharedRegistry($slug);
         } catch (\InvalidArgumentException) {
             throw $this->createNotFoundException(sprintf('Cadastro "%s" nao encontrado.', $slug));
         }

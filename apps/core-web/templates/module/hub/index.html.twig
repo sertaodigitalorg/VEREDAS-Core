@@ -53,7 +53,7 @@
                     <p class="page-intro">{{ channel.description }}</p>
                     {% if channel.url %}
                         <a class="btn btn-outline-secondary" href="{{ channel.url }}" target="_blank" rel="noopener noreferrer">
-                            Abrir canal
+                            {{ channel.buttonLabel|default('Abrir canal') }}
                         </a>
                     {% else %}
                         <div class="empty-state-card">Disponivel quando a stack Edge estiver publicada no ambiente.</div>

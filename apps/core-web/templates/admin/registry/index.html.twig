@@ -103,7 +103,7 @@
                                 </a>
                                 {% if row.isActive %}
                                     <form method="post" action="{{ path(inactivateRoute, {slug: registry.slug, id: row.id}) }}">
-                                        <input type="hidden" name="token" value="{{ csrf_token('education_inactivate_' ~ row.id) }}">
+                                        <input type="hidden" name="token" value="{{ csrf_token((inactivateTokenPrefix|default('education_inactivate')) ~ '_' ~ row.id) }}">
                                         <button class="btn btn-sm btn-outline-secondary" type="submit">
                                             <twig:ux:icon name="tabler:archive"/> Inativar
                                         </button>

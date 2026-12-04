@@ -56,6 +56,21 @@
     <div class="content-card mb-4">
         <div class="section-heading">
             <div>
+                <p class="section-heading-eyebrow">Aprovacao de acesso</p>
+                <h2>Solicitacoes de supervisores</h2>
+                <p class="section-heading-subtitle">
+                    {{ pendingSupervisorCount }} cadastro(s) aguardando aprovacao central.
+                </p>
+            </div>
+            <a class="btn btn-primary" href="{{ path('admin_supervisor_registration_index') }}">
+                Revisar cadastros
+            </a>
+        </div>
+    </div>
+
+    <div class="content-card mb-4">
+        <div class="section-heading">
+            <div>
                 <p class="section-heading-eyebrow">Cadastros administrativos</p>
                 <h2>Estrutura recomendada do <code>/admin</code></h2>
                 <p class="section-heading-subtitle">A base inicial abaixo cobre transporte escolar, operacao em campo e sustentacao do Edge.</p>
