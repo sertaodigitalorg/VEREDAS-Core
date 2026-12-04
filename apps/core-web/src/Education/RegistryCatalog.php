@@ -18,6 +18,9 @@ use App\Entity\Health\HealthProfessional;
 use App\Entity\Health\HealthUnit;
 use App\Entity\Health\Patient;
 use App\Entity\Health\SanitaryTransport;
+use App\Entity\Operations\Driver;
+use App\Entity\Operations\TransportOperator;
+use App\Entity\Operations\Vehicle;
 
 final class RegistryCatalog
 {
@@ -229,18 +232,41 @@ final class RegistryCatalog
      */
     private const SHARED_REGISTRIES = [
         'veiculos' => [
+            'entity' => Vehicle::class,
             'title' => 'Veiculos',
             'description' => 'Cadastro dos ativos de frota utilizados em educacao e nos demais modulos operacionais.',
             'icon' => 'tabler:bus',
-            'fields' => ['Placa', 'Prefixo', 'Modelo', 'Capacidade', 'Acessibilidade', 'Status operacional'],
+            'fields' => [
+                ['property' => 'plate', 'label' => 'Placa', 'type' => 'text', 'required' => true],
+                ['property' => 'prefix', 'label' => 'Prefixo', 'type' => 'text', 'required' => false],
+                ['property' => 'model', 'label' => 'Modelo', 'type' => 'text', 'required' => true],
+                ['property' => 'capacity', 'label' => 'Capacidade', 'type' => 'integer', 'required' => true],
+                ['property' => 'accessible', 'label' => 'Acessibilidade', 'type' => 'boolean_choice', 'required' => true],
+                ['property' => 'operator', 'label' => 'Operador ou prestador', 'type' => 'entity', 'class' => TransportOperator::class, 'choice_label' => 'companyName', 'required' => false],
+                ['property' => 'operationalStatus', 'label' => 'Status operacional', 'type' => 'choice', 'required' => true, 'choices' => ['Ativo', 'Em manutencao', 'Inativo', 'Fora de operacao']],
+            ],
             'dependencies' => ['Operadores e prestadores'],
+            'list' => ['display' => 'plate', 'reference' => 'prefix', 'context' => 'model'],
+            'search' => ['plate', 'prefix', 'model', 'operationalStatus', 'operator.companyName'],
+            'sorts' => ['display' => 'plate', 'reference' => 'prefix', 'context' => 'model', 'createdAt' => 'createdAt', 'updatedAt' => 'updatedAt'],
         ],
         'motoristas' => [
+            'entity' => Driver::class,
             'title' => 'Motoristas',
             'description' => 'Base unica de condutores vinculados a rotas, veiculos e jornadas operacionais.',
             'icon' => 'tabler:steering-wheel',
-            'fields' => ['Nome completo', 'CPF', 'CNH', 'Validade da CNH', 'Operador', 'Status'],
+            'fields' => [
+                ['property' => 'fullName', 'label' => 'Nome completo', 'type' => 'text', 'required' => true],
+                ['property' => 'cpf', 'label' => 'CPF', 'type' => 'text', 'required' => true],
+                ['property' => 'cnh', 'label' => 'CNH', 'type' => 'text', 'required' => true],
+                ['property' => 'cnhExpiryDate', 'label' => 'Validade da CNH', 'type' => 'date', 'required' => true],
+                ['property' => 'operator', 'label' => 'Operador', 'type' => 'text', 'required' => false],
+                ['property' => 'status', 'label' => 'Status', 'type' => 'choice', 'required' => true, 'choices' => ['Ativo', 'Ferias', 'Licenca', 'Inativo']],
+            ],
             'dependencies' => ['Operadores e prestadores'],
+            'list' => ['display' => 'fullName', 'reference' => 'cpf', 'context' => 'operator'],
+            'search' => ['fullName', 'cpf', 'cnh', 'operator', 'status'],
+            'sorts' => ['display' => 'fullName', 'reference' => 'cpf', 'context' => 'operator', 'createdAt' => 'createdAt', 'updatedAt' => 'updatedAt'],
         ],
         'monitores' => [
             'title' => 'Monitores',
@@ -264,11 +290,21 @@ final class RegistryCatalog
             'dependencies' => ['Enderecos operacionais'],
         ],
         'operadores-prestadores' => [
+            'entity' => TransportOperator::class,
             'title' => 'Operadores e prestadores',
             'description' => 'Centraliza empresas, cooperativas e equipes responsaveis pela execucao operacional.',
             'icon' => 'tabler:briefcase',
-            'fields' => ['Razao social', 'CNPJ', 'Contato', 'Tipo de contrato', 'Status'],
+            'fields' => [
+                ['property' => 'companyName', 'label' => 'Razao social', 'type' => 'text', 'required' => true],
+                ['property' => 'cnpj', 'label' => 'CNPJ', 'type' => 'text', 'required' => true],
+                ['property' => 'contact', 'label' => 'Contato', 'type' => 'text', 'required' => true],
+                ['property' => 'contractType', 'label' => 'Tipo de contrato', 'type' => 'choice', 'required' => true, 'choices' => ['Empresa', 'Cooperativa', 'Prestador autonomo', 'Contrato temporario']],
+                ['property' => 'status', 'label' => 'Status', 'type' => 'choice', 'required' => true, 'choices' => ['Ativo', 'Suspenso', 'Encerrado', 'Inativo']],
+            ],
             'dependencies' => ['Garagens e patios'],
+            'list' => ['display' => 'companyName', 'reference' => 'cnpj', 'context' => 'contractType'],
+            'search' => ['companyName', 'cnpj', 'contact', 'contractType', 'status'],
+            'sorts' => ['display' => 'companyName', 'reference' => 'cnpj', 'context' => 'contractType', 'createdAt' => 'createdAt', 'updatedAt' => 'updatedAt'],
         ],
         'usuarios-internos' => [
             'title' => 'Usuarios internos',

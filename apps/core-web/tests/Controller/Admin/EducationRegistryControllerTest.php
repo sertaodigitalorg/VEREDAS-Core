@@ -3,6 +3,9 @@
 namespace App\Tests\Controller\Admin;
 
 use App\Entity\Education\School;
+use App\Entity\Operations\Driver;
+use App\Entity\Operations\TransportOperator;
+use App\Entity\Operations\Vehicle;
 use App\Entity\User;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -90,6 +93,97 @@ final class EducationRegistryControllerTest extends WebTestCase
 
         $this->assertNotNull($inactivatedSchool);
         $this->assertFalse($inactivatedSchool->isActive());
+    }
+
+    public function testAdminCreateDriver(): void
+    {
+        $cpf = '123.456.'.mt_rand(100, 999).'-'.mt_rand(10, 99);
+        $cnh = 'CNH-'.mt_rand();
+
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/motoristas');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('h2', 'Lista paginada do cadastro');
+
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/motoristas/new');
+        $this->assertSelectorTextContains('h1', 'Incluir novo motoristas');
+        $this->client->submitForm('Salvar registro', [
+            'education_entity[fullName]' => 'Carlos Pereira',
+            'education_entity[cpf]' => $cpf,
+            'education_entity[cnh]' => $cnh,
+            'education_entity[cnhExpiryDate]' => '2030-12-31',
+            'education_entity[status]' => 'Ativo',
+        ]);
+
+        $this->assertResponseRedirects('/pt_BR/admin/base-operacional/motoristas', Response::HTTP_SEE_OTHER);
+
+        $driver = $this->getEntityManager()->getRepository(Driver::class)->findOneBy(['cpf' => $cpf]);
+
+        $this->assertInstanceOf(Driver::class, $driver);
+        $this->assertSame('Carlos Pereira', $driver->getFullName());
+        $this->assertSame($cnh, $driver->getCnh());
+        $this->assertNull($driver->getOperator());
+        $this->assertSame('Ativo', $driver->getStatus());
+        $this->assertTrue($driver->isActive());
+    }
+
+    public function testAdminCreateTransportOperator(): void
+    {
+        $cnpj = mt_rand(10, 99).'.'.mt_rand(100, 999).'.'.mt_rand(100, 999).'/'.mt_rand(1000, 9999).'-'.mt_rand(10, 99);
+
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/operadores-prestadores');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('h2', 'Lista paginada do cadastro');
+
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/operadores-prestadores/new');
+        $this->assertSelectorTextContains('h1', 'Incluir novo operadores e prestadores');
+        $this->client->submitForm('Salvar registro', [
+            'education_entity[companyName]' => 'Cooperativa Transporte Teste',
+            'education_entity[cnpj]' => $cnpj,
+            'education_entity[contact]' => '(83) 99999-0000',
+            'education_entity[contractType]' => 'Cooperativa',
+            'education_entity[status]' => 'Ativo',
+        ]);
+
+        $this->assertResponseRedirects('/pt_BR/admin/base-operacional/operadores-prestadores', Response::HTTP_SEE_OTHER);
+
+        $operator = $this->getEntityManager()->getRepository(TransportOperator::class)->findOneBy(['cnpj' => $cnpj]);
+
+        $this->assertInstanceOf(TransportOperator::class, $operator);
+        $this->assertSame('Cooperativa Transporte Teste', $operator->getCompanyName());
+        $this->assertSame('Cooperativa', $operator->getContractType());
+        $this->assertSame('Ativo', $operator->getStatus());
+        $this->assertTrue($operator->isActive());
+    }
+
+    public function testAdminCreateVehicle(): void
+    {
+        $plate = 'ABC'.mt_rand(1000, 9999);
+
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/veiculos');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('h2', 'Lista paginada do cadastro');
+
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/veiculos/new');
+        $this->assertSelectorTextContains('h1', 'Incluir novo veiculos');
+        $this->client->submitForm('Salvar registro', [
+            'education_entity[plate]' => $plate,
+            'education_entity[prefix]' => 'VEI-'.mt_rand(100, 999),
+            'education_entity[model]' => 'Micro-onibus teste',
+            'education_entity[capacity]' => '32',
+            'education_entity[accessible]' => '1',
+            'education_entity[operationalStatus]' => 'Ativo',
+        ]);
+
+        $this->assertResponseRedirects('/pt_BR/admin/base-operacional/veiculos', Response::HTTP_SEE_OTHER);
+
+        $vehicle = $this->getEntityManager()->getRepository(Vehicle::class)->findOneBy(['plate' => $plate]);
+
+        $this->assertInstanceOf(Vehicle::class, $vehicle);
+        $this->assertSame('Micro-onibus teste', $vehicle->getModel());
+        $this->assertSame(32, $vehicle->getCapacity());
+        $this->assertTrue($vehicle->isAccessible());
+        $this->assertSame('Ativo', $vehicle->getOperationalStatus());
+        $this->assertTrue($vehicle->isActive());
     }
 
     private function createSchoolFixture(): School
