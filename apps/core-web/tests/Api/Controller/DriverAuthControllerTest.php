@@ -45,7 +45,7 @@ final class DriverAuthControllerTest extends WebTestCase
 
     public function testDriverCanLoginWithCpfAndLogout(): void
     {
-        $driver = $this->createDriver();
+        $driver = $this->createDriver('123.456.789-01');
 
         $this->jsonRequest('POST', '/api/v1/driver/auth/login', [
             'identifier' => '123.456.789-01',
@@ -93,11 +93,11 @@ final class DriverAuthControllerTest extends WebTestCase
         self::assertSame($driver->getUsername(), $this->responsePayload()['driver']['username']);
     }
 
-    public function testVehicleListRequiresSessionAndIncludesOnlyOperationalVehicles(): void
+    public function testVehicleListRequiresSessionAndIncludesAllVehiclesWithAvailability(): void
     {
         $availableVehicle = $this->createVehicle('Ativo', true);
-        $this->createVehicle('Ativo', false);
-        $this->createVehicle('Em manutencao', true);
+        $inactiveVehicle = $this->createVehicle('Ativo', false);
+        $maintenanceVehicle = $this->createVehicle('Em manutencao', true);
 
         $this->client->request('GET', '/api/v1/driver/auth/vehicles', server: [
             'HTTP_ORIGIN' => 'http://localhost:4402',
@@ -119,15 +119,89 @@ final class DriverAuthControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('http://localhost:4402', $this->client->getResponse()->headers->get('Access-Control-Allow-Origin'));
         $vehicles = $this->responsePayload()['vehicles'];
-        self::assertCount(1, $vehicles);
-        self::assertSame($availableVehicle->getPlate(), $vehicles[0]['plate']);
-        self::assertSame($availableVehicle->getModel(), $vehicles[0]['model']);
+        self::assertCount(3, $vehicles);
+        $vehiclesByPlate = array_column($vehicles, null, 'plate');
+        self::assertSame($availableVehicle->getModel(), $vehiclesByPlate[$availableVehicle->getPlate()]['model']);
+        self::assertTrue($vehiclesByPlate[$availableVehicle->getPlate()]['available']);
+        self::assertFalse($vehiclesByPlate[$inactiveVehicle->getPlate()]['active']);
+        self::assertFalse($vehiclesByPlate[$inactiveVehicle->getPlate()]['available']);
+        self::assertSame('Em manutencao', $vehiclesByPlate[$maintenanceVehicle->getPlate()]['operationalStatus']);
+        self::assertFalse($vehiclesByPlate[$maintenanceVehicle->getPlate()]['available']);
+    }
+
+    public function testVehicleReservationPreventsOtherDriversAndCanBeReleasedBeforeDeparture(): void
+    {
+        $vehicle = $this->createVehicle('Ativo', true);
+        $firstDriver = $this->createDriver();
+        $secondDriver = $this->createDriver();
+
+        $this->jsonRequest('POST', '/api/v1/driver/auth/login', [
+            'identifier' => $firstDriver->getUsername(),
+            'password' => 'senha-segura-123',
+        ]);
+        $firstServer = [
+            'HTTP_AUTHORIZATION' => 'Bearer '.$this->responsePayload()['accessToken'],
+            'HTTP_ORIGIN' => 'http://localhost:4402',
+            'CONTENT_TYPE' => 'application/json',
+        ];
+        $this->client->request(
+            'POST',
+            '/api/v1/driver/auth/vehicle',
+            server: $firstServer,
+            content: json_encode(['vehicleId' => $vehicle->getId()], JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseIsSuccessful();
+
+        $this->jsonRequest('POST', '/api/v1/driver/auth/login', [
+            'identifier' => $secondDriver->getUsername(),
+            'password' => 'senha-segura-123',
+        ]);
+        $secondServer = [
+            'HTTP_AUTHORIZATION' => 'Bearer '.$this->responsePayload()['accessToken'],
+            'HTTP_ORIGIN' => 'http://localhost:4402',
+            'CONTENT_TYPE' => 'application/json',
+        ];
+        $this->client->request('GET', '/api/v1/driver/auth/vehicles', server: $secondServer);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $this->responsePayload()['vehicles']);
+        self::assertFalse($this->responsePayload()['vehicles'][0]['available']);
+
+        $this->client->request(
+            'POST',
+            '/api/v1/driver/auth/vehicle',
+            server: $secondServer,
+            content: json_encode(['vehicleId' => $vehicle->getId()], JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseStatusCodeSame(409);
+
+        $this->client->request(
+            'POST',
+            '/api/v1/driver/auth/vehicle',
+            server: $firstServer,
+            content: json_encode(['vehicleId' => null], JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseIsSuccessful();
+
+        $this->client->request('GET', '/api/v1/driver/auth/vehicles', server: $secondServer);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $this->responsePayload()['vehicles']);
+        self::assertSame($vehicle->getPlate(), $this->responsePayload()['vehicles'][0]['plate']);
+        self::assertTrue($this->responsePayload()['vehicles'][0]['available']);
+
+        $this->client->request(
+            'POST',
+            '/api/v1/driver/auth/vehicle',
+            server: $secondServer,
+            content: json_encode(['vehicleId' => $vehicle->getId()], JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseIsSuccessful();
     }
 
     public function testDriverMustCompleteDepartureAndReturnChecklistWithKmAndPhotos(): void
     {
         $vehicle = $this->createVehicle('Ativo', true);
         $driver = $this->createDriver();
+        $nextDriver = $this->createDriver();
         $driver->setCurrentVehicle($vehicle);
         $this->entityManager->flush();
 
@@ -214,6 +288,23 @@ final class DriverAuthControllerTest extends WebTestCase
             );
         }
 
+        $this->jsonRequest('POST', '/api/v1/driver/auth/login', [
+            'identifier' => $nextDriver->getUsername(),
+            'password' => 'senha-segura-123',
+        ]);
+        $nextDriverToken = $this->responsePayload()['accessToken'];
+        $this->client->request(
+            'POST',
+            '/api/v1/driver/auth/vehicle',
+            server: [
+                'HTTP_AUTHORIZATION' => 'Bearer '.$nextDriverToken,
+                'HTTP_ORIGIN' => 'http://localhost:4402',
+                'CONTENT_TYPE' => 'application/json',
+            ],
+            content: json_encode(['vehicleId' => $vehicle->getId()], JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseIsSuccessful();
+
         $this->client->request('GET', '/api/v1/driver/checklists/current', server: $server);
         self::assertResponseIsSuccessful();
         self::assertNull($this->responsePayload()['checklist']);
@@ -236,12 +327,12 @@ final class DriverAuthControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    private function createDriver(): Driver
+    private function createDriver(?string $cpf = null): Driver
     {
         $driver = new Driver();
         $driver->setUsername('motorista_'.bin2hex(random_bytes(4)));
         $driver->setFullName('Motorista de teste');
-        $driver->setCpf('123.456.789-01');
+        $driver->setCpf($cpf ?? str_pad((string) random_int(0, 99_999_999_999), 11, '0', STR_PAD_LEFT));
         $driver->setCnh('CNH-'.bin2hex(random_bytes(3)));
         $driver->setCnhExpiryDate(new \DateTimeImmutable('2030-12-31'));
         $driver->setStatus('Ativo');

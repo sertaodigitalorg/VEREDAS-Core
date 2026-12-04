@@ -42,7 +42,9 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 - o motorista acessa o PWA em `http://localhost:4402`;
 - a conta pode ser criada por um administrador em `/pt_BR/admin/base-operacional/motoristas` ou por um supervisor aprovado na PWA Supervisor;
 - o endpoint de autenticacao aceita CPF ou nome de usuario e requer conexao com o Core;
-- apos autenticar, o motorista escolhe um veiculo ativo e em operacao, carregado por sessao autenticada;
+- a sessao registra atividade a cada 30 segundos; o painel do supervisor considera online quem sinalizou nos ultimos 2 minutos;
+- apos autenticar, a lista mostra todos os veiculos cadastrados com situacao e disponibilidade; veiculos reservados nao podem ser escolhidos por outro motorista;
+- antes do checklist de saida, o motorista pode trocar ou cancelar a escolha; ao concluir o checklist de retorno, o veiculo e liberado automaticamente;
 - o checklist obrigatorio registra saida e retorno, km e seis fotos em cada etapa (porta-malas, capo, laterais, frente e odometro); os km do retorno nao podem ser menores que os da saida;
 - as fotos aceitam JPG, PNG ou WebP ate 8 MB cada e ficam em volume Docker privado `driver_checklist_uploads`, fora da pasta publica;
 - `MOTORISTA_PWA_ORIGIN` limita a origem autorizada para o login e usa `http://localhost:4402` como padrao local. Em outros ambientes, configure a origem exata do PWA.

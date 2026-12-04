@@ -7,6 +7,7 @@ use App\Entity\Operations\DriverSession;
 use App\Entity\Operations\DriverVehicleChecklist;
 use App\Entity\Operations\Vehicle;
 use App\Service\DriverSessionAuthenticator;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -68,6 +69,7 @@ final class DriverAuthController extends AbstractController
         $session->setDriver($driver);
         $session->setTokenHash(hash('sha256', $token));
         $session->setExpiresAt($expiresAt);
+        $session->setLastSeenAt(new \DateTimeImmutable());
         $entityManager->persist($session);
         $entityManager->flush();
 
@@ -114,6 +116,9 @@ final class DriverAuthController extends AbstractController
             return $this->jsonResponse($request, ['message' => 'Sessao invalida ou expirada.'], 401);
         }
 
+        $session->setLastSeenAt(new \DateTimeImmutable());
+        $entityManager->flush();
+
         return $this->jsonResponse($request, [
             'expiresAt' => $session->getExpiresAt()?->format(DATE_ATOM),
             'driver' => [
@@ -147,28 +152,47 @@ final class DriverAuthController extends AbstractController
             return $this->jsonResponse($request, ['message' => 'Origem nao autorizada.'], 403);
         }
 
-        if (null === $authenticator->findValidSession($request, $entityManager)) {
+        $session = $authenticator->findValidSession($request, $entityManager);
+        $driver = $session?->getDriver();
+        if (!$driver instanceof Driver) {
             return $this->jsonResponse($request, ['message' => 'Sessao invalida ou expirada.'], 401);
         }
 
+        $reservedVehicleRows = $entityManager->getRepository(Driver::class)->createQueryBuilder('driver')
+            ->select('IDENTITY(driver.currentVehicle) AS vehicleId')
+            ->andWhere('driver.currentVehicle IS NOT NULL')
+            ->andWhere('driver.id != :driverId')
+            ->setParameter('driverId', $driver->getId())
+            ->getQuery()
+            ->getScalarResult();
+        $reservedVehicleIds = array_fill_keys(
+            array_map('intval', array_column($reservedVehicleRows, 'vehicleId')),
+            true,
+        );
+
         $vehicles = $entityManager->getRepository(Vehicle::class)->createQueryBuilder('vehicle')
-            ->andWhere('vehicle.isActive = :active')
-            ->andWhere('vehicle.operationalStatus = :status')
-            ->setParameter('active', true)
-            ->setParameter('status', 'Ativo')
             ->orderBy('vehicle.plate', 'ASC')
             ->getQuery()
             ->getResult();
 
         return $this->jsonResponse($request, [
-            'vehicles' => array_map(static fn (Vehicle $vehicle): array => [
-                'id' => $vehicle->getId(),
-                'plate' => $vehicle->getPlate(),
-                'prefix' => $vehicle->getPrefix(),
-                'model' => $vehicle->getModel(),
-                'capacity' => $vehicle->getCapacity(),
-                'accessible' => $vehicle->isAccessible(),
-            ], $vehicles),
+            'vehicles' => array_map(static function (Vehicle $vehicle) use ($reservedVehicleIds): array {
+                $vehicleId = $vehicle->getId() ?? 0;
+                $isActive = $vehicle->isActive();
+                $operationalStatus = $vehicle->getOperationalStatus();
+
+                return [
+                    'id' => $vehicleId,
+                    'plate' => $vehicle->getPlate(),
+                    'prefix' => $vehicle->getPrefix(),
+                    'model' => $vehicle->getModel(),
+                    'capacity' => $vehicle->getCapacity(),
+                    'accessible' => $vehicle->isAccessible(),
+                    'active' => $isActive,
+                    'operationalStatus' => $operationalStatus,
+                    'available' => $isActive && 'Ativo' === $operationalStatus && !isset($reservedVehicleIds[$vehicleId]),
+                ];
+            }, $vehicles),
         ]);
     }
 
@@ -190,56 +214,72 @@ final class DriverAuthController extends AbstractController
 
         $payload = json_decode($request->getContent(), true);
         $vehicleId = is_array($payload) ? ($payload['vehicleId'] ?? null) : null;
-        if (null === $vehicleId) {
-            $driver = $session->getDriver();
-            if (!$driver instanceof Driver) {
-                return $this->jsonResponse($request, ['message' => 'Motorista invalido.'], 401);
-            }
-            $openChecklist = $entityManager->getRepository(DriverVehicleChecklist::class)->findOneBy([
-                'driver' => $driver,
-                'returnedAt' => null,
-            ]);
-            if ($openChecklist instanceof DriverVehicleChecklist) {
-                return $this->jsonResponse($request, ['message' => 'Conclua o checklist de retorno antes de trocar o veiculo.'], 409);
-            }
-            $driver->setCurrentVehicle(null);
-            $driver->touch();
-            $entityManager->flush();
-            return $this->jsonResponse($request, ['message' => 'Veiculo removido da utilizacao atual.', 'vehicle' => null]);
-        }
-
-        if (!is_int($vehicleId) || $vehicleId < 1) {
+        if (null !== $vehicleId && (!is_int($vehicleId) || $vehicleId < 1)) {
             return $this->jsonResponse($request, ['message' => 'Informe o veiculo utilizado.'], 400);
-        }
-
-        $vehicle = $entityManager->find(Vehicle::class, $vehicleId);
-        if (!$vehicle instanceof Vehicle
-            || !$vehicle->isActive()
-            || 'Ativo' !== $vehicle->getOperationalStatus()
-        ) {
-            return $this->jsonResponse($request, ['message' => 'Veiculo nao encontrado ou indisponivel.'], 404);
         }
 
         $driver = $session->getDriver();
         if (!$driver instanceof Driver) {
             return $this->jsonResponse($request, ['message' => 'Motorista invalido.'], 401);
         }
-        $openChecklist = $entityManager->getRepository(DriverVehicleChecklist::class)->findOneBy([
-            'driver' => $driver,
-            'returnedAt' => null,
-        ]);
-        if ($openChecklist instanceof DriverVehicleChecklist
-            && $driver->getCurrentVehicle()?->getId() !== $vehicleId
-        ) {
-            return $this->jsonResponse($request, ['message' => 'Conclua o checklist de retorno antes de trocar o veiculo.'], 409);
+
+        $assignment = $entityManager->wrapInTransaction(
+            function (EntityManagerInterface $entityManager) use ($driver, $vehicleId): array {
+                $lockedDriver = $entityManager->find(Driver::class, $driver->getId(), LockMode::PESSIMISTIC_WRITE);
+                if (!$lockedDriver instanceof Driver) {
+                    return ['error' => 'Motorista invalido.', 'status' => 401];
+                }
+
+                $openChecklist = $entityManager->getRepository(DriverVehicleChecklist::class)->findOneBy([
+                    'driver' => $lockedDriver,
+                    'returnedAt' => null,
+                ]);
+                if ($openChecklist instanceof DriverVehicleChecklist
+                    && $lockedDriver->getCurrentVehicle()?->getId() !== $vehicleId
+                ) {
+                    return ['error' => 'Conclua o checklist de retorno antes de trocar o veiculo.', 'status' => 409];
+                }
+
+                if (null === $vehicleId) {
+                    $lockedDriver->setCurrentVehicle(null);
+                    $lockedDriver->touch();
+
+                    return ['message' => 'Veiculo removido da utilizacao atual.', 'vehicle' => null];
+                }
+
+                $vehicle = $entityManager->find(Vehicle::class, $vehicleId, LockMode::PESSIMISTIC_WRITE);
+                if (!$vehicle instanceof Vehicle
+                    || !$vehicle->isActive()
+                    || 'Ativo' !== $vehicle->getOperationalStatus()
+                ) {
+                    return ['error' => 'Veiculo nao encontrado ou indisponivel.', 'status' => 404];
+                }
+
+                if ($this->isVehicleAssignedToAnotherDriver($entityManager, $vehicle, $lockedDriver)) {
+                    return ['error' => 'Este veiculo ja esta reservado para outro motorista.', 'status' => 409];
+                }
+
+                $lockedDriver->setCurrentVehicle($vehicle);
+                $lockedDriver->touch();
+
+                return ['message' => 'Veiculo associado ao motorista.', 'vehicle' => $vehicle];
+            },
+        );
+
+        if (isset($assignment['error'])) {
+            return $this->jsonResponse($request, ['message' => $assignment['error']], $assignment['status']);
         }
 
-        $driver->setCurrentVehicle($vehicle);
-        $driver->touch();
-        $entityManager->flush();
+        $vehicle = $assignment['vehicle'];
+        if (null === $vehicle) {
+            return $this->jsonResponse($request, [
+                'message' => $assignment['message'],
+                'vehicle' => null,
+            ]);
+        }
 
         return $this->jsonResponse($request, [
-            'message' => 'Veiculo associado ao motorista.',
+            'message' => $assignment['message'],
             'vehicle' => [
                 'id' => $vehicle->getId(),
                 'plate' => $vehicle->getPlate(),
@@ -249,6 +289,22 @@ final class DriverAuthController extends AbstractController
                 'accessible' => $vehicle->isAccessible(),
             ],
         ]);
+    }
+
+    private function isVehicleAssignedToAnotherDriver(
+        EntityManagerInterface $entityManager,
+        Vehicle $vehicle,
+        Driver $driver,
+    ): bool {
+        return null !== $entityManager->getRepository(Driver::class)->createQueryBuilder('assignedDriver')
+            ->select('assignedDriver.id')
+            ->andWhere('assignedDriver.currentVehicle = :vehicle')
+            ->andWhere('assignedDriver.id != :driverId')
+            ->setParameter('vehicle', $vehicle)
+            ->setParameter('driverId', $driver->getId())
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
     #[Route('/logout', name: 'api_driver_logout', methods: ['POST', 'OPTIONS'])]

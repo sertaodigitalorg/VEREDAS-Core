@@ -7,6 +7,7 @@ Para documentacao geral do workspace, manual do usuario e cenarios integrados en
 ## Conteudo
 
 - `arquitetura`: visao arquitetural do Core Central.
+- `arquitetura/0001-presenca-online-motoristas.md`: decisao e contrato de presenca online dos motoristas.
 - `arquitetura/canais-externos.md`: fronteira entre o Core e os canais web/PWA publicados no repositorio VEREDAS-PWA.
 - `integracoes`: referencias das integracoes institucionais.
 - `modulos`: organizacao funcional dos modulos de negocio.

@@ -3,6 +3,7 @@
 namespace App\Api\Controller;
 
 use App\Entity\Operations\Driver;
+use App\Entity\Operations\DriverSession;
 use App\Service\SupervisorSessionAuthenticator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -37,6 +38,24 @@ final class SupervisorDriverController extends ApiController
             ->orderBy('driver.fullName', 'ASC')
             ->getQuery()
             ->getResult();
+        $now = new \DateTimeImmutable();
+        $onlineDriverRows = $entityManager->getRepository(DriverSession::class)->createQueryBuilder('session')
+            ->select('IDENTITY(session.driver) AS driverId')
+            ->innerJoin('session.driver', 'driver')
+            ->andWhere('driver.isActive = :driverActive')
+            ->andWhere('driver.status = :driverStatus')
+            ->andWhere('session.expiresAt > :now')
+            ->andWhere('session.lastSeenAt >= :recentActivity')
+            ->setParameter('driverActive', true)
+            ->setParameter('driverStatus', 'Ativo')
+            ->setParameter('now', $now)
+            ->setParameter('recentActivity', $now->modify('-2 minutes'))
+            ->getQuery()
+            ->getScalarResult();
+        $onlineDriverIds = array_fill_keys(array_map(
+            static fn (array $row): int => (int) $row['driverId'],
+            $onlineDriverRows,
+        ), true);
 
         return $this->response($request, [
             'drivers' => array_map(static fn (Driver $driver): array => [
@@ -44,6 +63,7 @@ final class SupervisorDriverController extends ApiController
                 'fullName' => $driver->getFullName(),
                 'username' => $driver->getUsername() ?? '',
                 'status' => $driver->getStatus(),
+                'isOnline' => isset($onlineDriverIds[$driver->getId()]),
                 'currentVehicle' => null !== $driver->getCurrentVehicle() ? [
                     'id' => $driver->getCurrentVehicle()->getId(),
                     'plate' => $driver->getCurrentVehicle()->getPlate(),

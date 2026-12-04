@@ -187,6 +187,8 @@ final class DriverVehicleChecklistController extends AbstractController
         $checklist->setReturnOdometerKm($odometerKm);
         $checklist->setReturnPhotos($storedPhotos);
         $checklist->setReturnedAt(new \DateTimeImmutable());
+        $driver->setCurrentVehicle(null);
+        $driver->touch();
 
         try {
             $entityManager->flush();

@@ -3,6 +3,7 @@
 namespace App\Tests\Api\Controller;
 
 use App\Entity\Operations\Driver;
+use App\Entity\Operations\DriverSession;
 use App\Entity\Operations\SupervisorRegistrationRequest;
 use App\Entity\Operations\Supervisor;
 use App\Entity\Operations\Vehicle;
@@ -151,6 +152,43 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         self::assertSame('Ativo', $driver->getStatus());
         self::assertNotSame('senha-motorista-123', $driver->getPassword());
 
+        $this->client->request(
+            'POST',
+            '/api/v1/driver/auth/login',
+            server: [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_ORIGIN' => 'http://localhost:4402',
+            ],
+            content: json_encode([
+                'identifier' => $driverUsername,
+                'password' => 'senha-motorista-123',
+            ], JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseIsSuccessful();
+        $driverToken = $this->responsePayload()['accessToken'];
+        self::assertIsString($driverToken);
+        $driverSession = $this->client->getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(DriverSession::class)
+            ->findOneBy(['tokenHash' => hash('sha256', $driverToken)]);
+        self::assertInstanceOf(DriverSession::class, $driverSession);
+        $driverSession->setLastSeenAt(new \DateTimeImmutable('-3 minutes'));
+        $this->client->getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $driverAuthHeaders = [
+            'HTTP_AUTHORIZATION' => 'Bearer '.$driverToken,
+            'HTTP_ORIGIN' => 'http://localhost:4402',
+        ];
+        $this->client->request('GET', '/api/v1/driver/auth/session', server: $driverAuthHeaders);
+        self::assertResponseIsSuccessful();
+        $entityManager = $this->client->getContainer()->get(EntityManagerInterface::class);
+        $driverSession = $entityManager->getRepository(DriverSession::class)
+            ->findOneBy(['tokenHash' => hash('sha256', $driverToken)]);
+        self::assertInstanceOf(DriverSession::class, $driverSession);
+        self::assertGreaterThan(
+            new \DateTimeImmutable('-2 minutes'),
+            $driverSession->getLastSeenAt(),
+        );
+
         $vehiclePlate = 'SUP'.strtoupper(bin2hex(random_bytes(2)));
         $vehicle = new Vehicle();
         $vehicle->setPlate($vehiclePlate);
@@ -176,6 +214,28 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         $listedDrivers = $this->responsePayload()['drivers'];
         self::assertIsArray($listedDrivers);
         self::assertContains($driverUsername, array_column($listedDrivers, 'username'));
+        $listedDriver = current(array_filter(
+            $listedDrivers,
+            static fn (array $item): bool => $item['username'] === $driverUsername,
+        ));
+        self::assertIsArray($listedDriver);
+        self::assertTrue($listedDriver['isOnline']);
+
+        $entityManager = $this->client->getContainer()->get(EntityManagerInterface::class);
+        $driverSession = $entityManager->getRepository(DriverSession::class)
+            ->findOneBy(['tokenHash' => hash('sha256', $driverToken)]);
+        self::assertInstanceOf(DriverSession::class, $driverSession);
+        $driverSession->setLastSeenAt(new \DateTimeImmutable('-3 minutes'));
+        $entityManager->flush();
+        $this->client->request('GET', '/api/v1/supervisor/drivers', server: $authHeaders);
+        self::assertResponseIsSuccessful();
+        $listedDrivers = $this->responsePayload()['drivers'];
+        $listedDriver = current(array_filter(
+            $listedDrivers,
+            static fn (array $item): bool => $item['username'] === $driverUsername,
+        ));
+        self::assertIsArray($listedDriver);
+        self::assertFalse($listedDriver['isOnline']);
 
         $this->client->request('GET', '/api/v1/supervisor/vehicles', server: $authHeaders);
         self::assertResponseIsSuccessful();
