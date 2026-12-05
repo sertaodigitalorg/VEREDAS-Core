@@ -97,12 +97,12 @@ class BlogControllerTest extends WebTestCase
         $postSummary = $this->generateRandomString(255);
         $postContent = $this->generateRandomString(1024);
 
-        $this->client->request('GET', '/pt_BR/admin/post/new');
-        $this->client->submitForm('Create post', [
+        $crawler = $this->client->request('GET', '/pt_BR/admin/post/new');
+        $this->client->submit($crawler->filter('form[name="post"]')->form([
             'post[title]' => $postTitle,
             'post[summary]' => $postSummary,
             'post[content]' => $postContent,
-        ]);
+        ]));
 
         $this->assertResponseRedirects('/pt_BR/admin/post/', Response::HTTP_SEE_OTHER);
 
@@ -123,21 +123,22 @@ class BlogControllerTest extends WebTestCase
         $postContent = $this->generateRandomString(1024);
 
         $crawler = $this->client->request('GET', '/pt_BR/admin/post/new');
-        $form = $crawler->selectButton('Create post')->form([
+        $form = $crawler->filter('form[name="post"]')->form([
             'post[title]' => $postTitle,
             'post[summary]' => $postSummary,
             'post[content]' => $postContent,
         ]);
         $this->client->submit($form);
+        $this->assertResponseRedirects('/pt_BR/admin/post/', Response::HTTP_SEE_OTHER);
 
         // post titles must be unique, so trying to create the same post twice should result in an error
         $this->client->submit($form);
 
-        $this->assertSelectorExists('form #post_title.is-invalid');
-        $this->assertSelectorTextContains(
-            'form .invalid-feedback',
-            'This title was already used in another blog post, but they must be unique.'
-        );
+        $this->assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        $this->assertSelectorExists('form[name="post"] #post_title.is-invalid');
+
+        $posts = static::getContainer()->get(PostRepository::class);
+        $this->assertSame(1, $posts->count(['title' => $postTitle]));
     }
 
     public function testAdminShowPost(): void
@@ -157,10 +158,10 @@ class BlogControllerTest extends WebTestCase
     {
         $newBlogPostTitle = 'Blog Post Title '.mt_rand();
 
-        $this->client->request('GET', '/pt_BR/admin/post/1/edit');
-        $this->client->submitForm('Save changes', [
+        $crawler = $this->client->request('GET', '/pt_BR/admin/post/1/edit');
+        $this->client->submit($crawler->filter('form[name="post"]')->form([
             'post[title]' => $newBlogPostTitle,
-        ]);
+        ]));
 
         $this->assertResponseRedirects('/pt_BR/admin/post/1/edit', Response::HTTP_SEE_OTHER);
 

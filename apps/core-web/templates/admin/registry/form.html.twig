@@ -24,6 +24,7 @@
         </div>
 
         {{ form_start(form) }}
+            {{ form_errors(form) }}
             <div class="row g-3">
                 {% for field in registry.fields %}
                     <div class="col-12 {{ field.type == 'textarea' ? '' : 'col-lg-6' }}">

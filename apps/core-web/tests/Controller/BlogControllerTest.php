@@ -37,7 +37,7 @@ final class BlogControllerTest extends WebTestCase
 
         $this->assertCount(
             Paginator::PAGE_SIZE,
-            $crawler->filter('article.post'),
+            $crawler->filter('article.post-card'),
             'The homepage displays the right number of posts.'
         );
     }
@@ -74,20 +74,18 @@ final class BlogControllerTest extends WebTestCase
 
         $client->loginUser($user);
 
-        $client->followRedirects();
-
         // Find first blog post
         $crawler = $client->request('GET', '/pt_BR/blog/');
-        $postLink = $crawler->filter('article.post > h2 a')->link();
+        $postLink = $crawler->filter('article.post-card > h2 a')->link();
 
-        $client->click($postLink);
-        $crawler = $client->submitForm('Publish comment', [
+        $crawler = $client->click($postLink);
+        $client->submit($crawler->filter('#post-add-comment form[name="comment"]')->form([
             'comment[content]' => 'Hi, Symfony!',
-        ]);
+        ]));
+        $this->assertResponseRedirects($postLink->getUri(), 303);
 
-        $newComment = $crawler->filter('.post-comment')->first()->filter('div > p')->text();
-
-        $this->assertSame('Hi, Symfony!', $newComment);
+        $client->followRedirect();
+        $this->assertSelectorTextContains('.comments-grid', 'Hi, Symfony!');
     }
 
     public function testAjaxSearch(): void
@@ -96,7 +94,8 @@ final class BlogControllerTest extends WebTestCase
         $crawler = $client->request('GET', '/pt_BR/blog/search', ['q' => 'lorem']);
 
         $this->assertResponseIsSuccessful();
-        $this->assertCount(1, $crawler->filter('article.post'));
-        $this->assertSame('Lorem ipsum dolor sit amet consectetur adipiscing elit', $crawler->filter('article.post')->first()->filter('h2 > a')->text());
+        $results = $crawler->filter('article.post-card');
+        $this->assertCount(1, $results);
+        $this->assertSame('Lorem ipsum dolor sit amet consectetur adipiscing elit', $results->filter('h2 > a')->text());
     }
 }

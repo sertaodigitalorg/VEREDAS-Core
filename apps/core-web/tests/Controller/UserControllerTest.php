@@ -63,14 +63,14 @@ final class UserControllerTest extends WebTestCase
         /** @var User $user */
         $user = $userRepository->findOneByUsername('jane_admin');
 
-        $newUserEmail = 'admin_jane@symfony.com';
+        $newUserEmail = 'admin_jane@example.test';
 
         $client->loginUser($user);
 
-        $client->request('GET', '/pt_BR/profile/edit');
-        $client->submitForm('Save changes', [
+        $crawler = $client->request('GET', '/pt_BR/profile/edit');
+        $client->submit($crawler->filter('form[name="user"]')->form([
             'user[email]' => $newUserEmail,
-        ]);
+        ]));
 
         $this->assertResponseRedirects('/pt_BR/profile/edit', Response::HTTP_SEE_OTHER);
 
@@ -93,12 +93,12 @@ final class UserControllerTest extends WebTestCase
         $newUserPassword = 'new-password';
 
         $client->loginUser($user);
-        $client->request('GET', '/pt_BR/profile/change-password');
-        $client->submitForm('Save changes', [
+        $crawler = $client->request('GET', '/pt_BR/profile/change-password');
+        $client->submit($crawler->filter('form[name="change_password"]')->form([
             'change_password[currentPassword]' => 'kitten',
             'change_password[newPassword][first]' => $newUserPassword,
             'change_password[newPassword][second]' => $newUserPassword,
-        ]);
+        ]));
 
         $this->assertResponseRedirects();
         $this->assertResponseRedirects(
