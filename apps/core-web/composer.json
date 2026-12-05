@@ -6,7 +6,7 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require": {
-        "php": ">=8.4",
+        "php": ">=8.4.1",
         "ext-ctype": "*",
         "ext-iconv": "*",
         "ext-pdo_sqlite": "*",
@@ -32,6 +32,7 @@
         "symfony/runtime": "^8",
         "symfony/security-bundle": "^8",
         "symfony/stimulus-bundle": "^2.12",
+        "symfony/stopwatch": "^8",
         "symfony/string": "^8",
         "symfony/translation": "^8",
         "symfony/twig-bundle": "^8",
@@ -57,7 +58,6 @@
         "symfony/css-selector": "^8",
         "symfony/debug-bundle": "^8",
         "symfony/maker-bundle": "^1.36",
-        "symfony/stopwatch": "^8",
         "symfony/web-profiler-bundle": "^8"
     },
     "replace": {
@@ -78,7 +78,7 @@
             "symfony/runtime": true
         },
         "platform": {
-            "php": "8.4.0"
+            "php": "8.4.1"
         },
         "preferred-install": {
             "*": "dist"
@@ -113,7 +113,7 @@
     "extra": {
         "symfony": {
             "allow-contrib": true,
-            "require": "8.0.*"
+            "require": "8.1.*"
         }
     }
 }
