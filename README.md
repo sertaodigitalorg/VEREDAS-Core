@@ -127,6 +127,8 @@ Aliases legados disponiveis:
 - `tom_admin / kitten`
 - `john_user / kitten`
 
+Na criação interativa de contas com `app:add-user`, o nome de usuário aceita letras latinas minúsculas, ponto, hífen e sublinhado. Por exemplo, `nome.sobrenome` e `operador-municipal`. O comando pede o e-mail em um campo separado.
+
 ## Tabelas principais
 
 - `core_user` para usuarios autenticados;

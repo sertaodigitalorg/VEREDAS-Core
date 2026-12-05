@@ -30,8 +30,8 @@ final class Validator
             throw new InvalidArgumentException('The username can not be empty.');
         }
 
-        if (1 !== preg_match('/^[a-z_]+$/', $username)) {
-            throw new InvalidArgumentException('The username must contain only lowercase latin characters and underscores.');
+        if (1 !== preg_match('/\A[a-z_.-]+\z/', $username)) {
+            throw new InvalidArgumentException('The username may contain only lowercase Latin letters, underscores, dots, and hyphens.');
         }
 
         return $username;

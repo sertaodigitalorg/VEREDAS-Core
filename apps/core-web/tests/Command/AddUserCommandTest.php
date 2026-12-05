@@ -21,10 +21,10 @@ final class AddUserCommandTest extends AbstractCommandTestCase
      * @var string[]
      */
     private array $userData = [
-        'username' => 'chuck_norris',
+        'username' => 'operador.teste-municipal',
         'password' => 'foobar',
-        'email' => 'chuck@norris.com',
-        'full-name' => 'Chuck Norris',
+        'email' => 'operador@example.test',
+        'full-name' => 'Operador de Teste',
     ];
 
     protected function setUp(): void
