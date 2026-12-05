@@ -38,6 +38,8 @@ O frontend do `core-web` usa Twig com Bootstrap como base visual. A interface fo
 
 Esse modo passa a ser secundario. Se precisar rodar a API fora do container, defina explicitamente `DATABASE_URL` para o host/porta desejados no ambiente local, porque o fluxo padrao do projeto assume o PostgreSQL do Docker no hostname `db`.
 
+O Symfony carrega os padroes compartilhados de `.env.dist` quando nao existe um `.env` nesta pasta. Copie `.env.local.example` para `.env.local` e preencha seus valores para executar fora do Docker. Use o `.env` da raiz do Core para configurar o Compose. Os arquivos locais sao ignorados pelo Git.
+
 ## Credenciais demo
 
 - `jane_admin / kitten`
