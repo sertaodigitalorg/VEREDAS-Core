@@ -88,9 +88,19 @@ final class DefaultControllerTest extends WebTestCase
 
     public static function getPublicUrls(): \Generator
     {
-        yield ['/'];
+        yield ['/pt_BR'];
         yield ['/pt_BR/blog/'];
         yield ['/pt_BR/login'];
+    }
+
+    public function testRootRedirectsToLocalizedHome(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+
+        $this->assertResponseRedirects('/en', Response::HTTP_FOUND);
+        $client->followRedirect();
+        $this->assertResponseIsSuccessful();
     }
 
     public static function getSecureUrls(): \Generator

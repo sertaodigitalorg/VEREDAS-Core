@@ -52,6 +52,8 @@ class User extends AbstractEducationEntity implements UserInterface, PasswordAut
     private ?string $email = null;
 
     #[ORM\Column(type: Types::STRING)]
+    // The form validates the plain password before the controller sets the hash.
+    #[Assert\DisableAutoMapping]
     private ?string $password = null;
 
     /**

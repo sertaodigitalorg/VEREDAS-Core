@@ -188,7 +188,29 @@ final class EducationRegistryControllerTest extends WebTestCase
         $this->assertSame($username.'@teste.local', $user->getEmail());
         $this->assertContains(User::ROLE_USER, $user->getRoles());
         $this->assertTrue($user->isActive());
-        $this->assertNotNull($user->getPassword());
+        $passwordHasher = $this->client->getContainer()->get(UserPasswordHasherInterface::class);
+        $this->assertTrue($passwordHasher->isPasswordValid($user, 'senha-teste'));
+        $this->assertNull($user->getPlainPassword());
+    }
+
+    public function testAdminCannotCreateInternalUserWithoutAPassword(): void
+    {
+        $username = 'sem_senha_'.mt_rand(1000, 9999);
+
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/usuarios-internos/new');
+        $this->assertResponseIsSuccessful();
+        $this->client->submitForm('Salvar registro', [
+            'education_entity[fullName]' => 'Usuario Sem Senha',
+            'education_entity[username]' => $username,
+            'education_entity[email]' => $username.'@example.test',
+            'education_entity[roles]' => [User::ROLE_USER],
+            'education_entity[plainPassword]' => '',
+            'education_entity[isActive]' => '1',
+        ]);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        $this->assertSelectorTextContains('form[name="education_entity"]', 'Informe uma senha para o novo usuario.');
+        $this->assertNull($this->getEntityManager()->getRepository(User::class)->findOneBy(['username' => $username]));
     }
 
     public function testAdminCreateTransportOperator(): void

@@ -386,7 +386,7 @@ final class RegistryController extends AbstractController
         ]);
         $form->handleRequest($request);
 
-        if ($record instanceof User && $isNew && '' === trim((string) $record->getPlainPassword())) {
+        if ($record instanceof User && $isNew && $form->isSubmitted() && '' === trim((string) $record->getPlainPassword())) {
             $form->get('plainPassword')->addError(new FormError('Informe uma senha para o novo usuario.'));
         }
 
