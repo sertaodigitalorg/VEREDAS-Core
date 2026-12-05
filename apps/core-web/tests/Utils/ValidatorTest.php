@@ -12,6 +12,7 @@
 namespace App\Tests\Utils;
 
 use App\Utils\Validator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ValidatorTest extends TestCase
@@ -23,11 +24,18 @@ final class ValidatorTest extends TestCase
         $this->validator = new Validator();
     }
 
-    public function testValidateUsername(): void
+    #[DataProvider('validUsernames')]
+    public function testValidateUsername(string $username): void
     {
-        $test = 'username';
+        $this->assertSame($username, $this->validator->validateUsername($username));
+    }
 
-        $this->assertSame($test, $this->validator->validateUsername($test));
+    public static function validUsernames(): iterable
+    {
+        yield ['username'];
+        yield ['usuario_teste'];
+        yield ['nome.sobrenome'];
+        yield ['operador-municipal'];
     }
 
     public function testValidateUsernameEmpty(): void
@@ -37,11 +45,20 @@ final class ValidatorTest extends TestCase
         $this->validator->validateUsername(null);
     }
 
-    public function testValidateUsernameInvalid(): void
+    #[DataProvider('invalidUsernames')]
+    public function testValidateUsernameInvalid(string $username): void
     {
         $this->expectException('Exception');
-        $this->expectExceptionMessage('The username must contain only lowercase latin characters and underscores.');
-        $this->validator->validateUsername('INVALID');
+        $this->expectExceptionMessage('The username may contain only lowercase Latin letters, underscores, dots, and hyphens.');
+        $this->validator->validateUsername($username);
+    }
+
+    public static function invalidUsernames(): iterable
+    {
+        yield ['INVALID'];
+        yield ['conta@example.test'];
+        yield ['duas palavras'];
+        yield ['operador/municipal'];
     }
 
     public function testValidatePassword(): void

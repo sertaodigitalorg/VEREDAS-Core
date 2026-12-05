@@ -13,6 +13,7 @@ namespace App\Tests\Controller;
 
 use App\Entity\User;
 use App\Repository\UserRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,6 +35,29 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class UserControllerTest extends WebTestCase
 {
+    public function testLoginWithDotAndHyphenInUsername(): void
+    {
+        $client = static::createClient();
+        $repository = static::getContainer()->get(UserRepository::class);
+        $user = $repository->findOneByUsername('jane_admin');
+        $this->assertInstanceOf(User::class, $user);
+
+        $username = 'admin.teste-municipal';
+        $user->setUsername($username);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $crawler = $client->request('GET', '/pt_BR/login');
+        $form = $crawler->filter('form[action="/pt_BR/login"]')->form([
+            '_username' => $username,
+            '_password' => 'kitten',
+        ]);
+        $client->submit($form, serverParameters: ['HTTP_ORIGIN' => 'http://localhost']);
+
+        $this->assertResponseRedirects('/pt_BR/admin/dashboard');
+        $client->followRedirect();
+        $this->assertResponseIsSuccessful();
+    }
+
     #[DataProvider('getUrlsForAnonymousUsers')]
     public function testAccessDeniedForAnonymousUsers(string $httpMethod, string $url): void
     {
