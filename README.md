@@ -13,7 +13,7 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 ## Stack inicial
 
 - PHP 8.4.1 ou superior e Symfony 8.1, conforme as dependências do `apps/core-web`.
-- Symfony Demo como base do `apps/core-web`, com login, blog interno, backoffice, fixtures e frontend Twig com Bootstrap em linguagem visual moderna inspirada em paineis como o Tabler.
+- Symfony no `apps/core-web`, com login, blog interno, backoffice, fixtures de desenvolvimento e frontend Twig com Bootstrap.
 - os PWAs web (portal aluno, motorista, monitor, paciente) estao no repositorio dedicado `VEREDAS-PWA`.
 - PostgreSQL, Redis, MQTT, PgAdmin e Ollama (IA embarcada local) via `docker-compose.yml`.
 

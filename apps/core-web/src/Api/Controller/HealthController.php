@@ -18,7 +18,7 @@ final class HealthController extends ApiController
     {
         return $this->apiResponse([
             'service' => 'veredas-core-web',
-            'framework' => 'symfony-demo',
+            'framework' => 'symfony',
             'status' => 'ok',
             'timestamp' => (new \DateTimeImmutable())->format(DATE_ATOM),
         ]);

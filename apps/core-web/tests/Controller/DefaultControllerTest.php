@@ -103,6 +103,24 @@ final class DefaultControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    #[DataProvider('getFrameworkRoutes')]
+    public function testFrameworkMetadata(string $url, string $framework): void
+    {
+        $client = static::createClient();
+        $client->request('GET', $url);
+
+        $this->assertResponseIsSuccessful();
+        $response = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame($framework, $response['framework'] ?? null);
+    }
+
+    public static function getFrameworkRoutes(): iterable
+    {
+        yield ['/health', 'symfony'];
+        yield ['/api/v1/health', 'symfony'];
+        yield ['/api/v1/meta', 'Symfony'];
+    }
+
     public static function getSecureUrls(): \Generator
     {
         yield ['/pt_BR/admin/post/'];
