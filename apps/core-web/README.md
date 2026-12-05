@@ -1,6 +1,6 @@
 # Core Web
 
-Aplicacao Symfony principal do Core, agora baseada no projeto oficial `symfony/demo`.
+Aplicacao Symfony principal do VEREDAS Core.
 
 ## Frontend
 

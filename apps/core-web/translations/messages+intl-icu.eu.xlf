@@ -57,7 +57,7 @@
             </trans-unit>
             <trans-unit id="title.homepage">
                 <source>title.homepage</source>
-                <target><![CDATA[Ongi etorri <strong>Symfony Demo</strong> aplikaziora ]]></target>
+                <target><![CDATA[Ongi etorri <strong>Symfony</strong> aplikaziora ]]></target>
             </trans-unit>
             <trans-unit id="title.source_code">
                 <source>title.source_code</source>
@@ -357,11 +357,11 @@
             </trans-unit>
             <trans-unit id="rss.title">
                 <source>rss.title</source>
-                <target>Symfony Demo bloga</target>
+                <target>Symfony bloga</target>
             </trans-unit>
             <trans-unit id="rss.description">
                 <source>rss.description</source>
-                <target>Symfony Demo blogean argitaratutako azken argitalpenak</target>
+                <target>Symfony blogean argitaratutako azken argitalpenak</target>
             </trans-unit>
 
             <trans-unit id="paginator.previous">

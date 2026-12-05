@@ -18,7 +18,7 @@ final class CoreMetaController extends ApiController
     {
         return $this->apiResponse([
             'name' => 'VEREDAS Core API',
-            'framework' => 'Symfony Demo',
+            'framework' => 'Symfony',
             'context' => 'operacao-municipal',
             'loginUrl' => $urlGenerator->generate('security_login'),
             'noticesUrl' => $urlGenerator->generate('blog_index'),
