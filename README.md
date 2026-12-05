@@ -29,7 +29,7 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 
 ## Subida local
 
-1. Copiar `.env.example` para `.env` se quiser customizar portas e credenciais.
+1. Copiar `.env.example` para `.env` na raiz do Core e preencher as credenciais e portas locais. Se ja existir um `.env`, preserve os valores atuais. O Compose le esse arquivo automaticamente e o Git o ignora.
 2. Subir os servicos do Core com `docker compose up --build`.
 3. Acessar o `core-web` em `http://localhost:8000/health`.
 4. Acessar o `portal-aluno` em `http://localhost:4401` pela stack VEREDAS-PWA.
