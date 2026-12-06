@@ -3,6 +3,7 @@
 namespace App\Api\Controller;
 
 use App\Entity\Operations\Driver;
+use App\Entity\Operations\DriverProfilePhoto;
 use App\Entity\Operations\DriverSession;
 use App\Entity\Operations\DriverVehicleChecklist;
 use App\Entity\Operations\Vehicle;
@@ -12,6 +13,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -45,33 +47,40 @@ final class DriverAuthController extends AbstractController
 
         $identifier = mb_strtolower(trim($payload['identifier']));
         $cpf = preg_replace('/\D+/', '', $identifier) ?? '';
-        $repository = $entityManager->getRepository(Driver::class);
-        $driver = $repository->createQueryBuilder('driver')
-            ->andWhere('driver.username = :username OR driver.cpf = :cpf')
-            ->setParameter('username', $identifier)
-            ->setParameter('cpf', $cpf)
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult();
+        $login = $entityManager->wrapInTransaction(function () use ($entityManager, $passwordHasher, $identifier, $cpf, $payload): ?array {
+            $driver = $entityManager->getRepository(Driver::class)->createQueryBuilder('driver')
+                ->andWhere('driver.username = :username OR driver.cpf = :cpf')
+                ->setParameter('username', $identifier)
+                ->setParameter('cpf', $cpf)
+                ->setMaxResults(1)
+                ->getQuery()
+                ->setLockMode(LockMode::PESSIMISTIC_READ)
+                ->getOneOrNullResult();
 
-        if (!$driver instanceof Driver
-            || null === $driver->getPassword()
-            || !$driver->isActive()
-            || 'Ativo' !== $driver->getStatus()
-            || !$passwordHasher->isPasswordValid($driver, $payload['password'])
-        ) {
+            if (!$driver instanceof Driver
+                || null === $driver->getPassword()
+                || !$driver->isActive()
+                || 'Ativo' !== $driver->getStatus()
+                || !$passwordHasher->isPasswordValid($driver, $payload['password'])
+            ) {
+                return null;
+            }
+
+            $token = bin2hex(random_bytes(32));
+            $expiresAt = new \DateTimeImmutable('+12 hours');
+            $session = new DriverSession();
+            $session->setDriver($driver);
+            $session->setTokenHash(hash('sha256', $token));
+            $session->setExpiresAt($expiresAt);
+            $session->setLastSeenAt(new \DateTimeImmutable());
+            $entityManager->persist($session);
+
+            return [$driver, $token, $expiresAt];
+        });
+        if (null === $login) {
             return $this->jsonResponse($request, ['message' => 'CPF/nome de usuario ou senha incorretos.'], 401);
         }
-
-        $token = bin2hex(random_bytes(32));
-        $expiresAt = new \DateTimeImmutable('+12 hours');
-        $session = new DriverSession();
-        $session->setDriver($driver);
-        $session->setTokenHash(hash('sha256', $token));
-        $session->setExpiresAt($expiresAt);
-        $session->setLastSeenAt(new \DateTimeImmutable());
-        $entityManager->persist($session);
-        $entityManager->flush();
+        [$driver, $token, $expiresAt] = $login;
 
         $response = $this->jsonResponse($request, [
             'accessToken' => $token,
@@ -336,6 +345,36 @@ final class DriverAuthController extends AbstractController
         }
 
         return $this->jsonResponse($request, [], 204);
+    }
+
+    #[Route('/profile-photo', name: 'api_driver_profile_photo', methods: ['GET', 'OPTIONS'])]
+    public function profilePhoto(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        DriverSessionAuthenticator $authenticator,
+    ): Response {
+        if ($request->isMethod('OPTIONS')) {
+            return $this->preflight($request);
+        }
+        if ($request->headers->get('Origin') !== $this->motoristaPwaOrigin) {
+            return $this->jsonResponse($request, ['message' => 'Origem nao autorizada.'], 403);
+        }
+        $session = $authenticator->findValidSession($request, $entityManager);
+        if (null === $session) {
+            return $this->jsonResponse($request, ['message' => 'Sessao invalida ou expirada.'], 401);
+        }
+        $photo = $entityManager->getRepository(DriverProfilePhoto::class)->findOneBy(['driver' => $session->getDriver()]);
+        if (null === $photo || false === ($contents = $photo->getContents())) {
+            return $this->jsonResponse($request, ['message' => 'Nenhuma foto de perfil cadastrada.'], 404);
+        }
+
+        return new Response($contents, headers: [
+            'Content-Type' => $photo->getMimeType(),
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+            'Access-Control-Allow-Origin' => $this->motoristaPwaOrigin,
+            'Vary' => 'Origin',
+        ]);
     }
 
     /**

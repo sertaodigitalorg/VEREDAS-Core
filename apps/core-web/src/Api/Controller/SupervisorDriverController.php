@@ -3,12 +3,17 @@
 namespace App\Api\Controller;
 
 use App\Entity\Operations\Driver;
+use App\Entity\Operations\DriverProfilePhoto;
 use App\Entity\Operations\DriverSession;
+use App\Entity\Operations\DriverVehicleChecklist;
 use App\Service\SupervisorSessionAuthenticator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -17,6 +22,7 @@ final class SupervisorDriverController extends ApiController
 {
     public function __construct(
         private readonly string $supervisorPwaOrigin,
+        private readonly string $driverChecklistUploadDir,
     ) {
     }
 
@@ -57,6 +63,21 @@ final class SupervisorDriverController extends ApiController
             $onlineDriverRows,
         ), true);
 
+        $checklists = $entityManager->getRepository(DriverVehicleChecklist::class)->createQueryBuilder('checklist')
+            ->select('IDENTITY(checklist.driver) AS driverId', 'vehicle.plate', 'checklist.departureAt', 'checklist.returnedAt')
+            ->innerJoin('checklist.vehicle', 'vehicle')
+            ->andWhere('NOT EXISTS (SELECT newer.id FROM '.DriverVehicleChecklist::class.' newer WHERE newer.driver = checklist.driver AND newer.id > checklist.id)')
+            ->getQuery()
+            ->getArrayResult();
+        $latestChecklists = [];
+        foreach ($checklists as $checklist) {
+            $latestChecklists[$checklist['driverId']] = [
+                'plate' => $checklist['plate'],
+                'departureAt' => $checklist['departureAt']->format(DATE_ATOM),
+                'returnedAt' => $checklist['returnedAt']?->format(DATE_ATOM),
+            ];
+        }
+
         return $this->response($request, [
             'drivers' => array_map(static fn (Driver $driver): array => [
                 'id' => $driver->getId(),
@@ -64,6 +85,7 @@ final class SupervisorDriverController extends ApiController
                 'username' => $driver->getUsername() ?? '',
                 'status' => $driver->getStatus(),
                 'isOnline' => isset($onlineDriverIds[$driver->getId()]),
+                'latestChecklist' => $latestChecklists[$driver->getId()] ?? null,
                 'currentVehicle' => null !== $driver->getCurrentVehicle() ? [
                     'id' => $driver->getCurrentVehicle()->getId(),
                     'plate' => $driver->getCurrentVehicle()->getPlate(),
@@ -74,12 +96,106 @@ final class SupervisorDriverController extends ApiController
         ]);
     }
 
+    #[Route('/{driverId}/checklists', name: 'api_supervisor_driver_checklists', requirements: ['driverId' => '[1-9][0-9]*'], methods: ['GET', 'OPTIONS'])]
+    public function checklists(
+        int $driverId,
+        Request $request,
+        EntityManagerInterface $entityManager,
+        SupervisorSessionAuthenticator $authenticator,
+    ): JsonResponse {
+        if ($request->isMethod('OPTIONS')) {
+            return $this->preflight($request);
+        }
+        if (!$this->hasAllowedOrigin($request)) {
+            return $this->response($request, ['message' => 'Origem nao autorizada.'], 403);
+        }
+        if (null === $authenticator->findValidSession($request, $entityManager)) {
+            return $this->response($request, ['message' => 'Sessao de supervisor invalida ou expirada.'], 401);
+        }
+        if (null === $entityManager->find(Driver::class, $driverId)) {
+            return $this->response($request, ['message' => 'Motorista nao encontrado.'], 404);
+        }
+
+        $before = $request->query->getInt('before', 0);
+        $pageSize = 20;
+        $query = $entityManager->getRepository(DriverVehicleChecklist::class)->createQueryBuilder('checklist')
+            ->select('checklist.id', 'vehicle.plate', 'vehicle.model', 'checklist.departureAt', 'checklist.departureOdometerKm', 'checklist.returnedAt', 'checklist.returnOdometerKm', 'checklist.departurePhotos', 'checklist.returnPhotos')
+            ->innerJoin('checklist.vehicle', 'vehicle')
+            ->andWhere('IDENTITY(checklist.driver) = :driverId')
+            ->setParameter('driverId', $driverId)
+            ->orderBy('checklist.id', 'DESC')
+            ->setMaxResults($pageSize + 1);
+        if ($before > 0) {
+            $query->andWhere('checklist.id < :before')->setParameter('before', $before);
+        }
+
+        $rows = $query->getQuery()->getArrayResult();
+        $checklists = array_slice($rows, 0, $pageSize);
+
+        return $this->response($request, [
+            'totalPickups' => $entityManager->getRepository(DriverVehicleChecklist::class)->count(['driver' => $driverId]),
+            'checklists' => array_map(static function (array $checklist): array {
+                $checklist['departureAt'] = $checklist['departureAt']->format(DATE_ATOM);
+                $checklist['returnedAt'] = $checklist['returnedAt']?->format(DATE_ATOM);
+                $checklist['departurePhotos'] = array_keys($checklist['departurePhotos']);
+                $checklist['returnPhotos'] = array_keys($checklist['returnPhotos'] ?? []);
+
+                return $checklist;
+            }, $checklists),
+            'nextBefore' => count($rows) > $pageSize ? $checklists[$pageSize - 1]['id'] : null,
+        ]);
+    }
+
+    #[Route('/{driverId}/checklists/{checklistId}/photos/{stage}/{photo}', name: 'api_supervisor_driver_checklist_photo', requirements: ['driverId' => '[1-9][0-9]*', 'checklistId' => '[1-9][0-9]*', 'stage' => 'departure|return', 'photo' => '[a-zA-Z]+'], methods: ['GET', 'OPTIONS'])]
+    public function checklistPhoto(
+        int $driverId,
+        int $checklistId,
+        string $stage,
+        string $photo,
+        Request $request,
+        EntityManagerInterface $entityManager,
+        SupervisorSessionAuthenticator $authenticator,
+    ): Response {
+        if ($request->isMethod('OPTIONS')) {
+            return $this->preflight($request);
+        }
+        if (!$this->hasAllowedOrigin($request)) {
+            return $this->response($request, ['message' => 'Origem nao autorizada.'], 403);
+        }
+        if (null === $authenticator->findValidSession($request, $entityManager)) {
+            return $this->response($request, ['message' => 'Sessao de supervisor invalida ou expirada.'], 401);
+        }
+
+        $checklist = $entityManager->getRepository(DriverVehicleChecklist::class)->findOneBy(['id' => $checklistId, 'driver' => $driverId]);
+        $photos = 'departure' === $stage ? $checklist?->getDeparturePhotos() : $checklist?->getReturnPhotos();
+        $filename = $photos[$photo] ?? '';
+        $storageKey = $checklist?->getStorageKey() ?? '';
+        if (!preg_match('/\A[a-f0-9]{32}\z/', $storageKey)
+            || !preg_match('/\A'.preg_quote($stage.'-'.$photo, '/').'\.(jpg|png|webp)\z/', $filename, $matches)) {
+            return $this->response($request, ['message' => 'Foto nao encontrada.'], 404);
+        }
+
+        $path = rtrim($this->driverChecklistUploadDir, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$storageKey.DIRECTORY_SEPARATOR.$filename;
+        if (!is_file($path) || !is_readable($path)) {
+            return $this->response($request, ['message' => 'Foto nao encontrada.'], 404);
+        }
+
+        $mime = 'jpg' === $matches[1] ? 'image/jpeg' : 'image/'.$matches[1];
+
+        return $this->applyResponseHeaders($request, new BinaryFileResponse($path, headers: [
+            'Content-Type' => $mime,
+            'X-Content-Type-Options' => 'nosniff',
+        ], public: false));
+    }
+
     #[Route('', name: 'api_supervisor_driver_create', methods: ['POST', 'OPTIONS'])]
-    public function create(
+    #[Route('/{driverId}', name: 'api_supervisor_driver_edit', requirements: ['driverId' => '[1-9][0-9]*'], methods: ['GET', 'PUT', 'POST', 'OPTIONS'])]
+    public function manage(
         Request $request,
         EntityManagerInterface $entityManager,
         SupervisorSessionAuthenticator $authenticator,
         UserPasswordHasherInterface $passwordHasher,
+        ?int $driverId = null,
     ): JsonResponse {
         if ($request->isMethod('OPTIONS')) {
             return $this->preflight($request);
@@ -93,14 +209,36 @@ final class SupervisorDriverController extends ApiController
             return $this->response($request, ['message' => 'Sessao de supervisor invalida ou expirada.'], 401);
         }
 
-        $payload = json_decode($request->getContent(), true);
+        $drivers = $entityManager->getRepository(Driver::class);
+        $editing = null !== $driverId;
+        $driver = $editing ? $drivers->find($driverId) : new Driver();
+        if (!$driver instanceof Driver) {
+            return $this->response($request, ['message' => 'Motorista não encontrado.'], 404);
+        }
+
+        if ($request->isMethod('GET')) {
+            return $this->response($request, ['driver' => [
+                'fullName' => $driver->getFullName(),
+                'cpf' => $driver->getCpf(),
+                'cnh' => $driver->getCnh(),
+                'cnhExpiryDate' => $driver->getCnhExpiryDate()?->format('Y-m-d') ?? '',
+                'username' => $driver->getUsername() ?? '',
+                'operator' => $driver->getOperator() ?? '',
+            ]]);
+        }
+
+        $isUpload = $request->request->has('driver');
+        $payload = json_decode($isUpload ? $request->request->getString('driver') : $request->getContent(), true);
+        $password = is_array($payload) && $editing && !array_key_exists('password', $payload)
+            ? ''
+            : ($payload['password'] ?? null);
         if (!is_array($payload)
             || !is_string($payload['fullName'] ?? null)
             || !is_string($payload['cpf'] ?? null)
             || !is_string($payload['cnh'] ?? null)
             || !is_string($payload['cnhExpiryDate'] ?? null)
             || !is_string($payload['username'] ?? null)
-            || !is_string($payload['password'] ?? null)
+            || !is_string($password)
         ) {
             return $this->response($request, ['message' => 'Preencha os dados obrigatorios do motorista.'], 400);
         }
@@ -110,7 +248,8 @@ final class SupervisorDriverController extends ApiController
         $cnh = trim($payload['cnh']);
         $cnhExpiryDate = trim($payload['cnhExpiryDate']);
         $username = mb_strtolower(trim($payload['username']));
-        $password = $payload['password'];
+        $keepsLegacyUsername = $editing && '' === $username && null === $driver->getUsername();
+        $changesPassword = !$editing || '' !== $password;
         $operator = is_string($payload['operator'] ?? null) ? trim($payload['operator']) : '';
 
         if (mb_strlen($fullName) < 3
@@ -119,47 +258,80 @@ final class SupervisorDriverController extends ApiController
             || '' === $cnh
             || mb_strlen($cnh) > 30
             || !$this->isDate($cnhExpiryDate)
-            || mb_strlen($username) < 3
+            || (!$keepsLegacyUsername && mb_strlen($username) < 3)
             || mb_strlen($username) > 80
-            || mb_strlen($password) < 8
+            || ($changesPassword && (mb_strlen($password) < 8 || strlen($password) > 72 || str_contains($password, "\0")))
             || mb_strlen($operator) > 255
         ) {
             return $this->response($request, ['message' => 'Confira os dados do motorista e use uma senha com pelo menos 8 caracteres.'], 422);
         }
 
-        $drivers = $entityManager->getRepository(Driver::class);
-        if (null !== $drivers->findOneBy(['username' => $username])
-            || null !== $drivers->findOneBy(['cpf' => $cpf])
-            || null !== $drivers->findOneBy(['cnh' => $cnh])
-        ) {
-            return $this->response($request, ['message' => 'Ja existe um motorista com esse usuario, CPF ou CNH.'], 409);
+        foreach (['username' => $username, 'cpf' => $cpf, 'cnh' => $cnh] as $field => $value) {
+            if ('' !== $value && null !== ($existing = $drivers->findOneBy([$field => $value])) && $existing !== $driver) {
+                return $this->response($request, ['message' => 'Ja existe um motorista com esse usuario, CPF ou CNH.'], 409);
+            }
         }
 
-        $driver = new Driver();
-        $driver->setUsername($username);
+        $profilePhoto = null;
+        $photo = $request->files->get('profilePhoto');
+        if (null !== $photo) {
+            if (!$photo instanceof UploadedFile || !$photo->isValid() || $photo->getSize() > 2 * 1024 * 1024) {
+                return $this->response($request, ['message' => 'Envie uma foto de perfil de até 2 MB.'], 422);
+            }
+            $contents = $photo->getContent();
+            $dimensions = @getimagesizefromstring($contents);
+            $mimeType = $dimensions['mime'] ?? null;
+            if (!in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true)
+                || $dimensions[0] > 4096 || $dimensions[1] > 4096
+            ) {
+                return $this->response($request, ['message' => 'Envie uma foto JPG, PNG ou WebP de até 4096 × 4096 pixels.'], 422);
+            }
+            $profilePhoto = $editing
+                ? $entityManager->getRepository(DriverProfilePhoto::class)->findOneBy(['driver' => $driver])
+                : null;
+            $profilePhoto ??= new DriverProfilePhoto($driver);
+            $profilePhoto->replace($mimeType, $contents);
+        }
+
+        $driver->setUsername($keepsLegacyUsername ? null : $username);
         $driver->setFullName($fullName);
         $driver->setCpf($cpf);
         $driver->setCnh($cnh);
         $driver->setCnhExpiryDate(new \DateTimeImmutable($cnhExpiryDate));
         $driver->setOperator($operator);
-        $driver->setStatus('Ativo');
-        $driver->setPasswordHash($passwordHasher->hashPassword($driver, $password));
+        if (!$editing) {
+            $driver->setStatus('Ativo');
+        }
+        if ($changesPassword) {
+            $driver->setPasswordHash($passwordHasher->hashPassword($driver, $password));
+        }
+        $driver->touch();
 
-        $entityManager->persist($driver);
         try {
-            $entityManager->flush();
+            $entityManager->wrapInTransaction(function () use ($entityManager, $driver, $editing, $changesPassword, $profilePhoto): void {
+                $entityManager->persist($driver);
+                if (null !== $profilePhoto) {
+                    $entityManager->persist($profilePhoto);
+                }
+                $entityManager->flush();
+                if ($editing && $changesPassword) {
+                    $entityManager->createQuery('DELETE FROM '.DriverSession::class.' session WHERE session.driver = :driver')
+                        ->setParameter('driver', $driver)
+                        ->execute();
+                }
+            });
         } catch (UniqueConstraintViolationException) {
             return $this->response($request, ['message' => 'Ja existe um motorista com esses dados.'], 409);
         }
 
         return $this->response($request, [
-            'message' => 'Motorista cadastrado com sucesso.',
+            'message' => $editing ? 'Motorista atualizado com sucesso.' : 'Motorista cadastrado com sucesso.',
             'driver' => [
                 'id' => $driver->getId(),
                 'fullName' => $driver->getFullName(),
-                'username' => $driver->getUsername(),
+                'username' => $driver->getUsername() ?? '',
             ],
-        ], 201);
+        ], $editing ? 200 : 201);
     }
 
     private function isDate(string $value): bool
@@ -193,11 +365,18 @@ final class SupervisorDriverController extends ApiController
     private function response(Request $request, array $payload, int $status = 200): JsonResponse
     {
         $response = $this->json($payload, $status);
+        $this->applyResponseHeaders($request, $response);
+
+        return $response;
+    }
+
+    private function applyResponseHeaders(Request $request, Response $response): Response
+    {
         $response->headers->set('Cache-Control', 'no-store');
 
         if ($this->hasAllowedOrigin($request)) {
             $response->headers->set('Access-Control-Allow-Origin', $this->supervisorPwaOrigin);
-            $response->headers->set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+            $response->headers->set('Access-Control-Allow-Methods', 'GET,POST,PUT,OPTIONS');
             $response->headers->set('Access-Control-Allow-Headers', 'Content-Type,Authorization');
             $response->headers->set('Vary', 'Origin');
         }
