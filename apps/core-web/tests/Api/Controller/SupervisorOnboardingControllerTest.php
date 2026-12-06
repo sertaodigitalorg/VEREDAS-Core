@@ -4,6 +4,7 @@ namespace App\Tests\Api\Controller;
 
 use App\Entity\Operations\Driver;
 use App\Entity\Operations\DriverSession;
+use App\Entity\Operations\DriverVehicleChecklist;
 use App\Entity\Operations\SupervisorRegistrationRequest;
 use App\Entity\Operations\Supervisor;
 use App\Entity\Operations\Vehicle;
@@ -12,6 +13,7 @@ use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 final class SupervisorOnboardingControllerTest extends WebTestCase
 {
@@ -124,15 +126,13 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         self::assertIsString($token);
 
         $driverUsername = 'driver_'.bin2hex(random_bytes(4));
-        $this->client->request(
-            'POST',
-            '/api/v1/supervisor/drivers',
-            server: [
-                'CONTENT_TYPE' => 'application/json',
-                'HTTP_AUTHORIZATION' => 'Bearer '.$token,
-                'HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN,
-            ],
-            content: json_encode([
+        $profilePhotoPath = tempnam(sys_get_temp_dir(), 'veredas-profile-');
+        self::assertNotFalse($profilePhotoPath);
+        $profilePhoto = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', true);
+        self::assertNotFalse($profilePhoto);
+        file_put_contents($profilePhotoPath, $profilePhoto);
+        try {
+            $driverData = json_encode([
                 'fullName' => 'Motorista de Teste',
                 'cpf' => '800'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT),
                 'cnh' => 'CNH-'.bin2hex(random_bytes(3)),
@@ -140,8 +140,21 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
                 'username' => $driverUsername,
                 'password' => 'senha-motorista-123',
                 'operator' => '',
-            ], JSON_THROW_ON_ERROR),
-        );
+            ], JSON_THROW_ON_ERROR);
+            $this->client->request(
+                'POST',
+                '/api/v1/supervisor/drivers',
+                parameters: ['driver' => $driverData],
+                files: ['profilePhoto' => new UploadedFile($profilePhotoPath, 'perfil.png', 'image/png', null, true)],
+                server: [
+                    'CONTENT_TYPE' => 'multipart/form-data',
+                    'HTTP_AUTHORIZATION' => 'Bearer '.$token,
+                    'HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN,
+                ],
+            );
+        } finally {
+            unlink($profilePhotoPath);
+        }
         self::assertResponseStatusCodeSame(201);
         self::assertSame('Motorista cadastrado com sucesso.', $this->responsePayload()['message']);
 
@@ -178,6 +191,12 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
             'HTTP_AUTHORIZATION' => 'Bearer '.$driverToken,
             'HTTP_ORIGIN' => 'http://localhost:4402',
         ];
+        $this->client->request('GET', '/api/v1/driver/auth/profile-photo', server: ['HTTP_ORIGIN' => 'http://localhost:4402']);
+        self::assertResponseStatusCodeSame(401);
+        $this->client->request('GET', '/api/v1/driver/auth/profile-photo', server: $driverAuthHeaders);
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'image/png');
+        self::assertSame($profilePhoto, $this->client->getResponse()->getContent());
         $this->client->request('GET', '/api/v1/driver/auth/session', server: $driverAuthHeaders);
         self::assertResponseIsSuccessful();
         $entityManager = $this->client->getContainer()->get(EntityManagerInterface::class);
@@ -220,12 +239,19 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         ));
         self::assertIsArray($listedDriver);
         self::assertTrue($listedDriver['isOnline']);
+        self::assertNull($listedDriver['latestChecklist']);
 
         $entityManager = $this->client->getContainer()->get(EntityManagerInterface::class);
         $driverSession = $entityManager->getRepository(DriverSession::class)
             ->findOneBy(['tokenHash' => hash('sha256', $driverToken)]);
         self::assertInstanceOf(DriverSession::class, $driverSession);
         $driverSession->setLastSeenAt(new \DateTimeImmutable('-3 minutes'));
+        $checklist = new DriverVehicleChecklist();
+        $checklist->setDriver($driverSession->getDriver());
+        $checklist->setVehicle($entityManager->getRepository(Vehicle::class)->findOneBy(['plate' => $vehiclePlate]));
+        $checklist->setStorageKey(bin2hex(random_bytes(16)));
+        $checklist->setDeparturePhotos(['front' => 'departure-front.png']);
+        $entityManager->persist($checklist);
         $entityManager->flush();
         $this->client->request('GET', '/api/v1/supervisor/drivers', server: $authHeaders);
         self::assertResponseIsSuccessful();
@@ -236,12 +262,88 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         ));
         self::assertIsArray($listedDriver);
         self::assertFalse($listedDriver['isOnline']);
+        self::assertSame($vehiclePlate, $listedDriver['latestChecklist']['plate']);
+        self::assertNotEmpty($listedDriver['latestChecklist']['departureAt']);
+        self::assertNull($listedDriver['latestChecklist']['returnedAt']);
+
+        $historyEndpoint = '/api/v1/supervisor/drivers/'.$listedDriver['id'].'/checklists';
+        $this->client->request('GET', $historyEndpoint, server: ['HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN]);
+        self::assertResponseStatusCodeSame(401);
+        $this->client->request('GET', $historyEndpoint, server: $authHeaders);
+        self::assertResponseIsSuccessful();
+        $history = $this->responsePayload();
+        self::assertSame(1, $history['totalPickups']);
+        self::assertCount(1, $history['checklists']);
+        self::assertSame($vehiclePlate, $history['checklists'][0]['plate']);
+        self::assertNull($history['checklists'][0]['returnedAt']);
+        self::assertNull($history['nextBefore']);
+        self::assertSame(['front'], $history['checklists'][0]['departurePhotos']);
+        self::assertSame([], $history['checklists'][0]['returnPhotos']);
+        $this->client->request('GET', $historyEndpoint.'?before='.$history['checklists'][0]['id'], server: $authHeaders);
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $this->responsePayload()['checklists']);
+        self::assertSame(1, $this->responsePayload()['totalPickups']);
+
+        $photoEndpoint = $historyEndpoint.'/'.$history['checklists'][0]['id'].'/photos/departure/front';
+        $this->client->request('GET', $photoEndpoint, server: ['HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN]);
+        self::assertResponseStatusCodeSame(401);
+        $directory = static::getContainer()->getParameter('app.driver_checklist_upload_dir').'/'.$checklist->getStorageKey();
+        $path = $directory.'/departure-front.png';
+        $photo = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDhQAAAAASUVORK5CYII=');
+        mkdir($directory, 0700, true);
+        try {
+            file_put_contents($path, $photo);
+            $this->client->request('GET', $photoEndpoint, server: $authHeaders);
+            self::assertResponseIsSuccessful();
+            self::assertResponseHeaderSame('Content-Type', 'image/png');
+            self::assertResponseHeaderSame('Access-Control-Allow-Origin', self::SUPERVISOR_ORIGIN);
+            self::assertSame($photo, $this->client->getInternalResponse()->getContent());
+
+            $wrongDriverEndpoint = str_replace('/drivers/'.$listedDriver['id'].'/', '/drivers/'.($listedDriver['id'] + 1).'/', $photoEndpoint);
+            $this->client->request('GET', $wrongDriverEndpoint, server: $authHeaders);
+            self::assertResponseStatusCodeSame(404);
+        } finally {
+            unlink($path);
+            rmdir($directory);
+        }
 
         $this->client->request('GET', '/api/v1/supervisor/vehicles', server: $authHeaders);
         self::assertResponseIsSuccessful();
         $listedVehicles = $this->responsePayload()['vehicles'];
         self::assertIsArray($listedVehicles);
         self::assertContains($vehiclePlate, array_column($listedVehicles, 'plate'));
+
+        $driverEndpoint = '/api/v1/supervisor/drivers/'.$listedDriver['id'];
+        $this->client->request('GET', $driverEndpoint, server: ['HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN]);
+        self::assertResponseStatusCodeSame(401);
+        $this->client->request('GET', $driverEndpoint, server: $authHeaders);
+        self::assertResponseIsSuccessful();
+        $profile = $this->responsePayload()['driver'];
+        self::assertArrayNotHasKey('password', $profile);
+        self::assertArrayNotHasKey('passwordHash', $profile);
+
+        $profile['fullName'] = 'Motorista com cadastro atualizado';
+        $this->client->request('PUT', $driverEndpoint, server: $authHeaders + ['CONTENT_TYPE' => 'application/json'],
+            content: json_encode($profile, JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/api/v1/driver/auth/session', server: $driverAuthHeaders);
+        self::assertResponseIsSuccessful();
+
+        $profile['password'] = 'nova-senha-de-teste';
+        $this->client->request('PUT', $driverEndpoint, server: $authHeaders + ['CONTENT_TYPE' => 'application/json'],
+            content: json_encode($profile, JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/api/v1/driver/auth/session', server: $driverAuthHeaders);
+        self::assertResponseStatusCodeSame(401);
+
+        $loginHeaders = ['CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => 'http://localhost:4402'];
+        $this->client->request('POST', '/api/v1/driver/auth/login', server: $loginHeaders,
+            content: json_encode(['identifier' => $driverUsername, 'password' => 'senha-motorista-123'], JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(401);
+        $this->client->request('POST', '/api/v1/driver/auth/login', server: $loginHeaders,
+            content: json_encode(['identifier' => $driverUsername, 'password' => $profile['password']], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        self::assertSame($profile['fullName'], $this->responsePayload()['driver']['fullName']);
 
         $this->client->request('POST', '/api/v1/supervisor/auth/logout', server: $authHeaders);
         self::assertResponseIsSuccessful();

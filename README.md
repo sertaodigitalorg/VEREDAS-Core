@@ -46,8 +46,10 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 - a sessao registra atividade a cada 30 segundos; o painel do supervisor considera online quem sinalizou nos ultimos 2 minutos;
 - apos autenticar, a lista mostra todos os veiculos cadastrados com situacao e disponibilidade; veiculos reservados nao podem ser escolhidos por outro motorista;
 - antes do checklist de saida, o motorista pode trocar ou cancelar a escolha; ao concluir o checklist de retorno, o veiculo e liberado automaticamente;
-- o checklist obrigatorio registra saida e retorno, km e seis fotos em cada etapa (porta-malas, capo, laterais, frente e odometro); os km do retorno nao podem ser menores que os da saida;
+- o checklist obrigatório registra quilometragem e seis fotos do veículo na saída e no retorno. A API de saída também exige a selfie em `selfie`. O retorno continua com seis fotos. Os km de retorno devem ser iguais ou superiores aos da saída;
 - as fotos aceitam JPG, PNG ou WebP ate 8 MB cada e ficam em volume Docker privado `driver_checklist_uploads`, fora da pasta publica;
+- os uploads multipart de saída e retorno aceitam `photoMetadata`, um objeto JSON com uma entrada por foto. Cada entrada contém `capturedAt` em UTC (horário informado pelo dispositivo ao adicionar a foto) e `location` com latitude, longitude e precisão em metros, ou `null` se indisponível. O Core valida os dados e grava `receivedAt` em UTC junto à evidência;
+- as colunas JSON opcionais `departure_photo_metadata` e `return_photo_metadata` guardam a data, hora e localização por foto, incluindo a selfie na saída. As coordenadas ficam no banco e não são incluídas nas respostas públicas;
 - `MOTORISTA_PWA_ORIGIN` limita a origem autorizada para o login e usa `http://localhost:4402` como padrao local. Em outros ambientes, configure a origem exata do PWA.
 
 ### Cadastro e aprovacao de supervisores
@@ -56,10 +58,16 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 - a central recebe a solicitacao no dashboard do admin e em `/pt_BR/admin/supervisor-registrations`;
 - o Admin tambem pode criar supervisores diretamente em `/pt_BR/admin/base-operacional/monitores` (menu **Supervisores**), informando perfil e credenciais;
 - ao aprovar uma solicitacao da PWA, a central cria a conta de acesso e o perfil persistente nesse mesmo cadastro; perfis e acessos podem ser editados ou inativados no Admin;
-- apos entrar, a PWA consulta as listas de motoristas e veiculos ativos em endpoints protegidos por sessao de supervisor;
+- apos entrar, a PWA consulta as listas de motoristas e veículos em endpoints protegidos por sessão de supervisor;
 - o acesso fica liberado apos a aprovacao da solicitacao ou a criacao direta pelo Admin;
-- supervisores aprovados podem cadastrar motoristas pela PWA; os motoristas entram em `http://localhost:4402`;
+- supervisores aprovados podem cadastrar motoristas e veículos pela PWA. `GET /api/v1/supervisor/drivers/{id}` carrega os dados de um motorista e `PUT` no mesmo endereço salva a edição. As rotas exigem origem autorizada e sessão de supervisor ativa;
+- a edição nunca devolve a senha nem o hash. O campo vazio mantém a credencial. Quando houver uma nova senha, o Core grava o hash e encerra as sessões do motorista na mesma transação;
+- o supervisor pode enviar uma foto de perfil ao cadastrar ou editar. Envie `POST` multipart com os campos `driver` (JSON) e `profilePhoto` (JPG, PNG ou WebP de até 2 MB) para `/api/v1/supervisor/drivers` ou `/api/v1/supervisor/drivers/{id}`, respectivamente. A foto fica na tabela `operations_driver_profile_photo`. `GET /api/v1/driver/auth/profile-photo` retorna apenas a foto do próprio motorista, mediante sessão autenticada;
 - `SUPERVISOR_PWA_ORIGIN` limita a origem autorizada e usa `http://localhost:4403` como padrao local.
+
+### Configuração das logos de login
+
+As páginas administrativas `/pt_BR/admin/driver-login-branding` e `/pt_BR/admin/supervisor-login-branding` exigem perfil administrador e validam o token do formulário. As duas imagens são armazenadas separadamente no PostgreSQL, na tabela `operations_driver_login_branding`. Os logins carregam a imagem pelas rotas `/pt_BR/driver-login/logo` e `/pt_BR/supervisor-login/logo`.
 
 ## Makefile da stack Core
 

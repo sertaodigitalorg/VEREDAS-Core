@@ -1,0 +1,20 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block main %}
+    <div class="page-hero">
+        <h1>Logo do {{ profile }}</h1>
+        <p class="page-intro mb-0">Troque a imagem exibida na tela de login da PWA {{ profile|capitalize }}.</p>
+    </div>
+
+    <div class="content-card">
+        {% if hasLogo %}
+            <img class="d-block mb-3" src="{{ path(imageRoute) }}" alt="Logo atual do {{ profile }}" width="165">
+        {% endif %}
+        <form method="post" enctype="multipart/form-data">
+            <input type="hidden" name="_token" value="{{ csrf_token(csrfTokenId) }}">
+            <label class="form-label" for="driver-logo">Arquivo da logo</label>
+            <input class="form-control mb-3" id="driver-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" required>
+            <button class="btn btn-primary" type="submit">Salvar logo</button>
+        </form>
+    </div>
+{% endblock %}
