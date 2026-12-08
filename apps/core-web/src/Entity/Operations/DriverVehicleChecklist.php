@@ -49,6 +49,14 @@ class DriverVehicleChecklist
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $returnedAt = null;
 
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $latestLocation = null;
+
+    public function getLatestLocation(): ?array
+    {
+        return $this->latestLocation;
+    }
+
     public function __construct()
     {
         $this->departureAt = new \DateTimeImmutable();

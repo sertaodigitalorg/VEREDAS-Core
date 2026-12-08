@@ -6,6 +6,8 @@ use App\Entity\Operations\Driver;
 use App\Entity\Operations\DriverProfilePhoto;
 use App\Entity\Operations\DriverSession;
 use App\Entity\Operations\DriverVehicleChecklist;
+use App\Entity\Operations\Supervisor;
+use App\Entity\Operations\TransportOperator;
 use App\Service\SupervisorSessionAuthenticator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -36,7 +38,8 @@ final class SupervisorDriverController extends ApiController
             return $this->response($request, ['message' => 'Origem nao autorizada.'], 403);
         }
 
-        if (null === $authenticator->findValidSession($request, $entityManager)) {
+        $session = $authenticator->findValidSession($request, $entityManager);
+        if (null === $session) {
             return $this->response($request, ['message' => 'Sessao de supervisor invalida ou expirada.'], 401);
         }
 
@@ -64,18 +67,23 @@ final class SupervisorDriverController extends ApiController
         ), true);
 
         $checklists = $entityManager->getRepository(DriverVehicleChecklist::class)->createQueryBuilder('checklist')
-            ->select('IDENTITY(checklist.driver) AS driverId', 'vehicle.plate', 'checklist.departureAt', 'checklist.returnedAt')
+            ->select('IDENTITY(checklist.driver) AS driverId', 'vehicle.plate', 'checklist.departureAt', 'checklist.returnedAt', 'IDENTITY(vehicle.operator) AS operatorId', 'checklist.latestLocation')
             ->innerJoin('checklist.vehicle', 'vehicle')
             ->andWhere('NOT EXISTS (SELECT newer.id FROM '.DriverVehicleChecklist::class.' newer WHERE newer.driver = checklist.driver AND newer.id > checklist.id)')
             ->getQuery()
             ->getArrayResult();
         $latestChecklists = [];
+        $gpsAlerts = [];
+        $operatorId = $this->activeOperator($entityManager, $session)?->getId();
         foreach ($checklists as $checklist) {
             $latestChecklists[$checklist['driverId']] = [
                 'plate' => $checklist['plate'],
                 'departureAt' => $checklist['departureAt']->format(DATE_ATOM),
                 'returnedAt' => $checklist['returnedAt']?->format(DATE_ATOM),
             ];
+            if (null !== $operatorId && (int) $checklist['operatorId'] === $operatorId && null === $checklist['returnedAt']) {
+                $gpsAlerts[$checklist['driverId']] = $this->gpsAlert($checklist['latestLocation']);
+            }
         }
 
         return $this->response($request, [
@@ -86,6 +94,7 @@ final class SupervisorDriverController extends ApiController
                 'status' => $driver->getStatus(),
                 'isOnline' => isset($onlineDriverIds[$driver->getId()]),
                 'latestChecklist' => $latestChecklists[$driver->getId()] ?? null,
+                'gpsAlert' => $gpsAlerts[$driver->getId()] ?? null,
                 'currentVehicle' => null !== $driver->getCurrentVehicle() ? [
                     'id' => $driver->getCurrentVehicle()->getId(),
                     'plate' => $driver->getCurrentVehicle()->getPlate(),
@@ -94,6 +103,67 @@ final class SupervisorDriverController extends ApiController
                 ] : null,
             ], $drivers),
         ]);
+    }
+
+    #[Route('/{driverId}/location', name: 'api_supervisor_driver_location', requirements: ['driverId' => '[1-9][0-9]*'], methods: ['GET', 'OPTIONS'])]
+    public function location(
+        int $driverId,
+        Request $request,
+        EntityManagerInterface $entityManager,
+        SupervisorSessionAuthenticator $authenticator,
+    ): JsonResponse {
+        if ($request->isMethod('OPTIONS')) {
+            return $this->preflight($request);
+        }
+        if (!$this->hasAllowedOrigin($request)) {
+            return $this->response($request, ['message' => 'Origem nao autorizada.'], 403);
+        }
+        $session = $authenticator->findValidSession($request, $entityManager);
+        if (null === $session) {
+            return $this->response($request, ['message' => 'Sessao de supervisor invalida ou expirada.'], 401);
+        }
+        $operator = $this->activeOperator($entityManager, $session);
+        if (null === $operator) {
+            return $this->response($request, ['message' => 'O supervisor precisa estar vinculado a um operador para acessar o GPS.'], 403);
+        }
+        $checklist = $entityManager->getRepository(DriverVehicleChecklist::class)->createQueryBuilder('checklist')
+            ->innerJoin('checklist.vehicle', 'vehicle')
+            ->andWhere('IDENTITY(checklist.driver) = :driverId AND checklist.returnedAt IS NULL AND vehicle.operator = :operator')
+            ->setParameter('driverId', $driverId)
+            ->setParameter('operator', $operator)
+            ->orderBy('checklist.id', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+        $location = $checklist?->getLatestLocation();
+        $alert = $this->gpsAlert($location);
+        if (null === $location || 'paused' === $alert) {
+            return $this->response($request, ['location' => null, 'alert' => $alert]);
+        }
+
+        return $this->response($request, ['location' => $location + [
+            'plate' => $checklist->getVehicle()->getPlate(),
+            'stale' => 'stale' === $alert,
+        ], 'alert' => $alert]);
+    }
+
+    private function activeOperator(EntityManagerInterface $entityManager, \App\Entity\Operations\SupervisorSession $session): ?TransportOperator
+    {
+        $profile = $entityManager->getRepository(Supervisor::class)->findOneBy(['user' => $session->getSupervisor()]);
+
+        return $profile?->isActive() && 'Ativo' === $profile->getStatus() ? $profile->getOperator() : null;
+    }
+
+    private function gpsAlert(?array $location): ?string
+    {
+        if (null === $location) {
+            return null;
+        }
+        if ($location['paused'] ?? false) {
+            return 'paused';
+        }
+
+        return new \DateTimeImmutable($location['updatedAt']) < new \DateTimeImmutable('-90 seconds') ? 'stale' : null;
     }
 
     #[Route('/{driverId}/checklists', name: 'api_supervisor_driver_checklists', requirements: ['driverId' => '[1-9][0-9]*'], methods: ['GET', 'OPTIONS'])]
