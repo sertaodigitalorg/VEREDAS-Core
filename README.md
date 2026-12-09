@@ -2,6 +2,8 @@
 
 Estrutura inicial do Core de Mobilidade Publica Inteligente.
 
+[Governança de contribuições](docs/governanca-contribuicoes.md)
+
 ## Estrutura
 
 - `apps/core-web`: aplicacao Symfony que concentra home inicial, backoffice em `/admin` e endpoints em `/api`.
