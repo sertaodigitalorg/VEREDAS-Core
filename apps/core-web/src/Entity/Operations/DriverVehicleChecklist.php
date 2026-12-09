@@ -31,6 +31,9 @@ class DriverVehicleChecklist
     #[ORM\Column(type: Types::JSON)]
     private array $departurePhotos = [];
 
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $departurePhotoMetadata = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $departureAt;
 
@@ -39,6 +42,9 @@ class DriverVehicleChecklist
 
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $returnPhotos = null;
+
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $returnPhotoMetadata = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $returnedAt = null;
@@ -114,6 +120,16 @@ class DriverVehicleChecklist
         return $this->departureAt;
     }
 
+    public function getDeparturePhotoMetadata(): ?array
+    {
+        return $this->departurePhotoMetadata;
+    }
+
+    public function setDeparturePhotoMetadata(?array $metadata): void
+    {
+        $this->departurePhotoMetadata = $metadata;
+    }
+
     public function getReturnOdometerKm(): ?int
     {
         return $this->returnOdometerKm;
@@ -143,6 +159,16 @@ class DriverVehicleChecklist
     public function getReturnedAt(): ?\DateTimeImmutable
     {
         return $this->returnedAt;
+    }
+
+    public function getReturnPhotoMetadata(): ?array
+    {
+        return $this->returnPhotoMetadata;
+    }
+
+    public function setReturnPhotoMetadata(?array $metadata): void
+    {
+        $this->returnPhotoMetadata = $metadata;
     }
 
     public function setReturnedAt(?\DateTimeImmutable $returnedAt): void

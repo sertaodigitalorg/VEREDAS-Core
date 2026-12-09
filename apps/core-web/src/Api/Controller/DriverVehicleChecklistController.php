@@ -110,9 +110,14 @@ final class DriverVehicleChecklistController extends AbstractController
             return $this->response($request, ['message' => 'Informe uma quilometragem inteira valida.'], 400);
         }
 
-        $photos = $this->validatedPhotos($request);
+        $photoFields = ['selfie' => 'selfie do motorista'] + self::PHOTO_FIELDS;
+        $photos = $this->validatedPhotos($request, $photoFields);
         if ($photos instanceof JsonResponse) {
             return $photos;
+        }
+        $metadata = $this->validatedPhotoMetadata($request, $photoFields);
+        if ($metadata instanceof JsonResponse) {
+            return $metadata;
         }
 
         $checklist = new DriverVehicleChecklist();
@@ -123,6 +128,7 @@ final class DriverVehicleChecklistController extends AbstractController
 
         $storedPhotos = $this->storePhotos($checklist->getStorageKey(), 'departure', $photos);
         $checklist->setDeparturePhotos($storedPhotos);
+        $checklist->setDeparturePhotoMetadata($metadata);
 
         $entityManager->persist($checklist);
         try {
@@ -178,14 +184,19 @@ final class DriverVehicleChecklistController extends AbstractController
             return $this->response($request, ['message' => 'A quilometragem de retorno nao pode ser menor que a da saida.'], 422);
         }
 
-        $photos = $this->validatedPhotos($request);
+        $photos = $this->validatedPhotos($request, self::PHOTO_FIELDS);
         if ($photos instanceof JsonResponse) {
             return $photos;
+        }
+        $metadata = $this->validatedPhotoMetadata($request, self::PHOTO_FIELDS);
+        if ($metadata instanceof JsonResponse) {
+            return $metadata;
         }
 
         $storedPhotos = $this->storePhotos($checklist->getStorageKey(), 'return', $photos);
         $checklist->setReturnOdometerKm($odometerKm);
         $checklist->setReturnPhotos($storedPhotos);
+        $checklist->setReturnPhotoMetadata($metadata);
         $checklist->setReturnedAt(new \DateTimeImmutable());
         $driver->setCurrentVehicle(null);
         $driver->touch();
@@ -210,13 +221,77 @@ final class DriverVehicleChecklistController extends AbstractController
         ]);
     }
 
+    private function validatedPhotoMetadata(Request $request, array $photoFields): array|JsonResponse|null
+    {
+        if (!$request->request->has('photoMetadata')) {
+            return null;
+        }
+
+        $invalid = fn () => $this->response($request, ['message' => 'Data, hora ou localização das fotos inválida.'], 422);
+        $raw = $request->request->all()['photoMetadata'];
+        if (!is_string($raw) || strlen($raw) > 8192) {
+            return $invalid();
+        }
+
+        $metadata = json_decode($raw, true, 8);
+        if (!is_array($metadata) || count($metadata) !== count($photoFields)) {
+            return $invalid();
+        }
+
+        $receivedAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'))->format(DATE_ATOM);
+        $normalized = [];
+        foreach (array_keys($photoFields) as $key) {
+            $photo = $metadata[$key] ?? null;
+            if (!is_array($photo) || !is_string($photo['capturedAt'] ?? null)
+                || !preg_match('/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\z/', $photo['capturedAt'])
+                || !array_key_exists('location', $photo)
+            ) {
+                return $invalid();
+            }
+
+            $format = 'Y-m-d\\TH:i:s.v\\Z';
+            $capturedAt = \DateTimeImmutable::createFromFormat('!'.$format, $photo['capturedAt'], new \DateTimeZone('UTC'));
+            if (!$capturedAt || $capturedAt->format($format) !== $photo['capturedAt']) {
+                return $invalid();
+            }
+
+            $location = $photo['location'];
+            if (null !== $location) {
+                if (!is_array($location)
+                    || !$this->inRange($location['latitude'] ?? null, -90, 90)
+                    || !$this->inRange($location['longitude'] ?? null, -180, 180)
+                    || !$this->inRange($location['accuracyMeters'] ?? null, 0, PHP_FLOAT_MAX)
+                ) {
+                    return $invalid();
+                }
+
+                $location = array_intersect_key($location, array_flip(['latitude', 'longitude', 'accuracyMeters']));
+            }
+
+            $normalized[$key] = [
+                'capturedAt' => $capturedAt->format($format),
+                'receivedAt' => $receivedAt,
+                'location' => $location,
+            ];
+        }
+
+        return $normalized;
+    }
+
+    private function inRange(mixed $value, float $min, float $max): bool
+    {
+        return (is_int($value) || is_float($value)) && $value >= $min && $value <= $max;
+    }
+
     /**
-     * @return array{trunk: UploadedFile, hood: UploadedFile, rightSide: UploadedFile, leftSide: UploadedFile, front: UploadedFile, odometer: UploadedFile}|JsonResponse
+     * @param array<string, string> $photoFields
+     *
+     * @return array<string, UploadedFile>|JsonResponse
      */
-    private function validatedPhotos(Request $request): array|JsonResponse
+    private function validatedPhotos(Request $request, array $photoFields): array|JsonResponse
     {
         $photos = [];
-        foreach (self::PHOTO_FIELDS as $key => $label) {
+        foreach ($photoFields as $key => $label) {
             $file = $request->files->get($key);
             if (!$file instanceof UploadedFile || !$file->isValid()) {
                 return $this->response($request, ['message' => sprintf('Envie a foto obrigatoria: %s.', $label)], 400);

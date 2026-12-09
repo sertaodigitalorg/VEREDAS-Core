@@ -234,6 +234,33 @@ final class DriverAuthControllerTest extends WebTestCase
             files: $this->uploadedPhotos(),
             server: $server,
         );
+        self::assertResponseStatusCodeSame(400);
+        self::assertStringContainsString('selfie', $this->responsePayload()['message']);
+
+        $photoMetadata = array_fill_keys(
+            ['trunk', 'hood', 'rightSide', 'leftSide', 'front', 'odometer'],
+            ['capturedAt' => '2026-12-05T14:05:00.123Z', 'location' => null],
+        );
+        $photoMetadata['trunk']['location'] = ['latitude' => 10.5, 'longitude' => -20.25, 'accuracyMeters' => 8];
+        $departureMetadata = $photoMetadata + ['selfie' => $photoMetadata['front']];
+        $invalidMetadata = $departureMetadata;
+        $invalidMetadata['trunk']['location']['latitude'] = 91;
+        $this->client->request(
+            'POST',
+            '/api/v1/driver/checklists/departure',
+            parameters: ['odometerKm' => '120', 'photoMetadata' => json_encode($invalidMetadata, JSON_THROW_ON_ERROR)],
+            files: $this->uploadedPhotos(includeSelfie: true),
+            server: $server,
+        );
+        self::assertResponseStatusCodeSame(422);
+
+        $this->client->request(
+            'POST',
+            '/api/v1/driver/checklists/departure',
+            parameters: ['odometerKm' => '120', 'photoMetadata' => json_encode($departureMetadata, JSON_THROW_ON_ERROR)],
+            files: $this->uploadedPhotos(includeSelfie: true),
+            server: $server,
+        );
         self::assertResponseStatusCodeSame(201);
         $departurePayload = $this->responsePayload()['checklist'];
         self::assertSame(120, $departurePayload['departureOdometerKm']);
@@ -241,6 +268,12 @@ final class DriverAuthControllerTest extends WebTestCase
         $checklist = $this->entityManager->getRepository(DriverVehicleChecklist::class)->find($departurePayload['id']);
         self::assertInstanceOf(DriverVehicleChecklist::class, $checklist);
         $this->checklistStorageKeys[] = $checklist->getStorageKey();
+        self::assertArrayHasKey('selfie', $checklist->getDeparturePhotos());
+        $trunkMetadata = $checklist->getDeparturePhotoMetadata()['trunk'];
+        self::assertSame($photoMetadata['trunk']['capturedAt'], $trunkMetadata['capturedAt']);
+        self::assertEquals($photoMetadata['trunk']['location'], $trunkMetadata['location']);
+        self::assertNotNull(\DateTimeImmutable::createFromFormat(DATE_ATOM, $trunkMetadata['receivedAt']) ?: null);
+        self::assertNull($checklist->getDeparturePhotoMetadata()['hood']['location']);
         foreach ($checklist->getDeparturePhotos() as $filename) {
             self::assertFileExists(
                 $this->uploadDirectory.DIRECTORY_SEPARATOR.$checklist->getStorageKey().DIRECTORY_SEPARATOR.$filename,
@@ -266,7 +299,7 @@ final class DriverAuthControllerTest extends WebTestCase
         $this->client->request(
             'POST',
             '/api/v1/driver/checklists/return',
-            parameters: ['odometerKm' => '155'],
+            parameters: ['odometerKm' => '155', 'photoMetadata' => json_encode($photoMetadata, JSON_THROW_ON_ERROR)],
             files: $this->uploadedPhotos(),
             server: $server,
         );
@@ -279,6 +312,8 @@ final class DriverAuthControllerTest extends WebTestCase
             ->getRepository(DriverVehicleChecklist::class)
             ->find($departurePayload['id']);
         self::assertInstanceOf(DriverVehicleChecklist::class, $storedChecklist);
+        self::assertSame($photoMetadata['hood']['capturedAt'], $storedChecklist->getReturnPhotoMetadata()['hood']['capturedAt']);
+        self::assertNull($storedChecklist->getReturnPhotoMetadata()['hood']['location']);
         $returnPhotos = $storedChecklist->getReturnPhotos();
         self::assertNotNull($returnPhotos);
         self::assertCount(6, $returnPhotos);
@@ -365,7 +400,7 @@ final class DriverAuthControllerTest extends WebTestCase
     /**
      * @return array<string, UploadedFile>
      */
-    private function uploadedPhotos(): array
+    private function uploadedPhotos(bool $includeSelfie = false): array
     {
         $png = base64_decode(
             'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
@@ -374,7 +409,11 @@ final class DriverAuthControllerTest extends WebTestCase
         self::assertNotFalse($png);
 
         $files = [];
-        foreach (['trunk', 'hood', 'rightSide', 'leftSide', 'front', 'odometer'] as $name) {
+        $names = ['trunk', 'hood', 'rightSide', 'leftSide', 'front', 'odometer'];
+        if ($includeSelfie) {
+            $names[] = 'selfie';
+        }
+        foreach ($names as $name) {
             $path = tempnam(sys_get_temp_dir(), 'veredas-checklist-');
             self::assertNotFalse($path);
             file_put_contents($path, $png);
