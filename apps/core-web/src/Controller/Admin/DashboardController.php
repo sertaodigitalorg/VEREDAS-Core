@@ -87,8 +87,9 @@ final class DashboardController extends AbstractController
             'latestSyncEvents' => $syncEvents->findLatest(5),
             'recentPosts' => $posts->findBy(['author' => $user], ['publishedAt' => 'DESC'], 5),
             'registrationGroups' => $registrationGroups,
-            'pendingSupervisorCount' => $entityManager->getRepository(SupervisorRegistrationRequest::class)->count([
+            'pendingManagerCount' => $entityManager->getRepository(SupervisorRegistrationRequest::class)->count([
                 'status' => SupervisorRegistrationRequest::STATUS_PENDING,
+                'managerRequest' => true,
             ]),
         ]);
     }

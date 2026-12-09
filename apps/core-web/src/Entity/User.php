@@ -37,6 +37,17 @@ class User extends AbstractEducationEntity implements UserInterface, PasswordAut
     final public const ROLE_USER = 'ROLE_USER';
     final public const ROLE_ADMIN = 'ROLE_ADMIN';
     final public const ROLE_SUPERVISOR = 'ROLE_SUPERVISOR';
+    final public const ROLE_MANAGER = 'ROLE_MANAGER';
+
+    public function canManageOperations(): bool
+    {
+        return in_array(self::ROLE_MANAGER, $this->getRoles(), true);
+    }
+
+    public function canAccessOperationsPanel(): bool
+    {
+        return $this->canManageOperations() || in_array(self::ROLE_SUPERVISOR, $this->getRoles(), true);
+    }
 
     #[ORM\Column(type: Types::STRING)]
     #[Assert\NotBlank]
