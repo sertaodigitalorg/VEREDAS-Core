@@ -7,6 +7,8 @@
 #}
 {% extends 'base.html.twig' %}
 
+{% block app_install %}{{ include('security/_admin_install.html.twig') }}{% endblock %}
+
 {% block importmap %}
     {# Load both the app.js and admin.js entrypoints #}
     {{ importmap(['app', 'admin']) }}
