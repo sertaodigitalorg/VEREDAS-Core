@@ -12,6 +12,7 @@
         <title>{% block title %}VEREDAS Core{% endblock %}</title>
         <link rel="alternate" type="application/rss+xml" title="{{ 'rss.title'|trans }}" href="{{ path('blog_rss') }}">
         <link rel="shortcut icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+        {% block app_install %}{% endblock %}
 
         {#
             Those two blocks defines frontend entrypoint for CSS and JavaScript assets
