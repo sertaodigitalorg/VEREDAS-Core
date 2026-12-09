@@ -1,0 +1,139 @@
+name: Governança de promoções
+
+on:
+  pull_request_target:
+    branches: [community, integration, main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions: {}
+
+jobs:
+  promotion-policy:
+    name: Origem e autoria da promoção
+    if: github.repository == 'sertaodigitalorg/VEREDAS-Core' && github.base_ref != 'community'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # Ler apenas metadados do evento e a associação ao time.
+      # Nunca executar ou fazer checkout do código do PR neste workflow.
+      - name: Validar branch, repositório e autor
+        env:
+          VEREDAS_TEAM_TOKEN: ${{ secrets.VEREDAS_TEAM_READ_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import quote
+          from urllib.request import Request, urlopen
+
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+              pull = json.load(event)["pull_request"]
+
+          base = pull["base"]
+          head = pull["head"]
+          expected_source = {"integration": "community", "main": "integration"}
+          repository = "sertaodigitalorg/VEREDAS-Core"
+
+          if (
+              base["repo"]["full_name"] != repository
+              or (head.get("repo") or {}).get("full_name") != repository
+              or base["ref"] not in expected_source
+              or head["ref"] != expected_source[base["ref"]]
+          ):
+              raise SystemExit("Origem inválida para o destino desta promoção.")
+
+          token = os.environ.get("VEREDAS_TEAM_TOKEN")
+          if not token:
+              raise SystemExit("A credencial de leitura do time ainda não foi configurada.")
+
+          author = quote(pull["user"]["login"], safe="")
+          request = Request(
+              "https://api.github.com/orgs/sertaodigitalorg/teams/"
+              f"guardioes-digitais-do-veredas/memberships/{author}",
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {token}",
+                  "X-GitHub-Api-Version": "2026-03-10",
+              },
+          )
+
+          try:
+              with urlopen(request, timeout=15) as response:
+                  membership = json.load(response)
+          except HTTPError as error:
+              if error.code == 404:
+                  raise SystemExit("O autor não tem vínculo verificável com o time.") from None
+              raise SystemExit(f"Falha ao consultar o time (HTTP {error.code}).") from None
+          except (URLError, TimeoutError):
+              raise SystemExit("Não foi possível consultar a associação ao time.") from None
+
+          if membership.get("state") != "active":
+              raise SystemExit("O autor precisa ser membro ativo dos Guardiões.")
+
+          print("Origem permitida e autor membro ativo dos Guardiões.")
+          PY
+
+  linked-issues:
+    name: Issues vinculadas
+    if: github.repository == 'sertaodigitalorg/VEREDAS-Core'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Validar referências na descrição do PR
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from urllib.error import HTTPError, URLError
+          from urllib.request import Request, urlopen
+
+          with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
+              pull = json.load(event)["pull_request"]
+
+          branch = pull["base"]["ref"]
+          body = pull.get("body") or ""
+          body = re.sub(r"<!--.*?-->", "", body, flags=re.DOTALL)
+          field = "Issues" if branch == "community" else "Publicação"
+          values = re.findall(rf"^[ \t]*{field}[ \t]*:[ \t]*([^\r\n]*)", body, re.MULTILINE)
+          reference = r"sertaodigitalorg/VEREDAS#[1-9][0-9]*"
+          pattern = reference if branch != "community" else rf"{reference}(?:[ \t]*,[ \t]*{reference})*"
+          if len(values) != 1 or not re.fullmatch(pattern, values[0].strip()):
+              example = (
+                  "Issues: sertaodigitalorg/VEREDAS#12, sertaodigitalorg/VEREDAS#34"
+                  if branch == "community"
+                  else "Publicação: sertaodigitalorg/VEREDAS#47"
+              )
+              raise SystemExit(f"Informe uma linha no formato {example}, com os números reais.")
+
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+              "X-GitHub-Api-Version": "2026-03-10",
+          }
+          numbers = re.findall(r"sertaodigitalorg/VEREDAS#([0-9]+)", values[0])
+          for number in dict.fromkeys(numbers):
+              request = Request(
+                  f"https://api.github.com/repos/sertaodigitalorg/VEREDAS/issues/{number}",
+                  headers=headers,
+              )
+              try:
+                  with urlopen(request, timeout=10) as response:
+                      issue = json.load(response)
+              except HTTPError as error:
+                  if error.code == 404:
+                      raise SystemExit(f"A issue #{number} não foi encontrada no VEREDAS.") from None
+                  raise SystemExit(f"Falha ao consultar a issue #{number} (HTTP {error.code}).") from None
+              except (URLError, TimeoutError):
+                  raise SystemExit(f"Não foi possível consultar a issue #{number}.") from None
+
+              if "pull_request" in issue:
+                  raise SystemExit(f"#{number} é um PR. Informe o número da issue correspondente.")
+              if branch != "community" and not issue["title"].startswith("Publicação:"):
+                  raise SystemExit(f"A issue #{number} precisa ter um título iniciado por Publicação:.")
+
+          print("Referências a issues do VEREDAS verificadas.")
+          PY
