@@ -7,6 +7,7 @@ use App\Entity\Operations\DriverSession;
 use App\Entity\Operations\DriverVehicleChecklist;
 use App\Entity\Operations\SupervisorRegistrationRequest;
 use App\Entity\Operations\Supervisor;
+use App\Entity\Operations\TransportOperator;
 use App\Entity\Operations\Vehicle;
 use App\Entity\User;
 use App\Repository\UserRepository;
@@ -283,6 +284,45 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame([], $this->responsePayload()['checklists']);
         self::assertSame(1, $this->responsePayload()['totalPickups']);
+
+        $gpsEndpoint = '/api/v1/supervisor/drivers/'.$listedDriver['id'].'/location';
+        $driverGpsEndpoint = '/api/v1/driver/checklists/'.$history['checklists'][0]['id'].'/location';
+        $this->client->request('GET', $gpsEndpoint, server: ['HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN]);
+        self::assertResponseStatusCodeSame(401);
+        $this->client->request('GET', $gpsEndpoint, server: $authHeaders);
+        self::assertResponseStatusCodeSame(403);
+
+        $manager = $this->client->getContainer()->get(EntityManagerInterface::class);
+        $operator = new TransportOperator();
+        $operator->setCompanyName('Operador GPS de teste');
+        $operator->setCnpj('00'.random_int(100000000000, 999999999999));
+        $manager->persist($operator);
+        $user = $manager->getRepository(User::class)->findOneBy(['username' => $username]);
+        $manager->getRepository(Supervisor::class)->findOneBy(['user' => $user])->setOperator($operator);
+        $manager->getRepository(Vehicle::class)->findOneBy(['plate' => $vehiclePlate])->setOperator($operator);
+        $manager->flush();
+
+        $this->client->request('PUT', $driverGpsEndpoint, server: $driverAuthHeaders, content: '{"latitude":-6.8,"longitude":-38.4,"accuracy":19,"heading":360}');
+        self::assertResponseStatusCodeSame(422);
+        $this->client->request('PUT', $driverGpsEndpoint, server: $driverAuthHeaders, content: '{"latitude":-6.8,"longitude":-38.4,"accuracy":19,"heading":0}');
+        self::assertResponseStatusCodeSame(204);
+        $this->client->request('GET', $gpsEndpoint, server: $authHeaders);
+        self::assertResponseIsSuccessful();
+        self::assertSame(-6.8, $this->responsePayload()['location']['latitude']);
+        self::assertSame(0, $this->responsePayload()['location']['heading']);
+        self::assertSame($vehiclePlate, $this->responsePayload()['location']['plate']);
+        self::assertFalse($this->responsePayload()['location']['stale']);
+        $this->client->request('DELETE', $driverGpsEndpoint, server: $driverAuthHeaders);
+        self::assertResponseStatusCodeSame(204);
+        $this->client->request('GET', $gpsEndpoint, server: $authHeaders);
+        self::assertResponseIsSuccessful();
+        self::assertNull($this->responsePayload()['location']);
+        self::assertSame('paused', $this->responsePayload()['alert']);
+
+        $this->client->request('GET', '/api/v1/supervisor/drivers', server: $authHeaders);
+        self::assertResponseIsSuccessful();
+        $driversByUsername = array_column($this->responsePayload()['drivers'], null, 'username');
+        self::assertSame('paused', $driversByUsername[$driverUsername]['gpsAlert']);
 
         $photoEndpoint = $historyEndpoint.'/'.$history['checklists'][0]['id'].'/photos/departure/front';
         $this->client->request('GET', $photoEndpoint, server: ['HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN]);

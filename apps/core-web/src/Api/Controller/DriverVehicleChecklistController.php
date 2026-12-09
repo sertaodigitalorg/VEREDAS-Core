@@ -144,6 +144,57 @@ final class DriverVehicleChecklistController extends AbstractController
         ], 201);
     }
 
+    #[Route('/{checklistId}/location', name: 'api_driver_checklist_location', requirements: ['checklistId' => '[1-9][0-9]*'], methods: ['PUT', 'DELETE', 'OPTIONS'])]
+    public function updateLocation(
+        int $checklistId,
+        Request $request,
+        EntityManagerInterface $entityManager,
+        DriverSessionAuthenticator $authenticator,
+    ): JsonResponse {
+        if ($request->isMethod('OPTIONS')) {
+            return $this->preflight($request);
+        }
+        if (!$this->hasAllowedOrigin($request)) {
+            return $this->response($request, ['message' => 'Origem nao autorizada.'], 403);
+        }
+        $driver = $authenticator->findValidSession($request, $entityManager)?->getDriver();
+        if (null === $driver) {
+            return $this->response($request, ['message' => 'Sessao invalida ou expirada.'], 401);
+        }
+        $position = [
+            'paused' => true,
+            'updatedAt' => (new \DateTimeImmutable())->format(DATE_ATOM),
+        ];
+        if (!$request->isMethod('DELETE')) {
+            $location = json_decode($request->getContent(), true);
+            $heading = $location['heading'] ?? null;
+            if (!is_array($location)
+                || !$this->inRange($location['latitude'] ?? null, -90, 90)
+                || !$this->inRange($location['longitude'] ?? null, -180, 180)
+                || !$this->inRange($location['accuracy'] ?? null, 0, 100000)
+                || (null !== $heading && (!$this->inRange($heading, 0, 360) || $heading >= 360))) {
+                return $this->response($request, ['message' => 'Localizacao invalida.'], 422);
+            }
+            $position = [
+                'latitude' => $location['latitude'],
+                'longitude' => $location['longitude'],
+                'accuracy' => $location['accuracy'],
+                'heading' => $heading,
+                'updatedAt' => (new \DateTimeImmutable())->format(DATE_ATOM),
+            ];
+        }
+        $affected = $entityManager->createQuery(
+            'UPDATE '.DriverVehicleChecklist::class.' c SET c.latestLocation = :position WHERE c.id = :id AND c.driver = :driver AND c.returnedAt IS NULL',
+        )->setParameter('position', $position, \Doctrine\DBAL\Types\Types::JSON)
+            ->setParameter('id', $checklistId)
+            ->setParameter('driver', $driver)
+            ->execute();
+
+        return $affected > 0
+            ? $this->response($request, [], 204)
+            : $this->response($request, ['message' => 'Retirada em aberto nao encontrada.'], 404);
+    }
+
     #[Route('/return', name: 'api_driver_checklist_return', methods: ['POST', 'OPTIONS'])]
     public function returnVehicle(
         Request $request,
@@ -202,7 +253,12 @@ final class DriverVehicleChecklistController extends AbstractController
         $driver->touch();
 
         try {
-            $entityManager->flush();
+            $entityManager->wrapInTransaction(static function (EntityManagerInterface $manager) use ($checklist): void {
+                $manager->flush();
+                $manager->createQuery('UPDATE '.DriverVehicleChecklist::class.' c SET c.latestLocation = NULL WHERE c.id = :id')
+                    ->setParameter('id', $checklist->getId())
+                    ->execute();
+            });
         } catch (\Throwable $error) {
             $this->removeStoredPhotos($checklist->getStorageKey(), $storedPhotos);
             throw $error;
@@ -415,7 +471,7 @@ final class DriverVehicleChecklistController extends AbstractController
 
         if ($this->hasAllowedOrigin($request)) {
             $response->headers->set('Access-Control-Allow-Origin', $this->motoristaPwaOrigin);
-            $response->headers->set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+            $response->headers->set('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
             $response->headers->set('Access-Control-Allow-Headers', 'Content-Type,Authorization');
             $response->headers->set('Vary', 'Origin');
         }
