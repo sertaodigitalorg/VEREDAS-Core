@@ -77,6 +77,9 @@ jobs:
   linked-issues:
     name: Issues vinculadas
     if: github.repository == 'sertaodigitalorg/VEREDAS-Core'
+    permissions:
+      issues: read
+      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -89,12 +92,14 @@ jobs:
           import os
           import re
           from urllib.error import HTTPError, URLError
+          from urllib.parse import quote
           from urllib.request import Request, urlopen
 
           with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event:
               pull = json.load(event)["pull_request"]
 
           branch = pull["base"]["ref"]
+          head_sha = pull["head"]["sha"]
           body = pull.get("body") or ""
           body = re.sub(r"<!--.*?-->", "", body, flags=re.DOTALL)
           field = "Issues" if branch == "community" else "Publicação"
@@ -134,6 +139,72 @@ jobs:
                   raise SystemExit(f"#{number} é um PR. Informe o número da issue correspondente.")
               if branch != "community" and not issue["title"].startswith("Publicação:"):
                   raise SystemExit(f"A issue #{number} precisa ter um título iniciado por Publicação:.")
+
+          if branch == "main":
+              request = Request(
+                  "https://api.github.com/repos/sertaodigitalorg/VEREDAS-Core/"
+                  f"commits/{quote(head_sha, safe='')}/pulls?per_page=100",
+                  headers=headers,
+              )
+              try:
+                  with urlopen(request, timeout=10) as response:
+                      associated_pulls = json.load(response)
+              except HTTPError as error:
+                  if error.code == 404:
+                      raise SystemExit(
+                          "Não foi possível localizar a promoção community -> integration "
+                          "associada ao commit desta promoção."
+                      ) from None
+                  raise SystemExit(
+                      f"Falha ao consultar a promoção community -> integration (HTTP {error.code})."
+                  ) from None
+              except (URLError, TimeoutError):
+                  raise SystemExit(
+                      "Não foi possível consultar a promoção community -> integration."
+                  ) from None
+
+              integration_promotions = [
+                  candidate
+                  for candidate in associated_pulls
+                  if candidate.get("base", {}).get("ref") == "integration"
+                  and (candidate.get("base", {}).get("repo") or {}).get("full_name")
+                  == "sertaodigitalorg/VEREDAS-Core"
+                  and candidate.get("head", {}).get("ref") == "community"
+                  and (candidate.get("head", {}).get("repo") or {}).get("full_name")
+                  == "sertaodigitalorg/VEREDAS-Core"
+                  and candidate.get("merged_at")
+                  and candidate.get("merge_commit_sha") == head_sha
+              ]
+              if len(integration_promotions) != 1:
+                  raise SystemExit(
+                      "O commit de integration desta promoção não corresponde a uma única "
+                      "PR community -> integration mesclada."
+                  )
+
+              integration_body = re.sub(
+                  r"<!--.*?-->",
+                  "",
+                  integration_promotions[0].get("body") or "",
+                  flags=re.DOTALL,
+              )
+              integration_values = re.findall(
+                  r"^[ \t]*Publicação[ \t]*:[ \t]*([^\r\n]*)",
+                  integration_body,
+                  re.MULTILINE,
+              )
+              if (
+                  len(integration_values) != 1
+                  or not re.fullmatch(reference, integration_values[0].strip())
+              ):
+                  raise SystemExit(
+                      "A PR community -> integration correspondente precisa conter "
+                      "uma única referência Publicação válida."
+                  )
+              if integration_values[0].strip() != values[0].strip():
+                  raise SystemExit(
+                      "A referência Publicação deve ser igual à usada na PR "
+                      "community -> integration correspondente."
+                  )
 
           print("Referências a issues do VEREDAS verificadas.")
           PY
