@@ -9,6 +9,18 @@ use Symfony\Component\HttpFoundation\Request;
 
 final class SupervisorSessionAuthenticator
 {
+    public function __construct(
+        private readonly string $supervisorPwaOrigin,
+        private readonly string $managerPwaOrigin,
+    ) {
+    }
+
+    public function allowsPortal(User $user, Request $request): bool
+    {
+        return $user->canAccessOperationsPanel()
+            && $request->headers->get('Origin') === ($user->canManageOperations() ? $this->managerPwaOrigin : $this->supervisorPwaOrigin);
+    }
+
     public function findValidSession(Request $request, EntityManagerInterface $entityManager): ?SupervisorSession
     {
         $authorization = $request->headers->get('Authorization', '');
@@ -30,7 +42,7 @@ final class SupervisorSessionAuthenticator
         $supervisor = $session->getSupervisor();
         if (null === $supervisor
             || !$supervisor->isActive()
-            || !in_array(User::ROLE_SUPERVISOR, $supervisor->getRoles(), true)
+            || !$this->allowsPortal($supervisor, $request)
         ) {
             return null;
         }
