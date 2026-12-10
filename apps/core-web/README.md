@@ -15,6 +15,14 @@ O frontend do `core-web` usa Twig com Bootstrap como base visual. A interface fo
 - fixtures para popular usuarios, posts e comentarios;
 - bootstrap local para PostgreSQL no ambiente do Core.
 
+## Cadastro de gestores
+
+- No Portal do Gestor, selecione **Solicitar cadastro como gestor** e informe sua função.
+- No acesso interno do Core, abra **Gestor** para consultar a função informada e aprovar ou recusar a solicitação. Somente administradores podem decidir.
+- A aprovação cria uma conta com perfil de gestor. A pessoa pode então entrar no Portal do Gestor com a senha definida no cadastro.
+
+O Core identifica a origem do portal por `MANAGER_PWA_ORIGIN`. O esquema local adiciona a coluna `manager_request` à tabela de solicitações, com o valor padrão que preserva os cadastros de supervisores existentes.
+
 ## Endpoints relevantes
 
 - `GET /health`

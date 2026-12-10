@@ -17,6 +17,8 @@ parameters:
     app.motorista_pwa_origin: '%env(string:MOTORISTA_PWA_ORIGIN)%'
     env(SUPERVISOR_PWA_ORIGIN): 'http://localhost:4403'
     app.supervisor_pwa_origin: '%env(string:SUPERVISOR_PWA_ORIGIN)%'
+    env(MANAGER_PWA_ORIGIN): 'http://localhost:4405'
+    app.manager_pwa_origin: '%env(string:MANAGER_PWA_ORIGIN)%'
     app.driver_checklist_upload_dir: '%kernel.project_dir%/var/private/driver-checklists'
 
 services:
@@ -35,6 +37,7 @@ services:
             string $ollamaModel: '%app.ai.ollama_model%'
             string $motoristaPwaOrigin: '%app.motorista_pwa_origin%'
             string $supervisorPwaOrigin: '%app.supervisor_pwa_origin%'
+            string $managerPwaOrigin: '%app.manager_pwa_origin%'
             string $driverChecklistUploadDir: '%app.driver_checklist_upload_dir%'
             bool $aiAllowExternal: '%app.ai.allow_external%'
 
