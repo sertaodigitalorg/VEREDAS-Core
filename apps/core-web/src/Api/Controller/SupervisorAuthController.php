@@ -18,6 +18,7 @@ final class SupervisorAuthController extends ApiController
 {
     public function __construct(
         private readonly string $supervisorPwaOrigin,
+        private readonly string $managerPwaOrigin,
     ) {
     }
 
@@ -35,6 +36,7 @@ final class SupervisorAuthController extends ApiController
             return $this->response($request, ['message' => 'Origem nao autorizada.'], 403);
         }
 
+        $managerRequest = $request->headers->get('Origin') === $this->managerPwaOrigin;
         $payload = json_decode($request->getContent(), true);
         if (!is_array($payload)
             || !is_string($payload['fullName'] ?? null)
@@ -53,6 +55,11 @@ final class SupervisorAuthController extends ApiController
         $email = mb_strtolower(trim($payload['email']));
         $username = mb_strtolower(trim($payload['username']));
         $password = $payload['password'];
+        $jobTitle = is_string($payload['jobTitle'] ?? null) ? trim($payload['jobTitle']) : '';
+
+        if ($managerRequest && ('' === $jobTitle || mb_strlen($jobTitle) > 120)) {
+            return $this->response($request, ['message' => 'Informe sua função em até 120 caracteres.'], 422);
+        }
 
         if (mb_strlen($fullName) < 3
             || mb_strlen($fullName) > 255
@@ -96,6 +103,10 @@ final class SupervisorAuthController extends ApiController
 
         $passwordUser = new User();
         $registration = new SupervisorRegistrationRequest();
+        $registration->setManagerRequest($managerRequest);
+        if ($managerRequest) {
+            $registration->setJobTitle($jobTitle);
+        }
         $registration->setFullName($fullName);
         $registration->setCpf($cpf);
         $registration->setPhone($phone);
@@ -116,6 +127,7 @@ final class SupervisorAuthController extends ApiController
         Request $request,
         EntityManagerInterface $entityManager,
         UserPasswordHasherInterface $passwordHasher,
+        SupervisorSessionAuthenticator $authenticator,
     ): JsonResponse {
         if ($request->isMethod('OPTIONS')) {
             return $this->preflight($request);
@@ -141,7 +153,7 @@ final class SupervisorAuthController extends ApiController
 
         if (!$supervisor instanceof User
             || !$supervisor->isActive()
-            || !in_array(User::ROLE_SUPERVISOR, $supervisor->getRoles(), true)
+            || !$authenticator->allowsPortal($supervisor, $request)
             || !$passwordHasher->isPasswordValid($supervisor, $payload['password'])
         ) {
             return $this->response($request, ['message' => 'Usuario/senha incorretos ou cadastro ainda nao aprovado.'], 401);
@@ -163,6 +175,7 @@ final class SupervisorAuthController extends ApiController
                 'id' => $supervisor->getId(),
                 'fullName' => $supervisor->getFullName(),
                 'username' => $supervisor->getUsername(),
+                'isManager' => $supervisor->canManageOperations(),
             ],
         ]);
     }
@@ -194,6 +207,7 @@ final class SupervisorAuthController extends ApiController
                 'id' => $supervisor->getId(),
                 'fullName' => $supervisor->getFullName(),
                 'username' => $supervisor->getUsername(),
+                'isManager' => $supervisor->canManageOperations(),
             ],
         ]);
     }
@@ -234,7 +248,7 @@ final class SupervisorAuthController extends ApiController
 
     private function hasAllowedOrigin(Request $request): bool
     {
-        return $request->headers->get('Origin') === $this->supervisorPwaOrigin;
+        return in_array($request->headers->get('Origin'), [$this->supervisorPwaOrigin, $this->managerPwaOrigin], true);
     }
 
     /**
@@ -246,7 +260,7 @@ final class SupervisorAuthController extends ApiController
         $response->headers->set('Cache-Control', 'no-store');
 
         if ($this->hasAllowedOrigin($request)) {
-            $response->headers->set('Access-Control-Allow-Origin', $this->supervisorPwaOrigin);
+            $response->headers->set('Access-Control-Allow-Origin', $request->headers->get('Origin'));
             $response->headers->set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
             $response->headers->set('Access-Control-Allow-Headers', 'Content-Type,Authorization');
             $response->headers->set('Vary', 'Origin');

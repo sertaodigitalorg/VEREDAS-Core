@@ -15,6 +15,32 @@ class SupervisorRegistrationRequest extends AbstractEducationEntity
     public const STATUS_APPROVED = 'approved';
     public const STATUS_REJECTED = 'rejected';
 
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $managerRequest = false;
+
+    #[ORM\Column(type: Types::STRING, length: 120, nullable: true)]
+    private ?string $jobTitle = null;
+
+    public function getJobTitle(): ?string
+    {
+        return $this->jobTitle;
+    }
+
+    public function setJobTitle(string $jobTitle): void
+    {
+        $this->jobTitle = $jobTitle;
+    }
+
+    public function isManagerRequest(): bool
+    {
+        return $this->managerRequest;
+    }
+
+    public function setManagerRequest(bool $managerRequest): void
+    {
+        $this->managerRequest = $managerRequest;
+    }
+
     #[ORM\Column(type: Types::STRING, length: 255)]
     private string $fullName = '';
 
