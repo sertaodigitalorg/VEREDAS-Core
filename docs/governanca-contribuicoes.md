@@ -47,6 +47,8 @@ Publicação: sertaodigitalorg/VEREDAS#47
 O PR deve informar os testes executados, seus resultados e as limitações. A
 promoção não autoriza merge, deploy ou migração destrutiva fora das aprovações já
 definidas no projeto.
+Na promoção para `main`, o workflow confirma que a issue `Publicação:` é a mesma
+do PR `community -> integration` cujo merge commit corresponde ao SHA promovido.
 
 ## Automação e configuração
 
