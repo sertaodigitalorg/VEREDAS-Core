@@ -17,6 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\UX\Icons\IconFactory;
+use Symfony\UX\Icons\IconRenderer;
 use Symfony\UX\Icons\Registry\LocalSvgIconRegistry;
 
 /**
@@ -52,6 +53,15 @@ final class DefaultControllerTest extends WebTestCase
 
         foreach (['home', 'category', 'search', 'login', 'world', 'brand-github', 'rss', 'lock', 'eye', 'arrow-left'] as $icon) {
             self::assertTrue($registry->has('tabler:'.$icon), \sprintf('Missing local icon: %s', $icon));
+        }
+
+        $renderer = new IconRenderer($registry, ['fill' => 'currentColor']);
+        foreach (['category', 'brand-github'] as $icon) {
+            $document = new \DOMDocument();
+            self::assertTrue($document->loadXML($renderer->renderIcon('tabler:'.$icon)));
+            $group = $document->getElementsByTagName('g')->item(0);
+            self::assertInstanceOf(\DOMElement::class, $group);
+            self::assertSame('none', $group->getAttribute('fill'));
         }
 
         $client->request('GET', '/pt_BR/login');
