@@ -16,6 +16,8 @@ use Doctrine\Bundle\DoctrineBundle\Registry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\UX\Icons\IconFactory;
+use Symfony\UX\Icons\Registry\LocalSvgIconRegistry;
 
 /**
  * Functional test that implements a "smoke test" of all the public and secure
@@ -41,6 +43,20 @@ final class DefaultControllerTest extends WebTestCase
         $client->request('GET', $url);
 
         $this->assertResponseIsSuccessful(\sprintf('The %s public URL loads correctly.', $url));
+    }
+
+    public function testLoginIconsAreAvailableLocally(): void
+    {
+        $client = static::createClient();
+        $registry = new LocalSvgIconRegistry(new IconFactory(), $client->getKernel()->getProjectDir().'/assets/icons');
+
+        foreach (['home', 'category', 'search', 'login', 'world', 'brand-github', 'rss', 'lock', 'eye', 'arrow-left'] as $icon) {
+            self::assertTrue($registry->has('tabler:'.$icon), \sprintf('Missing local icon: %s', $icon));
+        }
+
+        $client->request('GET', '/pt_BR/login');
+
+        self::assertResponseIsSuccessful();
     }
 
     /**
