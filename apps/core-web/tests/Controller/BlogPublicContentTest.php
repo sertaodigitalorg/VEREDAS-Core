@@ -2,6 +2,7 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\Post;
 use App\Entity\PublicContentRevision;
 use App\Repository\UserRepository;
 use App\Service\BlogPublicContent;
@@ -10,6 +11,52 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class BlogPublicContentTest extends WebTestCase
 {
+    public function testPublicMuralKeepsItsEmptyStateAndNavigation(): void
+    {
+        $client = self::createClient();
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        $author = self::getContainer()->get(UserRepository::class)->findOneByUsername('jane_admin');
+        self::assertNotNull($author);
+        $manager->createQuery('UPDATE '.Post::class.' p SET p.publishedAt = :future')
+            ->setParameter('future', new \DateTimeImmutable('+1 year'))
+            ->execute();
+        $post = new Post();
+        $post->setAuthor($author);
+        $post->setTitle('Comunicado sintético');
+        $post->setSlug('comunicado-sintetico');
+        $post->setSummary('Resumo sintético do comunicado.');
+        $post->setContent('Conteúdo de teste do comunicado.');
+        $post->setPublishedAt(new \DateTimeImmutable('-1 day'));
+        $manager->persist($post);
+        $manager->flush();
+
+        $list = $client->request('GET', '/pt_BR/blog/');
+        self::assertSelectorTextContains('article.post-card h2', 'Comunicado sintético');
+        $client->click($list->selectLink('Comunicado sintético')->link());
+        self::assertSelectorTextContains('h1', 'Comunicado sintético');
+        $feed = $client->request('GET', '/pt_BR/blog/rss.xml');
+        self::assertResponseHeaderSame('Content-Type', 'text/xml; charset=UTF-8');
+        self::assertSame('Comunicado sintético', $feed->filter('item title')->text());
+
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        $manager->createQuery('UPDATE '.Post::class.' p SET p.publishedAt = :future')
+            ->setParameter('future', new \DateTimeImmutable('+1 year'))
+            ->execute();
+
+        $page = $client->request('GET', '/pt_BR/blog/');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Comunicados e atualizações');
+        self::assertSelectorTextContains('.section-heading-subtitle', 'notícias operacionais');
+        self::assertSelectorTextContains('#sidebar', 'Leitura rápida');
+        self::assertSelectorTextContains('#sidebar', 'sincronização com os nós Edge');
+        self::assertSelectorExists('.empty-state-card');
+        self::assertSelectorNotExists('article.post-card');
+        self::assertSelectorExists('a[href="/pt_BR/login"]');
+        self::assertSelectorExists('a[href="/pt_BR/modules"]');
+        $client->click($page->filter('#sidebar a[href="/pt_BR/blog/rss.xml"]')->link());
+        self::assertResponseHeaderSame('Content-Type', 'text/xml; charset=UTF-8');
+    }
+
     public function testDefaultsPreviewPublishAndExplicitRestore(): void
     {
         $client = self::createClient();
