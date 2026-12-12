@@ -131,6 +131,9 @@ final class BlogPublicContentTest extends WebTestCase
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $entityManager->persist($editor);
         $entityManager->flush();
+        $revisionFilter = ['pageKey' => BlogPublicContent::PAGE, 'locale' => BlogPublicContent::LOCALE];
+        $initialRevisionCount = $entityManager->getRepository(PublicContentRevision::class)->count($revisionFilter);
+        $testStarted = time();
 
         $client->loginUser($visitor);
         $client->request('POST', $adminPage, ['action' => 'save']);
@@ -189,9 +192,18 @@ final class BlogPublicContentTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $revisions = self::getContainer()->get(EntityManagerInterface::class)
-            ->getRepository(PublicContentRevision::class)->findBy(['pageKey' => 'blog', 'locale' => 'pt_BR'], ['id' => 'DESC'], 2);
+            ->getRepository(PublicContentRevision::class);
+        self::assertSame($initialRevisionCount + 2, $revisions->count($revisionFilter));
+        $revisions = $revisions->findBy($revisionFilter, ['id' => 'DESC'], 2);
         self::assertSame($editor->getUserIdentifier(), $revisions[0]->getAuthor());
+        self::assertSame($editor->getUserIdentifier(), $revisions[1]->getAuthor());
         self::assertNull($revisions[0]->getContent());
         self::assertSame($fields, $revisions[1]->getContent());
+        self::assertGreaterThanOrEqual($testStarted, $revisions[1]->getCreatedAt()->getTimestamp());
+        self::assertGreaterThanOrEqual($revisions[1]->getCreatedAt(), $revisions[0]->getCreatedAt());
+
+        $client->request('GET', $adminPage);
+        self::assertSelectorTextContains('section.content-card li:first-child', $editor->getUserIdentifier().' · Restauração');
+        self::assertSelectorTextContains('section.content-card li:nth-child(2)', $editor->getUserIdentifier().' · Publicação');
     }
 }
