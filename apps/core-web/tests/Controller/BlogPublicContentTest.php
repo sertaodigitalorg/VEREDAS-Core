@@ -66,20 +66,51 @@ final class BlogPublicContentTest extends WebTestCase
         yield 'time técnico operacional' => [User::ROLE_OPERATIONS_TECHNICIAN];
     }
 
-    public function testSupervisorCannotManageInstitutionalContent(): void
+    public static function unauthorizedRoles(): iterable
+    {
+        yield 'usuário comum' => [User::ROLE_USER];
+        yield 'supervisor' => [User::ROLE_SUPERVISOR];
+    }
+
+    #[DataProvider('unauthorizedRoles')]
+    public function testUnauthorizedProfileCannotAccessInstitutionalContentEditor(string $role): void
     {
         $client = self::createClient();
-        $supervisor = self::getContainer()->get(UserRepository::class)->findOneByUsername('john_user');
-        self::assertNotNull($supervisor);
-        $supervisor->setRoles([User::ROLE_SUPERVISOR]);
-        self::getContainer()->get(EntityManagerInterface::class)->flush();
-        $client->loginUser($supervisor);
+        $user = self::getContainer()->get(UserRepository::class)->findOneByUsername('john_user');
+        self::assertNotNull($user);
+        $user->setRoles([$role]);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->flush();
+        $revisionCount = $entityManager->getRepository(PublicContentRevision::class)->count([]);
+        $client->loginUser($user);
 
         $editor = '/pt_BR/admin/layout/mural';
+        $client->request('GET', '/pt_BR/blog/');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('#admin-settings-menu, a[href="'.$editor.'"]');
+        $client->request('GET', '/pt_BR/admin/dashboard');
+        self::assertResponseStatusCodeSame(403);
         $client->request('GET', $editor);
         self::assertResponseStatusCodeSame(403);
-        $client->request('POST', $editor, ['action' => 'restore', 'confirm_restore' => '1']);
-        self::assertResponseStatusCodeSame(403);
+        foreach (['preview', 'save', 'restore'] as $action) {
+            $client->request('POST', $editor, ['action' => $action, 'confirm_restore' => '1']);
+            self::assertResponseStatusCodeSame(403);
+        }
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertSame($revisionCount, $entityManager->getRepository(PublicContentRevision::class)->count([]));
+    }
+
+    public function testVisitorIsRedirectedToLoginOnDirectEditorAccess(): void
+    {
+        $client = self::createClient();
+        $editor = '/pt_BR/admin/layout/mural';
+        $client->request('GET', '/pt_BR/blog/');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('#admin-settings-menu, a[href="'.$editor.'"]');
+        foreach (['GET', 'POST'] as $method) {
+            $client->request($method, $editor);
+            self::assertResponseRedirects('http://localhost/pt_BR/login');
+        }
     }
 
     #[DataProvider('editorRoles')]
