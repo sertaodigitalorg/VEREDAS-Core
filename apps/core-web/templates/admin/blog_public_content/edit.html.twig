@@ -3,6 +3,7 @@
 {% block main %}
     <div class="content-card">
         <h1>Conteúdo do mural público</h1>
+        {{ include('admin/blog_public_content/_pages.html.twig') }}
         <p>Página Mural de comunicados, em português do Brasil (pt_BR).</p>
         <form method="post">
             <input type="hidden" name="_token" value="{{ csrf_token('blog_public_content') }}">

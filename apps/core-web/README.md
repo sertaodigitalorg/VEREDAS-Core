@@ -35,6 +35,8 @@ Consulte o [guia técnico do conteúdo institucional](../../docs/arquitetura/con
 
 ## Endpoints relevantes
 
+O Hub de Módulos usa endereços públicos configuráveis para os PWAs. Consulte o [guia técnico do Hub](../../docs/arquitetura/hub-publico-configuravel.md) para configurar os destinos em cada ambiente.
+
 - `GET /health`
 - `GET /pt_BR/admin/post/`
 - `GET /api/v1/meta`
