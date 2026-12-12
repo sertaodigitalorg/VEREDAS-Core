@@ -33,6 +33,8 @@ Os valores padrão versionados estão em `BlogPublicContent::FIELDS`. São usado
 
 As ações POST exigem token CSRF válido. A restauração exige confirmação explícita no servidor. A validação rejeita campos vazios, formatos que não sejam texto UTF-8, caracteres de controle não permitidos e valores que excedam o limite. Texto que se pareça com HTML é exibido como texto. O histórico identifica o autor pelas credenciais da sessão.
 
+O Gestor reutiliza `ROLE_MANAGER`, já usado pelo cadastro e pela autenticação do portal. O Time Técnico Operacional ainda não tinha um identificador no RBAC do Core. A entrega introduz `ROLE_OPERATIONS_TECHNICIAN`, que pode ser atribuído pelo cadastro administrativo de usuários internos ou pela opção `--operations-technician` de `app:add-user`. Ambos recebem somente a permissão de edição institucional por essa regra de hierarquia. A implantação deve confirmar quais contas pertencem ao Time Técnico Operacional antes de atribuir o perfil. A alteração não reclassifica contas existentes.
+
 ## Atualização do esquema e verificação
 
 O Core usa o fluxo existente de atualização do esquema Doctrine. Esta entrega adiciona uma tabela e seu índice, sem preenchimento inicial obrigatório. No ambiente de teste, inspecione o SQL com `php bin/console doctrine:schema:update --dump-sql`. A inicialização Docker aplica o esquema com `php bin/console doctrine:schema:update --force --no-interaction`. Na homologação, verifique a presença da tabela antes de testar o editor. Preserve os dados ao atualizar e mantenha as revisões durante a validação.

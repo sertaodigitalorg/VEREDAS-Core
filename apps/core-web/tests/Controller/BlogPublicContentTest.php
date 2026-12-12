@@ -66,6 +66,22 @@ final class BlogPublicContentTest extends WebTestCase
         yield 'time técnico operacional' => [User::ROLE_OPERATIONS_TECHNICIAN];
     }
 
+    public function testSupervisorCannotManageInstitutionalContent(): void
+    {
+        $client = self::createClient();
+        $supervisor = self::getContainer()->get(UserRepository::class)->findOneByUsername('john_user');
+        self::assertNotNull($supervisor);
+        $supervisor->setRoles([User::ROLE_SUPERVISOR]);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $client->loginUser($supervisor);
+
+        $editor = '/pt_BR/admin/layout/mural';
+        $client->request('GET', $editor);
+        self::assertResponseStatusCodeSame(403);
+        $client->request('POST', $editor, ['action' => 'restore', 'confirm_restore' => '1']);
+        self::assertResponseStatusCodeSame(403);
+    }
+
     #[DataProvider('editorRoles')]
     public function testDefaultsPreviewPublishAndExplicitRestore(string $role): void
     {
