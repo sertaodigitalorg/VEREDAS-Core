@@ -23,6 +23,16 @@ O frontend do `core-web` usa Twig com Bootstrap como base visual. A interface fo
 
 O Core identifica a origem do portal por `MANAGER_PWA_ORIGIN`. O esquema local adiciona a coluna `manager_request` à tabela de solicitações, com o valor padrão que preserva os cadastros de supervisores existentes.
 
+## Conteúdo do mural público
+
+No Core, entre como administrador, gestor ou integrante do Time Técnico Operacional e abra **Configurações → Gestão de layout**. O editor inicial cobre o mural em português do Brasil. **Visualizar prévia** mantém as alterações na tela do editor. **Salvar e publicar** substitui os textos exibidos no mural. Todos os sete campos exigem texto simples dentro do limite exibido pelo formulário. Para retornar aos textos padrão, marque a confirmação e clique em **Restaurar e publicar**.
+
+Os textos iniciais ficam em `BlogPublicContent::FIELDS`. A tabela `public_content_revision` guarda cada publicação e restauração com página, idioma, usuário e horário. A restauração registra uma revisão sem conteúdo personalizado e preserva o histórico. A inicialização do Core cria a tabela pelo processo de atualização do esquema já usado na aplicação.
+
+Para adicionar outra página, defina uma chave de página estável, seus campos e valores padrão. Consulte e grave revisões filtradas pela chave e pelo idioma. Compartilhe os parciais Twig entre a página e a prévia, validando os campos antes da gravação e usando o escape do Twig. Aplique ROLE_INSTITUTIONAL_CONTENT_EDITOR e proteja as ações com CSRF. A equipe técnica pode provisionar o perfil do Time Técnico Operacional com a opção --operations-technician do comando app:add-user.
+
+Consulte o [guia técnico do conteúdo institucional](../../docs/arquitetura/conteudo-institucional.md) para arquitetura, atualização de esquema e procedimentos de extensão.
+
 ## Endpoints relevantes
 
 - `GET /health`

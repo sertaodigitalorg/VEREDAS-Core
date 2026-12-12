@@ -499,6 +499,17 @@ button:focus-visible,
   padding: 0.6rem 0.8rem;
 }
 
+#blog_index .pagination.pagination-lg {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
+
+#blog_index .section-heading,
+#blog_index #sidebar .sidebar-card {
+  overflow-wrap: anywhere;
+}
+
 .pagination .page-link {
   align-items: center;
   background: transparent;
