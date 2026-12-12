@@ -161,9 +161,10 @@ final class AddUserCommand extends Command
         #[Argument('The full name of the new user')] string $fullName,
         #[Option('If set, the user is created as an administrator', 'admin')] bool $isAdmin = false,
         #[Option('If set, the user is created as an operations manager', 'manager')] bool $isManager = false,
+        #[Option('If set, the user can edit institutional content as an operations technician', 'operations-technician')] bool $isOperationsTechnician = false,
     ): int {
-        if ($isAdmin && $isManager) {
-            $this->io->error('Choose either --admin or --manager.');
+        if (1 < count(array_filter([$isAdmin, $isManager, $isOperationsTechnician]))) {
+            $this->io->error('Choose only one of --admin, --manager, and --operations-technician.');
 
             return Command::INVALID;
         }
@@ -181,6 +182,7 @@ final class AddUserCommand extends Command
         $user->setRoles([match (true) {
             $isAdmin => User::ROLE_ADMIN,
             $isManager => User::ROLE_MANAGER,
+            $isOperationsTechnician => User::ROLE_OPERATIONS_TECHNICIAN,
             default => User::ROLE_USER,
         }]);
 

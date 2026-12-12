@@ -11,7 +11,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[IsGranted(User::ROLE_ADMIN)]
+#[IsGranted(User::ROLE_INSTITUTIONAL_CONTENT_EDITOR)]
 final class BlogPublicContentController extends AbstractController
 {
     #[Route('/admin/layout/mural', name: 'admin_blog_public_content', methods: ['GET', 'POST'])]

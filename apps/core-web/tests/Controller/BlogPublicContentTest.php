@@ -4,9 +4,11 @@ namespace App\Tests\Controller;
 
 use App\Entity\Post;
 use App\Entity\PublicContentRevision;
+use App\Entity\User;
 use App\Repository\UserRepository;
 use App\Service\BlogPublicContent;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class BlogPublicContentTest extends WebTestCase
@@ -57,22 +59,43 @@ final class BlogPublicContentTest extends WebTestCase
         self::assertResponseHeaderSame('Content-Type', 'text/xml; charset=UTF-8');
     }
 
-    public function testDefaultsPreviewPublishAndExplicitRestore(): void
+    public static function editorRoles(): iterable
+    {
+        yield 'administrador' => [User::ROLE_ADMIN];
+        yield 'gestor' => [User::ROLE_MANAGER];
+        yield 'time técnico operacional' => [User::ROLE_OPERATIONS_TECHNICIAN];
+    }
+
+    #[DataProvider('editorRoles')]
+    public function testDefaultsPreviewPublishAndExplicitRestore(string $role): void
     {
         $client = self::createClient();
         $adminPage = '/pt_BR/admin/layout/mural';
         $publicPage = '/pt_BR/blog/';
         $users = self::getContainer()->get(UserRepository::class);
-        $admin = $users->findOneByUsername('jane_admin');
         $visitor = $users->findOneByUsername('john_user');
-        self::assertNotNull($admin);
         self::assertNotNull($visitor);
+        $editor = new User();
+        $editor->setUsername('editor_'.bin2hex(random_bytes(5)));
+        $editor->setFullName('Editor de teste');
+        $editor->setEmail($editor->getUsername().'@example.test');
+        $editor->setPassword('unused');
+        $editor->setRoles([$role]);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($editor);
+        $entityManager->flush();
 
         $client->loginUser($visitor);
         $client->request('POST', $adminPage, ['action' => 'save']);
         self::assertResponseStatusCodeSame(403);
 
-        $client->loginUser($admin);
+        $client->loginUser($editor);
+        if (User::ROLE_ADMIN !== $role) {
+            $client->request('GET', '/pt_BR/admin/dashboard');
+            self::assertResponseRedirects($adminPage);
+            $client->request('GET', '/pt_BR/admin/post/');
+            self::assertResponseStatusCodeSame(403);
+        }
         $client->request('POST', $adminPage, ['action' => 'restore']);
         self::assertResponseStatusCodeSame(403);
 
@@ -117,7 +140,7 @@ final class BlogPublicContentTest extends WebTestCase
 
         $revisions = self::getContainer()->get(EntityManagerInterface::class)
             ->getRepository(PublicContentRevision::class)->findBy(['pageKey' => 'blog', 'locale' => 'pt_BR'], ['id' => 'DESC'], 2);
-        self::assertSame($admin->getUserIdentifier(), $revisions[0]->getAuthor());
+        self::assertSame($editor->getUserIdentifier(), $revisions[0]->getAuthor());
         self::assertNull($revisions[0]->getContent());
         self::assertSame($fields, $revisions[1]->getContent());
     }

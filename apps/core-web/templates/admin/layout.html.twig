@@ -15,6 +15,7 @@
 {% endblock %}
 
 {% block header_navigation_links %}
+    {% if is_granted('ROLE_ADMIN') %}
     <li class="nav-item">
         <a class="nav-link {{ _route in ['admin_index', 'admin_dashboard'] ? 'active' }}" href="{{ path('admin_dashboard') }}">
             <twig:ux:icon name="tabler:layout-dashboard"/> Dashboard
@@ -43,9 +44,7 @@
             <li>
                 <a class="dropdown-item" href="{{ path('admin_driver_login_branding') }}">Logo do motorista</a>
             </li>
-            {% if is_granted('ROLE_ADMIN') %}
-                <li><a class="dropdown-item" href="{{ path('admin_blog_public_content') }}">Conteúdo do mural público</a></li>
-            {% endif %}
+            <li><a class="dropdown-item" href="{{ path('admin_blog_public_content') }}">Conteúdo do mural público</a></li>
             <li>
                 <a class="dropdown-item" href="{{ path('admin_supervisor_login_branding') }}">Logo do supervisor</a>
             </li>
@@ -66,6 +65,11 @@
             <twig:ux:icon name="tabler:cpu"/> IA
         </a>
     </li>
+    {% elseif is_granted('ROLE_INSTITUTIONAL_CONTENT_EDITOR') %}
+        <li class="nav-item">
+            <a class="nav-link active" aria-current="page" href="{{ path('admin_blog_public_content') }}">Conteúdo do mural público</a>
+        </li>
+    {% endif %}
 {% endblock %}
 
 {% block header_navigation_extra_links %}{% endblock %}

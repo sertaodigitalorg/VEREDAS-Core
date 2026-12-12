@@ -17,7 +17,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/admin')]
-#[IsGranted(User::ROLE_ADMIN)]
+#[IsGranted(User::ROLE_INSTITUTIONAL_CONTENT_EDITOR)]
 final class DashboardController extends AbstractController
 {
     /**
@@ -40,6 +40,10 @@ final class DashboardController extends AbstractController
         UserRepository $users,
         EntityManagerInterface $entityManager,
     ): Response {
+        if (!$this->isGranted(User::ROLE_ADMIN)) {
+            return $this->redirectToRoute('admin_blog_public_content');
+        }
+
         $metrics = [
             [
                 'value' => $users->count([]),

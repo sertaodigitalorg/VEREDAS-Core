@@ -25,11 +25,11 @@ O Core identifica a origem do portal por `MANAGER_PWA_ORIGIN`. O esquema local a
 
 ## Conteúdo do mural público
 
-No Core, entre como administrador e abra **Módulos → Conteúdo do mural público**. O editor inicial cobre o mural em português do Brasil. **Visualizar prévia** mantém as alterações na tela do editor. **Salvar e publicar** substitui os textos exibidos no mural. Todos os sete campos exigem texto simples dentro do limite exibido pelo formulário. Para retornar aos textos padrão, marque a confirmação e clique em **Restaurar e publicar**.
+No Core, entre como administrador, gestor ou integrante do Time Técnico Operacional. O administrador encontra o editor em **Módulos → Conteúdo do mural público**. Os dois perfis operacionais são encaminhados ao editor pelo acesso interno. O editor inicial cobre o mural em português do Brasil. **Visualizar prévia** mantém as alterações na tela do editor. **Salvar e publicar** substitui os textos exibidos no mural. Todos os sete campos exigem texto simples dentro do limite exibido pelo formulário. Para retornar aos textos padrão, marque a confirmação e clique em **Restaurar e publicar**.
 
 Os textos iniciais ficam em `BlogPublicContent::FIELDS`. A tabela `public_content_revision` guarda cada publicação e restauração com página, idioma, usuário e horário. A restauração registra uma revisão sem conteúdo personalizado e preserva o histórico. A inicialização do Core cria a tabela pelo processo de atualização do esquema já usado na aplicação.
 
-Para adicionar outra página, defina uma chave de página estável, seus campos e valores padrão. Consulte e grave revisões filtradas pela chave e pelo idioma. Compartilhe os parciais Twig entre a página e a prévia, validando os campos antes da gravação e usando o escape do Twig. Restrinja o editor a administradores e proteja as ações com CSRF.
+Para adicionar outra página, defina uma chave de página estável, seus campos e valores padrão. Consulte e grave revisões filtradas pela chave e pelo idioma. Compartilhe os parciais Twig entre a página e a prévia, validando os campos antes da gravação e usando o escape do Twig. Aplique ROLE_INSTITUTIONAL_CONTENT_EDITOR e proteja as ações com CSRF. A equipe técnica pode provisionar o perfil do Time Técnico Operacional com a opção --operations-technician do comando app:add-user.
 
 ## Endpoints relevantes
 
