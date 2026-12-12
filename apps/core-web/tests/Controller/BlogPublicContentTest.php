@@ -103,6 +103,9 @@ final class BlogPublicContentTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Comunicados e atualizações');
 
         $crawler = $client->request('GET', $adminPage);
+        self::assertSelectorTextContains('#admin-settings-menu', 'Configurações');
+        self::assertSelectorTextContains('[aria-labelledby="admin-settings-menu"] a[aria-current="page"]', 'Gestão de layout');
+        self::assertSame($adminPage, $crawler->selectLink('Gestão de layout')->attr('href'));
         $token = $crawler->filter('input[name="_token"]')->first()->attr('value');
         $fields = array_map(static fn (array $field): string => $field[2], BlogPublicContent::FIELDS);
         $fields['title'] = 'Mural sintético';

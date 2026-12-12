@@ -44,7 +44,6 @@
             <li>
                 <a class="dropdown-item" href="{{ path('admin_driver_login_branding') }}">Logo do motorista</a>
             </li>
-            <li><a class="dropdown-item" href="{{ path('admin_blog_public_content') }}">Conteúdo do mural público</a></li>
             <li>
                 <a class="dropdown-item" href="{{ path('admin_supervisor_login_branding') }}">Logo do supervisor</a>
             </li>
@@ -65,9 +64,17 @@
             <twig:ux:icon name="tabler:cpu"/> IA
         </a>
     </li>
-    {% elseif is_granted('ROLE_INSTITUTIONAL_CONTENT_EDITOR') %}
-        <li class="nav-item">
-            <a class="nav-link active" aria-current="page" href="{{ path('admin_blog_public_content') }}">Conteúdo do mural público</a>
+    {% endif %}
+    {% if is_granted('ROLE_INSTITUTIONAL_CONTENT_EDITOR') %}
+        <li class="nav-item dropdown">
+            <button id="admin-settings-menu" class="nav-link dropdown-toggle{{ _route == 'admin_blog_public_content' ? ' active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <twig:ux:icon name="tabler:settings"/> Configurações
+            </button>
+            <ul class="dropdown-menu" aria-labelledby="admin-settings-menu">
+                <li>
+                    <a class="dropdown-item{{ _route == 'admin_blog_public_content' ? ' active' }}" href="{{ path('admin_blog_public_content') }}"{% if _route == 'admin_blog_public_content' %} aria-current="page"{% endif %}>Gestão de layout</a>
+                </li>
+            </ul>
         </li>
     {% endif %}
 {% endblock %}
