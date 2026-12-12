@@ -31,6 +31,8 @@ Os textos iniciais ficam em `BlogPublicContent::FIELDS`. A tabela `public_conten
 
 Para adicionar outra página, defina uma chave de página estável, seus campos e valores padrão. Consulte e grave revisões filtradas pela chave e pelo idioma. Compartilhe os parciais Twig entre a página e a prévia, validando os campos antes da gravação e usando o escape do Twig. Aplique ROLE_INSTITUTIONAL_CONTENT_EDITOR e proteja as ações com CSRF. A equipe técnica pode provisionar o perfil do Time Técnico Operacional com a opção --operations-technician do comando app:add-user.
 
+Consulte o [guia técnico do conteúdo institucional](../../docs/arquitetura/conteudo-institucional.md) para arquitetura, atualização de esquema e procedimentos de extensão.
+
 ## Endpoints relevantes
 
 - `GET /health`
