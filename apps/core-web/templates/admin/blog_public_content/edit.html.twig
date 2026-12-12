@@ -1,0 +1,56 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block main %}
+    <div class="content-card">
+        <h1>Conteúdo do mural público</h1>
+        <p>Página Mural de comunicados, em português do Brasil (pt_BR).</p>
+        <form method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('blog_public_content') }}">
+            {% for key, field in fields %}
+                <div class="mb-3">
+                    <label class="form-label" for="content-{{ key }}">{{ field[0] }}</label>
+                    {% if field[1] > 140 %}
+                        <textarea class="form-control" id="content-{{ key }}" name="{{ key }}" rows="3" maxlength="{{ field[1] }}" required>{{ values[key] }}</textarea>
+                    {% else %}
+                        <input class="form-control" id="content-{{ key }}" name="{{ key }}" value="{{ values[key] }}" maxlength="{{ field[1] }}" required>
+                    {% endif %}
+                    {% if errors[key] is defined %}<p class="text-danger" role="alert">{{ errors[key] }}</p>{% endif %}
+                </div>
+            {% endfor %}
+            <button class="btn btn-outline-primary" name="action" value="preview">Visualizar prévia</button>
+            <button class="btn btn-primary" name="action" value="save">Salvar e publicar</button>
+        </form>
+    </div>
+
+    {% if preview %}
+        <section class="content-card" aria-label="Prévia do mural">
+            <p class="section-heading-eyebrow">Prévia sem publicação</p>
+            {{ include('blog/_public_heading.html.twig', {content: values}) }}
+            {{ include('blog/_public_cards.html.twig', {content: values}) }}
+        </section>
+    {% endif %}
+
+    <section class="content-card">
+        <h2>Restaurar textos padrão</h2>
+        <form method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('blog_public_content') }}">
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="confirm-restore" name="confirm_restore" value="1" required>
+                <label class="form-check-label" for="confirm-restore">Confirmo a publicação dos textos padrão do mural.</label>
+            </div>
+            {% if errors.restore is defined %}<p class="text-danger" role="alert">{{ errors.restore }}</p>{% endif %}
+            <button class="btn btn-outline-danger" name="action" value="restore">Restaurar e publicar</button>
+        </form>
+    </section>
+
+    <section class="content-card">
+        <h2>Últimas alterações</h2>
+        <ul>
+            {% for revision in history %}
+                <li>{{ revision.createdAt|date('d/m/Y H:i') }} · {{ revision.author }} · {{ revision.content is null ? 'Restauração' : 'Publicação' }}</li>
+            {% else %}
+                <li>Nenhuma alteração registrada.</li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endblock %}

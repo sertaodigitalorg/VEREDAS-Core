@@ -43,6 +43,9 @@
             <li>
                 <a class="dropdown-item" href="{{ path('admin_driver_login_branding') }}">Logo do motorista</a>
             </li>
+            {% if is_granted('ROLE_ADMIN') %}
+                <li><a class="dropdown-item" href="{{ path('admin_blog_public_content') }}">Conteúdo do mural público</a></li>
+            {% endif %}
             <li>
                 <a class="dropdown-item" href="{{ path('admin_supervisor_login_branding') }}">Logo do supervisor</a>
             </li>
