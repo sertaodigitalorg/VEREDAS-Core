@@ -2,6 +2,7 @@
 
 namespace App\Tests\Controller\Admin;
 
+use App\Education\RegistryCatalog;
 use App\Entity\Education\School;
 use App\Entity\Operations\Driver;
 use App\Entity\Operations\Supervisor;
@@ -11,6 +12,7 @@ use App\Entity\Operations\Vehicle;
 use App\Entity\User;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,17 +36,24 @@ final class EducationRegistryControllerTest extends WebTestCase
 
     public function testAdministrativeNavigationKeepsExistingDestinations(): void
     {
-        $this->client->request('GET', '/pt_BR/admin/dashboard');
+        $dashboard = $this->client->request('GET', '/pt_BR/admin/dashboard');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#admin-management-menu', 'Gestão');
+        $menu = $dashboard->filter('nav.app-navbar .navbar-nav > li > .nav-link')
+            ->each(static fn ($item): string => trim($item->text()));
+        self::assertContains('Gestão', $menu);
+        self::assertContains('Operacional', $menu);
+        self::assertNotContains('Gestor', $menu);
+        self::assertNotContains('Base', $menu);
+        self::assertNotContains('Cadastros', $menu);
         foreach ([
             '/pt_BR/admin/base-operacional/usuarios-internos',
             '/pt_BR/admin/base-operacional/monitores',
             '/pt_BR/admin/supervisor-registrations/gestor',
             '/pt_BR/admin/supervisor-registrations',
         ] as $url) {
-            self::assertSelectorExists('[aria-labelledby="admin-management-menu"] a[href="'.$url.'"]');
-            $this->client->request('GET', $url);
+            $dashboard = $this->client->request('GET', '/pt_BR/admin/dashboard');
+            $this->client->click($dashboard->filter('[aria-labelledby="admin-management-menu"] a[href="'.$url.'"]')->link());
             self::assertResponseIsSuccessful();
         }
 
@@ -66,18 +75,82 @@ final class EducationRegistryControllerTest extends WebTestCase
     public function testExistingHubCardsKeepWorking(): void
     {
         foreach ([
-            '/pt_BR/admin/base-operacional' => 10,
-            '/pt_BR/admin/education' => 11,
-            '/pt_BR/admin/health' => 5,
-        ] as $hub => $count) {
-            $crawler = $this->client->request('GET', $hub);
+            '/pt_BR/admin/base-operacional' => [
+                'veiculos', 'motoristas', 'monitores', 'dispositivos-edge', 'garagens-patios',
+                'operadores-prestadores', 'usuarios-internos', 'perfis-permissoes', 'motivos-ocorrencia', 'enderecos-operacionais',
+            ],
+            '/pt_BR/admin/education' => [
+                'alunos', 'responsaveis', 'matriculas', 'escolas', 'turmas', 'turnos', 'calendario-letivo',
+                'linhas-escolares', 'paradas-escolares', 'vinculos-transporte', 'solicitacoes',
+            ],
+            '/pt_BR/admin/health' => [
+                'pacientes', 'profissionais-saude', 'unidades-saude', 'agendamentos', 'transporte-sanitario',
+            ],
+        ] as $hub => $slugs) {
+            $dashboard = $this->client->request('GET', '/pt_BR/admin/dashboard');
+            $crawler = $this->client->click($dashboard->filter('a.nav-link[href="'.$hub.'"], [aria-labelledby="admin-modules-menu"] a[href="'.$hub.'"]')->first()->link());
             self::assertResponseIsSuccessful();
             $links = $crawler->filter('a.hub-card-link')->each(static fn ($link): string => $link->attr('href'));
-            self::assertCount($count, $links);
-            foreach ($links as $url) {
-                $this->client->request('GET', $url);
+            $expected = array_map(static fn (string $slug): string => $hub.'/'.$slug, $slugs);
+            self::assertEqualsCanonicalizing($expected, $links);
+            foreach ($expected as $url) {
+                $crawler = $this->client->request('GET', $hub);
+                $this->client->click($crawler->filter('a.hub-card-link[href="'.$url.'"]')->link());
                 self::assertResponseIsSuccessful($url);
             }
+        }
+    }
+
+    public static function nonAdminRoles(): iterable
+    {
+        yield 'gestor' => [User::ROLE_MANAGER];
+        yield 'time técnico' => [User::ROLE_OPERATIONS_TECHNICIAN];
+        yield 'supervisor' => [User::ROLE_SUPERVISOR];
+        yield 'usuário' => [User::ROLE_USER];
+    }
+
+    #[DataProvider('nonAdminRoles')]
+    public function testNonAdminCannotAccessHubCardsOrApprovalRoutesDirectly(string $role): void
+    {
+        $user = new User();
+        $user->setUsername('nav_'.bin2hex(random_bytes(5)));
+        $user->setFullName('Usuario de teste');
+        $user->setEmail($user->getUsername().'@example.test');
+        $user->setPassword('unused');
+        $user->setRoles([$role]);
+        $entityManager = $this->client->getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($user);
+        $entityManager->flush();
+        $this->client->loginUser($user);
+
+        $catalog = new RegistryCatalog();
+        foreach ([
+            '/pt_BR/admin/base-operacional' => $catalog->shared(),
+            '/pt_BR/admin/education' => $catalog->education(),
+            '/pt_BR/admin/health' => $catalog->health(),
+        ] as $hub => $registries) {
+            $this->client->request('GET', $hub);
+            self::assertResponseStatusCodeSame(403);
+            foreach ($registries as $registry) {
+                $this->client->request('GET', $hub.'/'.$registry['slug']);
+                self::assertResponseStatusCodeSame(403);
+            }
+        }
+        foreach (['/pt_BR/admin/supervisor-registrations', '/pt_BR/admin/supervisor-registrations/gestor'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseStatusCodeSame(403);
+            $this->client->request('POST', $url.'/1/approve');
+            self::assertResponseStatusCodeSame(403);
+        }
+        foreach ([
+            '/pt_BR/admin/base-operacional/motoristas',
+            '/pt_BR/admin/education/alunos',
+            '/pt_BR/admin/health/pacientes',
+        ] as $url) {
+            $this->client->request('GET', $url.'/new');
+            self::assertResponseStatusCodeSame(403);
+            $this->client->request('POST', $url.'/1/inactivate');
+            self::assertResponseStatusCodeSame(403);
         }
     }
 

@@ -74,6 +74,14 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 - **Modulos** leva aos hubs de Educacao e Saude. **Configuracoes → Layout** agrupa o editor do mural e, para administradores, as logos de motorista e supervisor.
 - O editor do mural permanece acessivel a gestores e ao time tecnico operacional; os demais atalhos mencionados acima continuam restritos a administradores. A navegacao nao implementa autorizacao por orgao ou unidade, tratada na issue VEREDAS #17.
 
+#### Inventario dos hubs existentes
+
+Os 26 cards abaixo usam as rotas anteriores, com o slug apos o endereco do hub. O controlador exige `ROLE_ADMIN` para os hubs e seus destinos; a permissao por orgao permanece pendente.
+
+- `/pt_BR/admin/base-operacional` (10): `veiculos`, `motoristas`, `monitores`, `dispositivos-edge`, `garagens-patios`, `operadores-prestadores`, `usuarios-internos`, `perfis-permissoes`, `motivos-ocorrencia`, `enderecos-operacionais`. Destes, dispositivos, garagens, perfis, motivos e enderecos apresentam estrutura prevista, nao CRUD persistente.
+- `/pt_BR/admin/education` (11): `alunos`, `responsaveis`, `matriculas`, `escolas`, `turmas`, `turnos`, `calendario-letivo`, `linhas-escolares`, `paradas-escolares`, `vinculos-transporte`, `solicitacoes`.
+- `/pt_BR/admin/health` (5): `pacientes`, `profissionais-saude`, `unidades-saude`, `agendamentos`, `transporte-sanitario`.
+
 ### Configuração das logos de login
 
 As páginas administrativas `/pt_BR/admin/driver-login-branding` e `/pt_BR/admin/supervisor-login-branding` exigem perfil administrador e validam o token do formulário. As duas imagens são armazenadas separadamente no PostgreSQL, na tabela `operations_driver_login_branding`. Os logins carregam a imagem pelas rotas `/pt_BR/driver-login/logo` e `/pt_BR/supervisor-login/logo`.
