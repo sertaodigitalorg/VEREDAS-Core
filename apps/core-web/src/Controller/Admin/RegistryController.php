@@ -54,8 +54,8 @@ final class RegistryController extends AbstractController
     public function operationsHub(): Response
     {
         return $this->renderHub(
-            'Base Operacional',
-            'Cadastros estruturantes compartilhados entre educacao e demais modulos do VEREDAS Core.',
+            'Operacional',
+            'Cadastros e atalhos compartilhados entre educacao e demais modulos do VEREDAS Core.',
             'Cadastros comuns',
             'admin_operations_registry',
             $this->catalog->shared(),
@@ -174,7 +174,7 @@ final class RegistryController extends AbstractController
         if (!isset($registry['entity'])) {
             return $this->renderResource(
                 $registry,
-                'Base Operacional',
+                'Operacional',
                 'admin_operations_hub',
             );
         }

@@ -72,6 +72,45 @@ final class BlogPublicContentTest extends WebTestCase
         yield 'supervisor' => [User::ROLE_SUPERVISOR];
     }
 
+    #[DataProvider('editorRoles')]
+    public function testLayoutNavigationRespectsExistingPermissions(string $role): void
+    {
+        $client = self::createClient();
+        $editor = new User();
+        $editor->setUsername('nav_'.bin2hex(random_bytes(5)));
+        $editor->setFullName('Editor de teste');
+        $editor->setEmail($editor->getUsername().'@example.test');
+        $editor->setPassword('unused');
+        $editor->setRoles([$role]);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($editor);
+        $entityManager->flush();
+        $client->loginUser($editor);
+        $client->request('GET', '/pt_BR/admin/layout/mural');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[aria-labelledby="admin-settings-menu"] a[href="/pt_BR/admin/layout/mural"]');
+        if (User::ROLE_ADMIN !== $role) {
+            self::assertSelectorNotExists('#admin-management-menu, #admin-modules-menu, a.nav-link[href="/pt_BR/admin/base-operacional"]');
+            foreach (['/pt_BR/admin/base-operacional', '/pt_BR/admin/supervisor-registrations/gestor'] as $url) {
+                $client->request('GET', $url);
+                self::assertResponseStatusCodeSame(403);
+            }
+            $client->request('GET', '/pt_BR/admin/layout/mural');
+        }
+
+        foreach (['driver', 'supervisor'] as $profile) {
+            $url = '/pt_BR/admin/'.$profile.'-login-branding';
+            if (User::ROLE_ADMIN === $role) {
+                self::assertSelectorExists('[aria-labelledby="admin-settings-menu"] a[href="'.$url.'"]');
+            } else {
+                self::assertSelectorNotExists('[aria-labelledby="admin-settings-menu"] a[href="'.$url.'"]');
+            }
+            $client->request('GET', $url);
+            self::assertResponseStatusCodeSame(User::ROLE_ADMIN === $role ? 200 : 403);
+            $client->request('GET', '/pt_BR/admin/layout/mural');
+        }
+    }
+
     #[DataProvider('unauthorizedRoles')]
     public function testUnauthorizedProfileCannotAccessInstitutionalContentEditor(string $role): void
     {

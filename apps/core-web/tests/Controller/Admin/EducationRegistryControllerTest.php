@@ -32,6 +32,55 @@ final class EducationRegistryControllerTest extends WebTestCase
         $this->client->loginUser($user);
     }
 
+    public function testAdministrativeNavigationKeepsExistingDestinations(): void
+    {
+        $this->client->request('GET', '/pt_BR/admin/dashboard');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#admin-management-menu', 'Gestão');
+        foreach ([
+            '/pt_BR/admin/base-operacional/usuarios-internos',
+            '/pt_BR/admin/base-operacional/monitores',
+            '/pt_BR/admin/supervisor-registrations/gestor',
+            '/pt_BR/admin/supervisor-registrations',
+        ] as $url) {
+            self::assertSelectorExists('[aria-labelledby="admin-management-menu"] a[href="'.$url.'"]');
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful();
+        }
+
+        $this->client->request('GET', '/pt_BR/admin/dashboard');
+        self::assertSelectorExists('a.nav-link[href="/pt_BR/admin/base-operacional"]');
+        self::assertSelectorTextContains('a.nav-link[href="/pt_BR/admin/base-operacional"]', 'Operacional');
+        self::assertSelectorCount(2, '[aria-labelledby="admin-modules-menu"] a');
+        self::assertSelectorExists('[aria-labelledby="admin-modules-menu"] a[href="/pt_BR/admin/education"]');
+        self::assertSelectorExists('[aria-labelledby="admin-modules-menu"] a[href="/pt_BR/admin/health"]');
+        foreach (['driver', 'supervisor'] as $profile) {
+            $url = '/pt_BR/admin/'.$profile.'-login-branding';
+            self::assertSelectorExists('[aria-labelledby="admin-settings-menu"] a[href="'.$url.'"]');
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $this->client->request('GET', '/pt_BR/admin/dashboard');
+        }
+    }
+
+    public function testExistingHubCardsKeepWorking(): void
+    {
+        foreach ([
+            '/pt_BR/admin/base-operacional' => 10,
+            '/pt_BR/admin/education' => 11,
+            '/pt_BR/admin/health' => 5,
+        ] as $hub => $count) {
+            $crawler = $this->client->request('GET', $hub);
+            self::assertResponseIsSuccessful();
+            $links = $crawler->filter('a.hub-card-link')->each(static fn ($link): string => $link->attr('href'));
+            self::assertCount($count, $links);
+            foreach ($links as $url) {
+                $this->client->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+            }
+        }
+    }
+
     public function testAdminSchoolIndex(): void
     {
         $this->client->request('GET', '/pt_BR/admin/education/escolas');

@@ -67,6 +67,13 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 - o supervisor pode enviar uma foto de perfil ao cadastrar ou editar. Envie `POST` multipart com os campos `driver` (JSON) e `profilePhoto` (JPG, PNG ou WebP de até 2 MB) para `/api/v1/supervisor/drivers` ou `/api/v1/supervisor/drivers/{id}`, respectivamente. A foto fica na tabela `operations_driver_profile_photo`. `GET /api/v1/driver/auth/profile-photo` retorna apenas a foto do próprio motorista, mediante sessão autenticada;
 - `SUPERVISOR_PWA_ORIGIN` limita a origem autorizada e usa `http://localhost:4403` como padrao local.
 
+### Navegacao administrativa
+
+- **Gestao** oferece atalhos para usuarios internos, supervisores e solicitacoes de acesso de gestores e supervisores. As paginas e aprovacoes existentes mantem suas rotas.
+- **Operacional** abre os cadastros compartilhados anteriormente acessados por Base; alguns cards apresentam apenas estruturas previstas, sem CRUD implementado.
+- **Modulos** leva aos hubs de Educacao e Saude. **Configuracoes → Layout** agrupa o editor do mural e, para administradores, as logos de motorista e supervisor.
+- O editor do mural permanece acessivel a gestores e ao time tecnico operacional; os demais atalhos mencionados acima continuam restritos a administradores. A navegacao nao implementa autorizacao por orgao ou unidade, tratada na issue VEREDAS #17.
+
 ### Configuração das logos de login
 
 As páginas administrativas `/pt_BR/admin/driver-login-branding` e `/pt_BR/admin/supervisor-login-branding` exigem perfil administrador e validam o token do formulário. As duas imagens são armazenadas separadamente no PostgreSQL, na tabela `operations_driver_login_branding`. Os logins carregam a imagem pelas rotas `/pt_BR/driver-login/logo` e `/pt_BR/supervisor-login/logo`.
