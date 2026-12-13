@@ -57,8 +57,14 @@ membro ativo dos Guardiões e as referências às issues centrais. Antes da prim
 promoção, um administrador deve configurar no repositório o segredo de Actions
 `VEREDAS_TEAM_READ_TOKEN` com permissão mínima de leitura da associação ao time.
 
-O workflow usa `pull_request_target` somente para metadados: não faz checkout nem
-executa código da contribuição.
+Como os checks são associados ao commit, o workflow valida em conjunto todos os
+PRs abertos que compartilham o mesmo SHA. Uma execução de outro PR não pode
+aprovar o contexto se qualquer PR aberto com esse SHA violar a política. O
+fechamento de um PR também revalida os PRs restantes.
+
+O workflow usa `pull_request_target`, mas nunca executa código da contribuição.
+O checkout é fixado no `base.sha` da branch protegida e não persiste credenciais.
+As execuções são serializadas por repositório e SHA.
 
 Os checks devem ser confirmados no GitHub Actions antes de serem exigidos nos
 rulesets de cada branch. Durante a adoção, confira manualmente a origem da
