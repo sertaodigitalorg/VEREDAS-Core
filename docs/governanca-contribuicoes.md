@@ -66,6 +66,11 @@ O workflow usa `pull_request_target`, mas nunca executa código da contribuiçã
 O checkout é fixado no `base.sha` da branch protegida e não persiste credenciais.
 As execuções são serializadas por repositório e SHA.
 
+Como o repositório é público, uma política de execução do GitHub Actions deve
+autorizar `pull_request_target` exclusivamente para
+`.github/workflows/governanca-promocoes.yml`. Sem essa política, o GitHub encerra
+o workflow com `startup_failure` antes de criar os checks obrigatórios.
+
 Os checks devem ser confirmados no GitHub Actions antes de serem exigidos nos
 rulesets de cada branch. Durante a adoção, confira manualmente a origem da
 promoção e as referências às issues nas branches em que o workflow ainda não
