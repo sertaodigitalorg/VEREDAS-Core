@@ -1,0 +1,25 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block body_id 'admin_registry_show' %}
+
+{% block main %}
+    <div class="page-hero">
+        <p class="section-heading-eyebrow">Visualizacao do cadastro</p>
+        <h1>{{ registry.title }}</h1>
+        <div class="resource-actions">
+            <a class="btn btn-outline-secondary" href="{{ path(indexRoute, {slug: registry.slug}) }}">Voltar para a lista</a>
+            <a class="btn btn-primary" href="{{ path(editRoute, {slug: registry.slug, id: record.id}) }}">Editar</a>
+        </div>
+    </div>
+
+    <div class="content-card">
+        <dl class="row">
+            {% for field in fields %}
+                <dt class="col-md-4">{{ field.label }}</dt>
+                <dd class="col-md-8">{{ field.value is same as('') ? 'Nao informado' : field.value }}</dd>
+            {% endfor %}
+            <dt class="col-md-4">Situacao do registro</dt>
+            <dd class="col-md-8">{{ record.isActive ? 'Ativo' : 'Inativo' }}</dd>
+        </dl>
+    </div>
+{% endblock %}

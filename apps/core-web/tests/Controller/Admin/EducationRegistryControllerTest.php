@@ -176,6 +176,58 @@ final class EducationRegistryControllerTest extends WebTestCase
             $this->client->request($method, $url);
             self::assertResponseStatusCodeSame(403);
         }
+        foreach ([
+            '/pt_BR/admin/base-operacional/usuarios-internos/'.$user->getId(),
+            '/pt_BR/admin/education/alunos/1',
+            '/pt_BR/admin/health/pacientes/1',
+        ] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseStatusCodeSame(403);
+        }
+    }
+
+    public function testAdminCanViewExistingRecordsWithoutExposingPasswords(): void
+    {
+        $school = $this->createSchoolFixture();
+        $index = $this->client->request('GET', '/pt_BR/admin/education/escolas?status=all');
+        $this->client->click($index->filter('a[href="/pt_BR/admin/education/escolas/'.$school->getId().'"]')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('dl', $school->getUnitName());
+        self::assertSelectorExists('a[href="/pt_BR/admin/education/escolas/'.$school->getId().'/edit"]');
+        self::assertSelectorNotExists('#main form');
+
+        $entityManager = $this->getEntityManager();
+        $vehicle = new Vehicle();
+        $vehicle->setPlate('TEST-123');
+        $vehicle->setModel('Veiculo de teste');
+        $vehicle->setCapacity(0);
+        $vehicle->setAccessible(false);
+        $entityManager->persist($vehicle);
+        $entityManager->flush();
+        $details = $this->client->request('GET', '/pt_BR/admin/base-operacional/veiculos/'.$vehicle->getId());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('dl', 'Nao informado');
+        self::assertSame('0', $details->filterXPath('//dt[normalize-space()="Capacidade"]/following-sibling::dd[1]')->text());
+        self::assertSame('Nao', $details->filterXPath('//dt[normalize-space()="Acessibilidade"]/following-sibling::dd[1]')->text());
+
+        $entityManager = $this->getEntityManager();
+        $user = $entityManager->getRepository(User::class)->findOneBy(['username' => 'john_user']);
+        self::assertNotNull($user);
+        $user->setFullName('Teste <script>alert(1)</script>');
+        $user->setIsActive(false);
+        $entityManager->flush();
+        $passwordHash = $user->getPassword();
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/usuarios-internos/'.$user->getId());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('dl', 'Teste <script>alert(1)</script>');
+        self::assertSelectorTextContains('dl', 'Inativo');
+        self::assertSelectorTextContains('dl', 'Usuario');
+        self::assertSelectorNotExists('dl script, input[type="password"]');
+        self::assertStringNotContainsString((string) $passwordHash, (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/garagens-patios/1');
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testAdminSchoolIndex(): void
@@ -283,6 +335,10 @@ final class EducationRegistryControllerTest extends WebTestCase
         $this->assertNull($driver->getOperator());
         $this->assertSame('Ativo', $driver->getStatus());
         $this->assertTrue($driver->isActive());
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/motoristas/'.$driver->getId());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('dl', '31/12/2030');
+        self::assertStringNotContainsString((string) $driver->getPassword(), (string) $this->client->getResponse()->getContent());
     }
 
     public function testAdminCreateDriverWithoutLoginCredentials(): void
@@ -431,6 +487,11 @@ final class EducationRegistryControllerTest extends WebTestCase
         /** @var UserPasswordHasherInterface $passwordHasher */
         $passwordHasher = $this->client->getContainer()->get(UserPasswordHasherInterface::class);
         $this->assertTrue($passwordHasher->isPasswordValid($supervisor->getUser(), $password));
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/monitores/'.$supervisor->getId());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('dl', $username);
+        self::assertSelectorTextContains('dl', $email);
+        self::assertStringNotContainsString((string) $supervisor->getUser()->getPassword(), (string) $this->client->getResponse()->getContent());
     }
 
     public function testApprovedSupervisorRegistrationAppearsInPaginatedList(): void
