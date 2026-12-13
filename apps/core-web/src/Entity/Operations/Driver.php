@@ -14,6 +14,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\UniqueConstraint(name: 'uniq_operations_driver_cpf', columns: ['cpf'])]
 #[ORM\UniqueConstraint(name: 'uniq_operations_driver_cnh', columns: ['cnh'])]
 #[UniqueEntity(fields: ['username'], message: 'Este nome de usuario ja esta cadastrado.')]
+#[UniqueEntity(fields: ['cpf'], message: 'Este CPF ja esta cadastrado.')]
+#[UniqueEntity(fields: ['cnh'], message: 'Esta CNH ja esta cadastrada.')]
 class Driver extends AbstractEducationEntity implements PasswordAuthenticatedUserInterface
 {
     #[ORM\Column(type: Types::STRING, length: 80, unique: true, nullable: true)]

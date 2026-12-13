@@ -11,6 +11,7 @@ use App\Entity\Operations\Vehicle;
 use App\Entity\User;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -161,6 +162,68 @@ final class EducationRegistryControllerTest extends WebTestCase
         $this->assertInstanceOf(Driver::class, $driver);
         $this->assertNull($driver->getUsername());
         $this->assertNull($driver->getPassword());
+    }
+
+    public static function duplicateDriverIdentifiers(): iterable
+    {
+        yield 'new driver with duplicate CPF' => [false, 'cpf'];
+        yield 'new driver with duplicate CNH' => [false, 'cnh'];
+        yield 'existing driver with duplicate CPF' => [true, 'cpf'];
+        yield 'existing driver with duplicate CNH' => [true, 'cnh'];
+    }
+
+    #[DataProvider('duplicateDriverIdentifiers')]
+    public function testAdminCannotSaveDuplicateDriverIdentifiers(bool $editing, string $field): void
+    {
+        $existing = $this->createDriverForIdentifierTest();
+        $target = $editing ? $this->createDriverForIdentifierTest() : null;
+        $cpf = $target?->getCpf() ?? (string) random_int(10000000000, 99999999999);
+        $cnh = $target?->getCnh() ?? 'CNH-'.bin2hex(random_bytes(6));
+        if ('cpf' === $field) {
+            $cpf = $existing->getCpf();
+            $cpf = substr($cpf, 0, 3).'.'.substr($cpf, 3, 3).'.'.substr($cpf, 6, 3).'-'.substr($cpf, 9);
+        } else {
+            $cnh = $existing->getCnh();
+        }
+
+        $path = '/pt_BR/admin/base-operacional/motoristas/';
+        $this->client->request('GET', $path.($editing ? $target->getId().'/edit' : 'new'));
+        $this->client->submitForm($editing ? 'Salvar alteracoes' : 'Salvar registro', [
+            'education_entity[fullName]' => 'Motorista de teste',
+            'education_entity[cpf]' => $cpf,
+            'education_entity[cnh]' => $cnh,
+            'education_entity[cnhExpiryDate]' => '2030-12-31',
+            'education_entity[status]' => 'Ativo',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('form', 'cpf' === $field ? 'Este CPF ja esta cadastrado.' : 'Esta CNH ja esta cadastrada.');
+        $this->getEntityManager()->clear();
+        $repository = $this->getEntityManager()->getRepository(Driver::class);
+        self::assertSame(1, $repository->count([$field => 'cpf' === $field ? $existing->getCpf() : $existing->getCnh()]));
+    }
+
+    public function testAdminCanEditDriverWithoutChangingIdentifiers(): void
+    {
+        $driver = $this->createDriverForIdentifierTest();
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/motoristas/'.$driver->getId().'/edit');
+        $this->client->submitForm('Salvar alteracoes', [
+            'education_entity[fullName]' => 'Motorista atualizado',
+        ]);
+        self::assertResponseRedirects('/pt_BR/admin/base-operacional/motoristas', Response::HTTP_SEE_OTHER);
+    }
+
+    private function createDriverForIdentifierTest(): Driver
+    {
+        $driver = new Driver();
+        $driver->setFullName('Motorista sintetico');
+        $driver->setCpf((string) random_int(10000000000, 99999999999));
+        $driver->setCnh('CNH-'.bin2hex(random_bytes(6)));
+        $driver->setCnhExpiryDate(new \DateTimeImmutable('2030-12-31'));
+        $this->getEntityManager()->persist($driver);
+        $this->getEntityManager()->flush();
+
+        return $driver;
     }
 
     public function testAdminCreateInternalUser(): void

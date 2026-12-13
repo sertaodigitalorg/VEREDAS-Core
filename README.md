@@ -44,6 +44,7 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 
 - o motorista acessa o PWA em `http://localhost:4402`;
 - a conta pode ser criada por um administrador em `/pt_BR/admin/base-operacional/motoristas` ou por um supervisor aprovado na PWA Supervisor;
+- no cadastro administrativo, CPF duplicado (apos remover a pontuacao) ou CNH igual a uma existente gera erro no formulario; as restricoes de unicidade no banco continuam necessarias. Lotacao, delegacao de cadastro e compatibilidade da CNH permanecem pendentes nas [issues #20](https://github.com/sertaodigitalorg/VEREDAS/issues/20) e [#17](https://github.com/sertaodigitalorg/VEREDAS/issues/17);
 - o endpoint de autenticacao aceita CPF ou nome de usuario e requer conexao com o Core;
 - a sessao registra atividade a cada 30 segundos; o painel do supervisor considera online quem sinalizou nos ultimos 2 minutos;
 - apos autenticar, a lista mostra todos os veiculos cadastrados com situacao e disponibilidade; veiculos reservados nao podem ser escolhidos por outro motorista;
