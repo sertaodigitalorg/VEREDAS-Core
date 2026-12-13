@@ -79,6 +79,7 @@ final class EducationRegistryControllerTest extends WebTestCase
             self::assertSelectorExists('[aria-labelledby="admin-settings-menu"] a[href="'.$url.'"]');
             $this->client->request('GET', $url);
             self::assertResponseIsSuccessful();
+            self::assertSelectorExists('#admin-settings-menu.active');
         }
     }
 

@@ -71,8 +71,8 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 
 - **Gestao** oferece atalhos para usuarios internos, supervisores e solicitacoes de acesso de gestores e supervisores. As paginas e aprovacoes existentes mantem suas rotas.
 - **Operacional** abre os cadastros compartilhados anteriormente acessados por Base; alguns cards apresentam apenas estruturas previstas, sem CRUD implementado.
-- **Modulos** leva aos hubs de Educacao e Saude. **Configuracoes → Layout** agrupa o editor do mural e, para administradores, as logos de motorista e supervisor.
-- O editor do mural permanece acessivel a gestores e ao time tecnico operacional; os demais atalhos mencionados acima continuam restritos a administradores. A navegacao nao implementa autorizacao por orgao ou unidade, tratada na issue VEREDAS #17.
+- **Modulos** leva aos hubs de Educacao e Saude. **Configuracoes → Layout** agrupa os editores do mural e do Hub de Modulos e, para administradores, as logos de motorista e supervisor.
+- Os editores do mural e do Hub permanecem acessiveis a gestores e ao time tecnico operacional; os demais atalhos mencionados acima continuam restritos a administradores. Os editores das paginas publicas de Educacao/Saude e de Login dependem das issues VEREDAS #84 e #87. A navegacao nao implementa autorizacao por orgao ou unidade, tratada na issue VEREDAS #17.
 
 #### Matriz dos acessos administrativos existentes
 
@@ -80,7 +80,7 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 | --- | --- | --- | --- |
 | Dashboard | Acesso | Redirecionado ao editor do mural | Negado |
 | Gestao, Operacional, Educacao, Saude, Comunicados, IA e logos | Acesso aos recursos existentes | Negado | Negado |
-| Editor do mural | Acesso | Acesso | Negado |
+| Editores do mural e do Hub de Modulos | Acesso | Acesso | Negado |
 
 O acesso ao menu nao altera as verificacoes do servidor. Em Comunicados, visualizacao, edicao e exclusao continuam restritas ao autor, inclusive entre administradores. Essa regra nao comprova acesso integral a todos os comunicados; qualquer mudanca depende de revisao de autorizacao e auditoria. As cinco estruturas previstas no hub nao sao funcionalidades de CRUD. As demais entradas da arvore oficial, autorizacao por escopo e auditoria seguem pendentes nas issues correspondentes.
 
