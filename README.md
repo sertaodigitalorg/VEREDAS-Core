@@ -74,6 +74,16 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 - **Modulos** leva aos hubs de Educacao e Saude. **Configuracoes → Layout** agrupa o editor do mural e, para administradores, as logos de motorista e supervisor.
 - O editor do mural permanece acessivel a gestores e ao time tecnico operacional; os demais atalhos mencionados acima continuam restritos a administradores. A navegacao nao implementa autorizacao por orgao ou unidade, tratada na issue VEREDAS #17.
 
+#### Matriz dos acessos administrativos existentes
+
+| Area | Administrador | Gestor / Time Tecnico Operacional | Supervisor / Usuario |
+| --- | --- | --- | --- |
+| Dashboard | Acesso | Redirecionado ao editor do mural | Negado |
+| Gestao, Operacional, Educacao, Saude, Comunicados, IA e logos | Acesso aos recursos existentes | Negado | Negado |
+| Editor do mural | Acesso | Acesso | Negado |
+
+O acesso ao menu nao altera as verificacoes do servidor. Em Comunicados, visualizacao, edicao e exclusao continuam restritas ao autor, inclusive entre administradores. Essa regra nao comprova acesso integral a todos os comunicados; qualquer mudanca depende de revisao de autorizacao e auditoria. As cinco estruturas previstas no hub nao sao funcionalidades de CRUD. As demais entradas da arvore oficial, autorizacao por escopo e auditoria seguem pendentes nas issues correspondentes.
+
 #### Inventario dos hubs existentes
 
 Os 26 cards abaixo usam as rotas anteriores, com o slug apos o endereco do hub. O controlador exige `ROLE_ADMIN` para os hubs e seus destinos; a permissao por orgao permanece pendente.

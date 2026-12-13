@@ -43,6 +43,9 @@ final class EducationRegistryControllerTest extends WebTestCase
             ->each(static fn ($item): string => trim($item->text()));
         self::assertContains('Gestão', $menu);
         self::assertContains('Operacional', $menu);
+        foreach (['Dashboard', 'Modulos', 'Comunicados', 'IA', 'Configurações'] as $label) {
+            self::assertContains($label, $menu);
+        }
         self::assertNotContains('Gestor', $menu);
         self::assertNotContains('Base', $menu);
         self::assertNotContains('Cadastros', $menu);
@@ -63,12 +66,19 @@ final class EducationRegistryControllerTest extends WebTestCase
         self::assertSelectorCount(2, '[aria-labelledby="admin-modules-menu"] a');
         self::assertSelectorExists('[aria-labelledby="admin-modules-menu"] a[href="/pt_BR/admin/education"]');
         self::assertSelectorExists('[aria-labelledby="admin-modules-menu"] a[href="/pt_BR/admin/health"]');
+        foreach (['/pt_BR/admin/post/', '/pt_BR/admin/ai/'] as $url) {
+            $dashboard = $this->client->request('GET', '/pt_BR/admin/dashboard');
+            $this->client->click($dashboard->filter('a.nav-link[href="'.$url.'"]')->link());
+            self::assertResponseIsSuccessful();
+        }
+        $this->client->request('GET', '/pt_BR/admin/post/new');
+        self::assertResponseIsSuccessful();
         foreach (['driver', 'supervisor'] as $profile) {
+            $this->client->request('GET', '/pt_BR/admin/dashboard');
             $url = '/pt_BR/admin/'.$profile.'-login-branding';
             self::assertSelectorExists('[aria-labelledby="admin-settings-menu"] a[href="'.$url.'"]');
             $this->client->request('GET', $url);
             self::assertResponseIsSuccessful();
-            $this->client->request('GET', '/pt_BR/admin/dashboard');
         }
     }
 
@@ -150,6 +160,20 @@ final class EducationRegistryControllerTest extends WebTestCase
             $this->client->request('GET', $url.'/new');
             self::assertResponseStatusCodeSame(403);
             $this->client->request('POST', $url.'/1/inactivate');
+            self::assertResponseStatusCodeSame(403);
+        }
+        foreach ([
+            ['GET', '/pt_BR/admin/post/'],
+            ['GET', '/pt_BR/admin/post/new'],
+            ['POST', '/pt_BR/admin/post/new'],
+            ['GET', '/pt_BR/admin/ai/'],
+            ['POST', '/pt_BR/admin/ai/ask'],
+            ['GET', '/pt_BR/admin/driver-login-branding'],
+            ['POST', '/pt_BR/admin/driver-login-branding'],
+            ['GET', '/pt_BR/admin/supervisor-login-branding'],
+            ['POST', '/pt_BR/admin/supervisor-login-branding'],
+        ] as [$method, $url]) {
+            $this->client->request($method, $url);
             self::assertResponseStatusCodeSame(403);
         }
     }

@@ -90,7 +90,7 @@ final class BlogPublicContentTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('[aria-labelledby="admin-settings-menu"] a[href="/pt_BR/admin/layout/mural"]');
         if (User::ROLE_ADMIN !== $role) {
-            self::assertSelectorNotExists('#admin-management-menu, #admin-modules-menu, a.nav-link[href="/pt_BR/admin/base-operacional"]');
+            self::assertSelectorNotExists('#admin-management-menu, #admin-modules-menu, a.nav-link[href="/pt_BR/admin/base-operacional"], a.nav-link[href="/pt_BR/admin/post/"], a.nav-link[href="/pt_BR/admin/ai/"]');
             foreach (['/pt_BR/admin/base-operacional', '/pt_BR/admin/supervisor-registrations/gestor'] as $url) {
                 $client->request('GET', $url);
                 self::assertResponseStatusCodeSame(403);
