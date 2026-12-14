@@ -165,6 +165,18 @@ Os pontos de entrada sem interface estão nos serviços `OrganizationManager` e
 Vínculos `Supervisor` usam o `User` associado. A alteração e a inativação organizacional são
 serializadas no PostgreSQL para impedir ciclos concorrentes e manter coerência histórica.
 
+### Motoristas
+
+O motorista passa a registrar categoria de CNH, organização administrativa atual e módulo
+(`education` ou `health`). As mudanças de organização geram períodos com autor e vigência; os
+períodos não são apagados. A criação no admin e na API de supervisão exige uma concessão ativa e
+não revogada de `driver_create` para exatamente a organização, o módulo e o recurso `driver`.
+
+Categorias de veículo são opcionais para compatibilidade com cadastros legados. Quando informada,
+uma categoria mínima é comparada de forma conservadora: E cobre B/C/D/E; D cobre B/C/D; C cobre
+B/C; A permanece exclusiva. A retirada continua bloqueada com CNH vencida ou sem validade, e esse
+bloqueio também impede a criação de checklist sem alterar sessão de motorista ou checklist aberto.
+
 ## Documentacao
 
 - documentacao geral do workspace: [VEREDAS principal](https://github.com/sertaodigitalorg/VEREDAS/blob/main/README.md)

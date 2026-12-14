@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of the Symfony package.
+ *
+ * (c) Fabien Potencier <fabien@symfony.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 namespace App\Tests\Api\Controller;
 
 use App\Entity\Operations\Driver;
@@ -8,6 +17,9 @@ use App\Entity\Operations\Vehicle;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -17,10 +29,12 @@ final class DriverAuthControllerTest extends WebTestCase
     private EntityManagerInterface $entityManager;
     private string $uploadDirectory;
     private array $checklistStorageKeys = [];
+    private ClockInterface $originalClock;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->originalClock = Clock::get();
         $this->client = static::createClient();
         $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->uploadDirectory = static::getContainer()->getParameter('app.driver_checklist_upload_dir');
@@ -29,8 +43,8 @@ final class DriverAuthControllerTest extends WebTestCase
     protected function tearDown(): void
     {
         foreach ($this->checklistStorageKeys as $storageKey) {
-            $directory = $this->uploadDirectory.DIRECTORY_SEPARATOR.$storageKey;
-            foreach (glob($directory.DIRECTORY_SEPARATOR.'*') ?: [] as $path) {
+            $directory = $this->uploadDirectory.\DIRECTORY_SEPARATOR.$storageKey;
+            foreach (glob($directory.\DIRECTORY_SEPARATOR.'*') ?: [] as $path) {
                 if (is_file($path)) {
                     unlink($path);
                 }
@@ -40,6 +54,7 @@ final class DriverAuthControllerTest extends WebTestCase
             }
         }
 
+        Clock::set($this->originalClock);
         parent::tearDown();
     }
 
@@ -148,7 +163,7 @@ final class DriverAuthControllerTest extends WebTestCase
             'POST',
             '/api/v1/driver/auth/vehicle',
             server: $firstServer,
-            content: json_encode(['vehicleId' => $vehicle->getId()], JSON_THROW_ON_ERROR),
+            content: json_encode(['vehicleId' => $vehicle->getId()], \JSON_THROW_ON_ERROR),
         );
         self::assertResponseIsSuccessful();
 
@@ -170,7 +185,7 @@ final class DriverAuthControllerTest extends WebTestCase
             'POST',
             '/api/v1/driver/auth/vehicle',
             server: $secondServer,
-            content: json_encode(['vehicleId' => $vehicle->getId()], JSON_THROW_ON_ERROR),
+            content: json_encode(['vehicleId' => $vehicle->getId()], \JSON_THROW_ON_ERROR),
         );
         self::assertResponseStatusCodeSame(409);
 
@@ -178,7 +193,7 @@ final class DriverAuthControllerTest extends WebTestCase
             'POST',
             '/api/v1/driver/auth/vehicle',
             server: $firstServer,
-            content: json_encode(['vehicleId' => null], JSON_THROW_ON_ERROR),
+            content: json_encode(['vehicleId' => null], \JSON_THROW_ON_ERROR),
         );
         self::assertResponseIsSuccessful();
 
@@ -192,7 +207,7 @@ final class DriverAuthControllerTest extends WebTestCase
             'POST',
             '/api/v1/driver/auth/vehicle',
             server: $secondServer,
-            content: json_encode(['vehicleId' => $vehicle->getId()], JSON_THROW_ON_ERROR),
+            content: json_encode(['vehicleId' => $vehicle->getId()], \JSON_THROW_ON_ERROR),
         );
         self::assertResponseIsSuccessful();
     }
@@ -243,12 +258,27 @@ final class DriverAuthControllerTest extends WebTestCase
         );
         $photoMetadata['trunk']['location'] = ['latitude' => 10.5, 'longitude' => -20.25, 'accuracyMeters' => 8];
         $departureMetadata = $photoMetadata + ['selfie' => $photoMetadata['front']];
+        Clock::set(new MockClock('2031-01-01T03:00:00+00:00'));
+        $this->client->request(
+            'POST',
+            '/api/v1/driver/checklists/departure',
+            parameters: ['odometerKm' => '120', 'photoMetadata' => json_encode($departureMetadata, \JSON_THROW_ON_ERROR)],
+            files: $this->uploadedPhotos(includeSelfie: true),
+            server: $server,
+        );
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('CNH', $this->responsePayload()['message']);
+        $this->client->request('GET', '/api/v1/driver/checklists/current', server: $server);
+        self::assertResponseIsSuccessful();
+        self::assertNull($this->responsePayload()['checklist']);
+
+        Clock::set(new MockClock('2031-01-01T02:59:59+00:00'));
         $invalidMetadata = $departureMetadata;
         $invalidMetadata['trunk']['location']['latitude'] = 91;
         $this->client->request(
             'POST',
             '/api/v1/driver/checklists/departure',
-            parameters: ['odometerKm' => '120', 'photoMetadata' => json_encode($invalidMetadata, JSON_THROW_ON_ERROR)],
+            parameters: ['odometerKm' => '120', 'photoMetadata' => json_encode($invalidMetadata, \JSON_THROW_ON_ERROR)],
             files: $this->uploadedPhotos(includeSelfie: true),
             server: $server,
         );
@@ -257,7 +287,7 @@ final class DriverAuthControllerTest extends WebTestCase
         $this->client->request(
             'POST',
             '/api/v1/driver/checklists/departure',
-            parameters: ['odometerKm' => '120', 'photoMetadata' => json_encode($departureMetadata, JSON_THROW_ON_ERROR)],
+            parameters: ['odometerKm' => '120', 'photoMetadata' => json_encode($departureMetadata, \JSON_THROW_ON_ERROR)],
             files: $this->uploadedPhotos(includeSelfie: true),
             server: $server,
         );
@@ -271,12 +301,12 @@ final class DriverAuthControllerTest extends WebTestCase
         self::assertArrayHasKey('selfie', $checklist->getDeparturePhotos());
         $trunkMetadata = $checklist->getDeparturePhotoMetadata()['trunk'];
         self::assertSame($photoMetadata['trunk']['capturedAt'], $trunkMetadata['capturedAt']);
-        self::assertEquals($photoMetadata['trunk']['location'], $trunkMetadata['location']);
-        self::assertNotNull(\DateTimeImmutable::createFromFormat(DATE_ATOM, $trunkMetadata['receivedAt']) ?: null);
+        self::assertSame($photoMetadata['trunk']['location'], $trunkMetadata['location']);
+        self::assertNotNull(\DateTimeImmutable::createFromFormat(\DATE_ATOM, $trunkMetadata['receivedAt']) ?: null);
         self::assertNull($checklist->getDeparturePhotoMetadata()['hood']['location']);
         foreach ($checklist->getDeparturePhotos() as $filename) {
             self::assertFileExists(
-                $this->uploadDirectory.DIRECTORY_SEPARATOR.$checklist->getStorageKey().DIRECTORY_SEPARATOR.$filename,
+                $this->uploadDirectory.\DIRECTORY_SEPARATOR.$checklist->getStorageKey().\DIRECTORY_SEPARATOR.$filename,
             );
         }
 
@@ -292,14 +322,14 @@ final class DriverAuthControllerTest extends WebTestCase
             'POST',
             '/api/v1/driver/auth/vehicle',
             server: $server + ['CONTENT_TYPE' => 'application/json'],
-            content: json_encode(['vehicleId' => null], JSON_THROW_ON_ERROR),
+            content: json_encode(['vehicleId' => null], \JSON_THROW_ON_ERROR),
         );
         self::assertResponseStatusCodeSame(409);
 
         $this->client->request(
             'POST',
             '/api/v1/driver/checklists/return',
-            parameters: ['odometerKm' => '155', 'photoMetadata' => json_encode($photoMetadata, JSON_THROW_ON_ERROR)],
+            parameters: ['odometerKm' => '155', 'photoMetadata' => json_encode($photoMetadata, \JSON_THROW_ON_ERROR)],
             files: $this->uploadedPhotos(),
             server: $server,
         );
@@ -319,7 +349,7 @@ final class DriverAuthControllerTest extends WebTestCase
         self::assertCount(6, $returnPhotos);
         foreach ($returnPhotos as $filename) {
             self::assertFileExists(
-                $this->uploadDirectory.DIRECTORY_SEPARATOR.$checklist->getStorageKey().DIRECTORY_SEPARATOR.$filename,
+                $this->uploadDirectory.\DIRECTORY_SEPARATOR.$checklist->getStorageKey().\DIRECTORY_SEPARATOR.$filename,
             );
         }
 
@@ -336,13 +366,50 @@ final class DriverAuthControllerTest extends WebTestCase
                 'HTTP_ORIGIN' => 'http://localhost:4402',
                 'CONTENT_TYPE' => 'application/json',
             ],
-            content: json_encode(['vehicleId' => $vehicle->getId()], JSON_THROW_ON_ERROR),
+            content: json_encode(['vehicleId' => $vehicle->getId()], \JSON_THROW_ON_ERROR),
         );
         self::assertResponseIsSuccessful();
 
         $this->client->request('GET', '/api/v1/driver/checklists/current', server: $server);
         self::assertResponseIsSuccessful();
         self::assertNull($this->responsePayload()['checklist']);
+    }
+
+    public function testDriverCannotSelectVehicleRequiringIncompatibleCnhCategory(): void
+    {
+        $driver = $this->createDriver();
+        $driver->setCnhCategory('B');
+        $vehicle = $this->createVehicle('Ativo', true);
+        $vehicle->setRequiredCnhCategory('D');
+        $this->entityManager->flush();
+        $this->jsonRequest('POST', '/api/v1/driver/auth/login', [
+            'identifier' => $driver->getUsername(),
+            'password' => 'senha-segura-123',
+        ]);
+        $token = $this->responsePayload()['accessToken'];
+        $server = [
+            'HTTP_AUTHORIZATION' => 'Bearer '.$token,
+            'HTTP_ORIGIN' => 'http://localhost:4402',
+            'CONTENT_TYPE' => 'application/json',
+        ];
+
+        $this->client->request('GET', '/api/v1/driver/auth/vehicles', server: $server);
+        self::assertResponseIsSuccessful();
+        $listed = array_values(array_filter(
+            $this->responsePayload()['vehicles'],
+            static fn (array $item): bool => $item['id'] === $vehicle->getId(),
+        ))[0];
+        self::assertFalse($listed['compatible']);
+        self::assertFalse($listed['available']);
+
+        $this->client->request(
+            'POST',
+            '/api/v1/driver/auth/vehicle',
+            server: $server,
+            content: json_encode(['vehicleId' => $vehicle->getId()], \JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('categoria', mb_strtolower($this->responsePayload()['message']));
     }
 
     public function testInvalidCredentialsAndForeignOriginAreRejected(): void
@@ -367,7 +434,7 @@ final class DriverAuthControllerTest extends WebTestCase
         $driver = new Driver();
         $driver->setUsername('motorista_'.bin2hex(random_bytes(4)));
         $driver->setFullName('Motorista de teste');
-        $driver->setCpf($cpf ?? str_pad((string) random_int(0, 99_999_999_999), 11, '0', STR_PAD_LEFT));
+        $driver->setCpf($cpf ?? str_pad((string) random_int(0, 99_999_999_999), 11, '0', \STR_PAD_LEFT));
         $driver->setCnh('CNH-'.bin2hex(random_bytes(3)));
         $driver->setCnhExpiryDate(new \DateTimeImmutable('2030-12-31'));
         $driver->setStatus('Ativo');
@@ -435,7 +502,7 @@ final class DriverAuthControllerTest extends WebTestCase
                 'CONTENT_TYPE' => 'application/json',
                 'HTTP_ORIGIN' => 'http://localhost:4402',
             ],
-            content: json_encode($payload, JSON_THROW_ON_ERROR),
+            content: json_encode($payload, \JSON_THROW_ON_ERROR),
         );
     }
 
@@ -444,7 +511,7 @@ final class DriverAuthControllerTest extends WebTestCase
      */
     private function responsePayload(): array
     {
-        $payload = json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        $payload = json_decode($this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($payload);
 
         return $payload;

@@ -14,3 +14,7 @@ já existentes. A automação de deploy não deve criar esse baseline implicitam
 `Version20261214190000` é aditiva e cria somente as tabelas da fundação de organizações e
 autorizações. Não altera nem migra dados existentes. Aplique-a apenas em ambiente preparado, com o
 baseline já registrado e backup validado.
+
+`Version20261214200300` depende da versão de organizações e adiciona somente colunas opcionais ao
+motorista/veículo e uma tabela de períodos de lotação. Dados legados permanecem sem organização ou
+categoria até revisão administrativa; a criação nova exige ambos.

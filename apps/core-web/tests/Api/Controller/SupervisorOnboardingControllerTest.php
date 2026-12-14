@@ -1,16 +1,27 @@
 <?php
 
+/*
+ * This file is part of the Symfony package.
+ *
+ * (c) Fabien Potencier <fabien@symfony.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 namespace App\Tests\Api\Controller;
 
 use App\Entity\Operations\Driver;
 use App\Entity\Operations\DriverSession;
 use App\Entity\Operations\DriverVehicleChecklist;
-use App\Entity\Operations\SupervisorRegistrationRequest;
 use App\Entity\Operations\Supervisor;
+use App\Entity\Operations\SupervisorRegistrationRequest;
 use App\Entity\Operations\TransportOperator;
 use App\Entity\Operations\Vehicle;
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Service\AuthorizationGrantManager;
+use App\Service\OrganizationManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -37,7 +48,7 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         $password = 'gestor-teste-123';
         $registration = [
             'fullName' => 'Gestor de teste',
-            'cpf' => '901'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT),
+            'cpf' => '901'.str_pad((string) random_int(0, 99999999), 8, '0', \STR_PAD_LEFT),
             'phone' => '(83) 90000-0000',
             'email' => $username.'@example.test',
             'username' => $username,
@@ -85,7 +96,7 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         $password = 'senha-supervisor-123';
         $registrationPayload = [
             'fullName' => 'Supervisor de Teste',
-            'cpf' => '900'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT),
+            'cpf' => '900'.str_pad((string) random_int(0, 99999999), 8, '0', \STR_PAD_LEFT),
             'phone' => '(83) 90000-0000',
             'email' => $username.'@teste.local',
             'username' => $username,
@@ -137,7 +148,7 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/pt_BR/admin/supervisor-registrations');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Solicitações de supervisores');
-        $approveForm = $crawler->filter(sprintf(
+        $approveForm = $crawler->filter(\sprintf(
             'form[action="/pt_BR/admin/supervisor-registrations/%d/approve"]',
             $registration->getId(),
         ))->form();
@@ -175,6 +186,22 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         $token = $this->responsePayload()['accessToken'];
         self::assertIsString($token);
 
+        $admin = static::getContainer()->get(UserRepository::class)->findOneByUsername('jane_admin');
+        $supervisor = static::getContainer()->get(UserRepository::class)->findOneByUsername($username);
+        self::assertInstanceOf(User::class, $admin);
+        self::assertInstanceOf(User::class, $supervisor);
+        $organizationManager = static::getContainer()->get(OrganizationManager::class);
+        $type = $organizationManager->createType('supervisor_'.bin2hex(random_bytes(3)), 'Tipo supervisor');
+        $organization = $organizationManager->create('Organização do supervisor', $type, null, $admin);
+        static::getContainer()->get(AuthorizationGrantManager::class)->grant(
+            $supervisor,
+            $organization,
+            'driver_create',
+            'education',
+            'driver',
+            $admin,
+        );
+
         $driverUsername = 'driver_'.bin2hex(random_bytes(4));
         $profilePhotoPath = tempnam(sys_get_temp_dir(), 'veredas-profile-');
         self::assertNotFalse($profilePhotoPath);
@@ -184,13 +211,16 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         try {
             $driverData = json_encode([
                 'fullName' => 'Motorista de Teste',
-                'cpf' => '800'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT),
+                'cpf' => '800'.str_pad((string) random_int(0, 99999999), 8, '0', \STR_PAD_LEFT),
                 'cnh' => 'CNH-'.bin2hex(random_bytes(3)),
                 'cnhExpiryDate' => '2030-12-31',
+                'cnhCategory' => 'D',
+                'organizationId' => $organization->getId(),
+                'module' => 'education',
                 'username' => $driverUsername,
                 'password' => 'senha-motorista-123',
                 'operator' => '',
-            ], JSON_THROW_ON_ERROR);
+            ], \JSON_THROW_ON_ERROR);
             $this->client->request(
                 'POST',
                 '/api/v1/supervisor/drivers',
@@ -225,18 +255,18 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         $managerUser->setUsername('gestor_'.bin2hex(random_bytes(4)));
         $managerUser->setEmail($managerUser->getUsername().'@example.com');
         $managerUser->setFullName('Gestor de teste');
-        $managerUser->setPassword(password_hash('gestor-teste-123', PASSWORD_BCRYPT));
+        $managerUser->setPassword(password_hash('gestor-teste-123', \PASSWORD_BCRYPT));
         $managerUser->setRoles([User::ROLE_MANAGER]);
         $em = $this->client->getContainer()->get(EntityManagerInterface::class);
         $em->persist($managerUser);
         $em->flush();
         $this->client->request('POST', '/api/v1/supervisor/auth/login', server: [
             'CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN,
-        ], content: json_encode(['identifier' => $managerUser->getUsername(), 'password' => 'gestor-teste-123'], JSON_THROW_ON_ERROR));
+        ], content: json_encode(['identifier' => $managerUser->getUsername(), 'password' => 'gestor-teste-123'], \JSON_THROW_ON_ERROR));
         self::assertResponseStatusCodeSame(401);
         $this->client->request('POST', '/api/v1/supervisor/auth/login', server: [
             'CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => self::MANAGER_ORIGIN,
-        ], content: json_encode(['identifier' => $managerUser->getUsername(), 'password' => 'gestor-teste-123'], JSON_THROW_ON_ERROR));
+        ], content: json_encode(['identifier' => $managerUser->getUsername(), 'password' => 'gestor-teste-123'], \JSON_THROW_ON_ERROR));
         self::assertResponseIsSuccessful();
         $managerLogin = $this->responsePayload();
         self::assertTrue($managerLogin['supervisor']['isManager']);
@@ -256,7 +286,7 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
             content: json_encode([
                 'identifier' => $driverUsername,
                 'password' => 'senha-motorista-123',
-            ], JSON_THROW_ON_ERROR),
+            ], \JSON_THROW_ON_ERROR),
         );
         self::assertResponseIsSuccessful();
         $driverToken = $this->responsePayload()['accessToken'];
@@ -409,8 +439,8 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(401);
         $directory = static::getContainer()->getParameter('app.driver_checklist_upload_dir').'/'.$checklist->getStorageKey();
         $path = $directory.'/departure-front.png';
-        $photo = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDhQAAAAASUVORK5CYII=');
-        mkdir($directory, 0700, true);
+        $photo = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDhQAAAAASUVORK5CYII=', true);
+        mkdir($directory, 0o700, true);
         try {
             file_put_contents($path, $photo);
             $this->client->request('GET', $photoEndpoint, server: $authHeaders);
@@ -444,24 +474,24 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
 
         $profile['fullName'] = 'Motorista com cadastro atualizado';
         $this->client->request('PUT', $driverEndpoint, server: $authHeaders + ['CONTENT_TYPE' => 'application/json'],
-            content: json_encode($profile, JSON_THROW_ON_ERROR));
+            content: json_encode($profile, \JSON_THROW_ON_ERROR));
         self::assertResponseIsSuccessful();
         $this->client->request('GET', '/api/v1/driver/auth/session', server: $driverAuthHeaders);
         self::assertResponseIsSuccessful();
 
         $profile['password'] = 'nova-senha-de-teste';
         $this->client->request('PUT', $driverEndpoint, server: $authHeaders + ['CONTENT_TYPE' => 'application/json'],
-            content: json_encode($profile, JSON_THROW_ON_ERROR));
+            content: json_encode($profile, \JSON_THROW_ON_ERROR));
         self::assertResponseIsSuccessful();
         $this->client->request('GET', '/api/v1/driver/auth/session', server: $driverAuthHeaders);
         self::assertResponseStatusCodeSame(401);
 
         $loginHeaders = ['CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => 'http://localhost:4402'];
         $this->client->request('POST', '/api/v1/driver/auth/login', server: $loginHeaders,
-            content: json_encode(['identifier' => $driverUsername, 'password' => 'senha-motorista-123'], JSON_THROW_ON_ERROR));
+            content: json_encode(['identifier' => $driverUsername, 'password' => 'senha-motorista-123'], \JSON_THROW_ON_ERROR));
         self::assertResponseStatusCodeSame(401);
         $this->client->request('POST', '/api/v1/driver/auth/login', server: $loginHeaders,
-            content: json_encode(['identifier' => $driverUsername, 'password' => $profile['password']], JSON_THROW_ON_ERROR));
+            content: json_encode(['identifier' => $driverUsername, 'password' => $profile['password']], \JSON_THROW_ON_ERROR));
         self::assertResponseIsSuccessful();
         self::assertSame($profile['fullName'], $this->responsePayload()['driver']['fullName']);
 
@@ -479,7 +509,7 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         $newInvite['cpf'] = '000'.random_int(10000000, 99999999);
         $this->client->request('POST', '/api/v1/supervisor/registrations', server: [
             'CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN,
-        ], content: json_encode($newInvite, JSON_THROW_ON_ERROR));
+        ], content: json_encode($newInvite, \JSON_THROW_ON_ERROR));
         self::assertResponseStatusCodeSame(202);
         $management = '/api/v1/supervisor/drivers/management';
         $this->client->request('GET', $management, server: $managementHeaders);
@@ -507,9 +537,9 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
 
         $crawler = $this->client->request(
             'GET',
-            sprintf('/pt_BR/admin/base-operacional/monitores/%d/edit', $supervisorRecordId),
+            \sprintf('/pt_BR/admin/base-operacional/monitores/%d/edit', $supervisorRecordId),
         );
-        $inactivateForm = $crawler->filter(sprintf(
+        $inactivateForm = $crawler->filter(\sprintf(
             'form[action="/pt_BR/admin/base-operacional/monitores/%d/inactivate"]',
             $supervisorRecordId,
         ))->form();
@@ -534,7 +564,7 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
                 'CONTENT_TYPE' => 'application/json',
                 'HTTP_ORIGIN' => 'https://example.invalid',
             ],
-            content: json_encode([], JSON_THROW_ON_ERROR),
+            content: json_encode([], \JSON_THROW_ON_ERROR),
         );
         self::assertResponseStatusCodeSame(403);
 
@@ -554,7 +584,7 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         $username = 'supervisor_rejeitado_'.bin2hex(random_bytes(4));
         $this->jsonRequest('POST', '/api/v1/supervisor/registrations', [
             'fullName' => 'Supervisor Rejeitado',
-            'cpf' => '700'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT),
+            'cpf' => '700'.str_pad((string) random_int(0, 99999999), 8, '0', \STR_PAD_LEFT),
             'phone' => '(83) 90000-0001',
             'email' => $username.'@teste.local',
             'username' => $username,
@@ -575,7 +605,7 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         $this->client->loginUser($admin);
 
         $crawler = $this->client->request('GET', '/pt_BR/admin/supervisor-registrations');
-        $rejectForm = $crawler->filter(sprintf(
+        $rejectForm = $crawler->filter(\sprintf(
             'form[action="/pt_BR/admin/supervisor-registrations/%d/reject"]',
             $registration->getId(),
         ))->form();
@@ -603,7 +633,7 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
                 'CONTENT_TYPE' => 'application/json',
                 'HTTP_ORIGIN' => $origin,
             ],
-            content: json_encode($payload, JSON_THROW_ON_ERROR),
+            content: json_encode($payload, \JSON_THROW_ON_ERROR),
         );
     }
 
@@ -612,7 +642,7 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
      */
     private function responsePayload(): array
     {
-        $payload = json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        $payload = json_decode($this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($payload);
 
         return $payload;
