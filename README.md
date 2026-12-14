@@ -71,6 +71,14 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 
 As páginas administrativas `/pt_BR/admin/driver-login-branding` e `/pt_BR/admin/supervisor-login-branding` exigem perfil administrador e validam o token do formulário. As duas imagens são armazenadas separadamente no PostgreSQL, na tabela `operations_driver_login_branding`. Os logins carregam a imagem pelas rotas `/pt_BR/driver-login/logo` e `/pt_BR/supervisor-login/logo`.
 
+### Migrações versionadas
+
+O Core inclui o Doctrine Migrations para novas migrações em `apps/core-web/migrations`, configuradas como uma única transação quando o banco suportar. Este suporte **não executa migrações automaticamente** nem modifica o fluxo atual de publicação.
+
+O SQL histórico do portal do gestor foi aplicado separadamente na homologação e não está registrado como uma migration Doctrine. A adoção em um banco existente exige procedimento de baseline revisado: confirmar a versão e o esquema existente, validar backup e restauração isolada e obter autorização antes de inicializar os metadados. Não reaplique o SQL histórico nem marque migrações como executadas apenas para contornar uma divergência.
+
+Para validar a integração com PostgreSQL sintético, instale as dependências do Core e execute `bash tests/test-doctrine-migrations.sh` no WSL. O teste requer Docker, a imagem local `postgres:16` e uma imagem PHP com as extensões do Core, indicada por `CORE_MIGRATIONS_TEST_IMAGE` (padrão `veredas-core-ci:local`); não usa o banco da stack.
+
 ## Makefile da stack Core
 
 Use dentro do WSL em `c:/VEREDAS/VEREDAS-Core`:
