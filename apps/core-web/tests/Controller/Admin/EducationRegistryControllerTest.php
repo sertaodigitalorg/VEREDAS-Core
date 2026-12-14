@@ -43,7 +43,7 @@ final class EducationRegistryControllerTest extends WebTestCase
             ->each(static fn ($item): string => trim($item->text()));
         self::assertContains('Gestão', $menu);
         self::assertContains('Operacional', $menu);
-        foreach (['Dashboard', 'Modulos', 'Comunicados', 'IA', 'Configurações'] as $label) {
+        foreach (['Dashboard', 'Módulos', 'Comunicados', 'IA', 'Configurações'] as $label) {
             self::assertContains($label, $menu);
         }
         self::assertNotContains('Gestor', $menu);

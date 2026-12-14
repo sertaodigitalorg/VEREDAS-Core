@@ -1,0 +1,12 @@
+# Migrações Doctrine
+
+`Version20261211115830` é o baseline do esquema mapeado pelo Core para PostgreSQL 16.
+Ele cria o esquema em bancos novos e é irreversível para evitar que um rollback remova as tabelas
+da aplicação.
+
+O SQL histórico de homologação foi aplicado separadamente e não deve ser executado novamente.
+Em um banco existente, primeiro faça e valide um backup, confirme `doctrine:schema:validate` e
+revise a equivalência do esquema. Só então sincronize os metadados e registre este baseline como
+executado com `doctrine:migrations:version 'DoctrineMigrations\Version20261211115830' --add`.
+Não execute `doctrine:migrations:migrate` nesse banco antes do registro: o baseline criaria tabelas
+já existentes. A automação de deploy não deve criar esse baseline implicitamente.

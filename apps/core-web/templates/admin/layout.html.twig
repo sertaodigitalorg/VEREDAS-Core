@@ -39,17 +39,17 @@
     </li>
     <li class="nav-item dropdown">
         <a id="admin-modules-menu" class="nav-link dropdown-toggle {{ _route starts with 'admin_education_' or _route starts with 'admin_health_' ? 'active' }}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <twig:ux:icon name="tabler:category"/> Modulos
+            <twig:ux:icon name="tabler:category"/> Módulos
         </a>
         <ul class="dropdown-menu" aria-labelledby="admin-modules-menu">
             <li>
                 <a class="dropdown-item" href="{{ path('admin_education_hub') }}">
-                    <twig:ux:icon name="tabler:school"/> Educacao
+                    <twig:ux:icon name="tabler:school"/> Educação
                 </a>
             </li>
             <li>
                 <a class="dropdown-item" href="{{ path('admin_health_hub') }}">
-                    <twig:ux:icon name="tabler:stethoscope"/> Saude
+                    <twig:ux:icon name="tabler:stethoscope"/> Saúde
                 </a>
             </li>
         </ul>
@@ -66,14 +66,18 @@
     </li>
     {% endif %}
     {% if is_granted('ROLE_INSTITUTIONAL_CONTENT_EDITOR') %}
+        {% set managesLayout = _route in ['admin_blog_public_content', 'admin_hub_public_content', 'admin_driver_login_branding', 'admin_supervisor_login_branding'] %}
         <li class="nav-item dropdown">
-            <button id="admin-settings-menu" class="nav-link dropdown-toggle{{ _route in ['admin_blog_public_content', 'admin_driver_login_branding', 'admin_supervisor_login_branding'] ? ' active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <button id="admin-settings-menu" class="nav-link dropdown-toggle{{ managesLayout ? ' active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <twig:ux:icon name="tabler:settings"/> Configurações
             </button>
             <ul class="dropdown-menu" aria-labelledby="admin-settings-menu">
                 <li><span class="dropdown-header">Layout</span></li>
                 <li>
-                    <a class="dropdown-item{{ _route == 'admin_blog_public_content' ? ' active' }}" href="{{ path('admin_blog_public_content') }}"{% if _route == 'admin_blog_public_content' %} aria-current="page"{% endif %}>Gestão de layout</a>
+                    <a class="dropdown-item{{ _route == 'admin_blog_public_content' ? ' active' }}" href="{{ path('admin_blog_public_content') }}"{% if _route == 'admin_blog_public_content' %} aria-current="page"{% endif %}>Gestão de layout — Mural</a>
+                </li>
+                <li>
+                    <a class="dropdown-item{{ _route == 'admin_hub_public_content' ? ' active' }}" href="{{ path('admin_hub_public_content') }}"{% if _route == 'admin_hub_public_content' %} aria-current="page"{% endif %}>Hub de Módulos</a>
                 </li>
                 {% if is_granted('ROLE_ADMIN') %}
                     <li><a class="dropdown-item{{ _route == 'admin_driver_login_branding' ? ' active' }}" href="{{ path('admin_driver_login_branding') }}"{% if _route == 'admin_driver_login_branding' %} aria-current="page"{% endif %}>Logo do motorista</a></li>

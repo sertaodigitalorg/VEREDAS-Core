@@ -71,8 +71,8 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 
 - **Gestao** oferece atalhos para usuarios internos, supervisores e solicitacoes de acesso de gestores e supervisores. As paginas e aprovacoes existentes mantem suas rotas.
 - **Operacional** abre os cadastros compartilhados anteriormente acessados por Base; alguns cards apresentam apenas estruturas previstas, sem CRUD implementado.
-- **Modulos** leva aos hubs de Educacao e Saude. **Configuracoes → Layout** agrupa o editor do mural e, para administradores, as logos de motorista e supervisor.
-- O editor do mural permanece acessivel a gestores e ao time tecnico operacional; os demais atalhos mencionados acima continuam restritos a administradores. A navegacao nao implementa autorizacao por orgao ou unidade, tratada na issue VEREDAS #17.
+- **Modulos** leva aos hubs de Educacao e Saude. **Configuracoes → Layout** agrupa os editores do Mural e do Hub de Módulos e, para administradores, os logos do motorista e do supervisor. Páginas públicas de Saúde/Educação e personalização do Login seguem nas issues #84 e #87.
+- Os editores do Mural e do Hub permanecem acessíveis a gestores e ao time tecnico operacional; os demais atalhos mencionados acima continuam restritos a administradores. A navegacao nao implementa autorizacao por orgao ou unidade, tratada na issue VEREDAS #17.
 
 #### Matriz dos acessos administrativos existentes
 
@@ -80,7 +80,7 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 | --- | --- | --- | --- |
 | Dashboard | Acesso | Redirecionado ao editor do mural | Negado |
 | Gestao, Operacional, Educacao, Saude, Comunicados, IA e logos | Acesso aos recursos existentes | Negado | Negado |
-| Editor do mural | Acesso | Acesso | Negado |
+| Editores do Mural e do Hub | Acesso | Acesso | Negado |
 
 O acesso ao menu nao altera as verificacoes do servidor. Em Comunicados, visualizacao, edicao e exclusao continuam restritas ao autor, inclusive entre administradores. Essa regra nao comprova acesso integral a todos os comunicados; qualquer mudanca depende de revisao de autorizacao e auditoria. As cinco estruturas previstas no hub nao sao funcionalidades de CRUD. As demais entradas da arvore oficial, autorizacao por escopo e auditoria seguem pendentes nas issues correspondentes.
 
@@ -99,6 +99,14 @@ Os cadastros persistentes oferecem visualizacao somente de leitura a partir da l
 ### Configuração das logos de login
 
 As páginas administrativas `/pt_BR/admin/driver-login-branding` e `/pt_BR/admin/supervisor-login-branding` exigem perfil administrador e validam o token do formulário. As duas imagens são armazenadas separadamente no PostgreSQL, na tabela `operations_driver_login_branding`. Os logins carregam a imagem pelas rotas `/pt_BR/driver-login/logo` e `/pt_BR/supervisor-login/logo`.
+
+### Migrações versionadas
+
+O Core inclui o Doctrine Migrations para novas migrações em `apps/core-web/migrations`, configuradas como uma única transação quando o banco suportar. Este suporte **não executa migrações automaticamente** nem modifica o fluxo atual de publicação.
+
+O SQL histórico do portal do gestor foi aplicado separadamente na homologação e não está registrado como uma migration Doctrine. A adoção em um banco existente exige procedimento de baseline revisado: confirmar a versão e o esquema existente, validar backup e restauração isolada e obter autorização antes de inicializar os metadados. Não reaplique o SQL histórico nem marque migrações como executadas apenas para contornar uma divergência.
+
+Para validar a integração com PostgreSQL sintético, instale as dependências do Core e execute `bash tests/test-doctrine-migrations.sh` no WSL. O teste requer Docker, a imagem local `postgres:16` e uma imagem PHP com as extensões do Core, indicada por `CORE_MIGRATIONS_TEST_IMAGE` (padrão `veredas-core-ci:local`); não usa o banco da stack.
 
 ## Makefile da stack Core
 

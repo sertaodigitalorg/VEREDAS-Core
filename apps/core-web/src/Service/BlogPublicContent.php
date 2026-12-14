@@ -19,7 +19,7 @@ final class BlogPublicContent
         'aboutText' => ['Texto do segundo cartão', 2000, "O VEREDAS Core é a camada operacional central da mobilidade municipal, reunindo avisos internos, acesso administrativo e sincronização com os nós Edge.\n\nPara mais detalhes, consulte a documentação local de arquitetura e sincronização do VEREDAS no repositório."],
     ];
 
-    public function __construct(private readonly EntityManagerInterface $entityManager)
+    public function __construct(private readonly PublicContentStore $store)
     {
     }
 
@@ -27,28 +27,18 @@ final class BlogPublicContent
     public function resolve(string $locale): array
     {
         $defaults = array_map(static fn (array $field): string => $field[2], self::FIELDS);
-        $revision = $this->entityManager->getRepository(PublicContentRevision::class)->findOneBy(
-            ['pageKey' => self::PAGE, 'locale' => $locale],
-            ['id' => 'DESC'],
-        );
-
-        return array_replace($defaults, $revision?->getContent() ?? []);
+        return $this->store->resolve(self::PAGE, $locale, $defaults);
     }
 
     /** @return list<PublicContentRevision> */
     public function history(): array
     {
-        return $this->entityManager->getRepository(PublicContentRevision::class)->findBy(
-            ['pageKey' => self::PAGE, 'locale' => self::LOCALE],
-            ['id' => 'DESC'],
-            10,
-        );
+        return $this->store->history(self::PAGE, self::LOCALE);
     }
 
     /** @param array<string, string>|null $content */
     public function record(?array $content, string $author): void
     {
-        $this->entityManager->persist(new PublicContentRevision(self::PAGE, self::LOCALE, $content, $author));
-        $this->entityManager->flush();
+        $this->store->record(self::PAGE, self::LOCALE, $content, $author);
     }
 }
