@@ -1,0 +1,26 @@
+{% for cardKey in presented.sidebarOrder %}
+    {% if cardKey == 'related' %}
+        <div class="sidebar-card" data-sidebar-card="related">
+            <p class="section-heading-eyebrow mb-1">{{ moduleContent.relatedLabel }}</p>
+            <p class="sidebar-card-title">{{ moduleContent.relatedHeading }}</p>
+            <div class="d-grid gap-2">
+                <a class="btn btn-outline-secondary btn-sm" href="{{ path('modules_hub') }}">
+                    <twig:ux:icon name="tabler:category"/> {{ moduleContent.relatedHubLabel }}
+                </a>
+                <a class="btn btn-outline-secondary btn-sm" href="{{ path(presented.relatedAdminRoute) }}">
+                    <twig:ux:icon name="{{ presented.relatedAdminIcon }}"/> {{ moduleContent.relatedAdminLabel }}
+                </a>
+            </div>
+        </div>
+    {% elseif cardKey == 'infoPrimary' %}
+        <div class="sidebar-card" data-sidebar-card="infoPrimary">
+            <p class="sidebar-card-title">{{ moduleContent.infoPrimaryTitle }}</p>
+            <p class="mb-0">{{ moduleContent.infoPrimaryText|nl2br }}</p>
+        </div>
+    {% elseif cardKey == 'infoSecondary' %}
+        <div class="sidebar-card" data-sidebar-card="infoSecondary">
+            <p class="sidebar-card-title">{{ moduleContent.infoSecondaryTitle }}</p>
+            <p class="mb-0">{{ moduleContent.infoSecondaryText|nl2br }}</p>
+        </div>
+    {% endif %}
+{% endfor %}
