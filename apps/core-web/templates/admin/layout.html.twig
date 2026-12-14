@@ -66,7 +66,7 @@
     </li>
     {% endif %}
     {% if is_granted('ROLE_INSTITUTIONAL_CONTENT_EDITOR') %}
-        {% set managesLayout = _route in ['admin_blog_public_content', 'admin_hub_public_content', 'admin_driver_login_branding', 'admin_supervisor_login_branding'] %}
+        {% set managesLayout = _route in ['admin_blog_public_content', 'admin_hub_public_content', 'admin_module_public_content', 'admin_login_public_content', 'admin_driver_login_branding', 'admin_supervisor_login_branding'] %}
         <li class="nav-item dropdown">
             <button id="admin-settings-menu" class="nav-link dropdown-toggle{{ managesLayout ? ' active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <twig:ux:icon name="tabler:settings"/> Configurações
@@ -78,6 +78,12 @@
                 </li>
                 <li>
                     <a class="dropdown-item{{ _route == 'admin_hub_public_content' ? ' active' }}" href="{{ path('admin_hub_public_content') }}"{% if _route == 'admin_hub_public_content' %} aria-current="page"{% endif %}>Hub de Módulos</a>
+                </li>
+                <li>
+                    <a class="dropdown-item{{ _route == 'admin_module_public_content' ? ' active' }}" href="{{ path('admin_module_public_content') }}"{% if _route == 'admin_module_public_content' %} aria-current="page"{% endif %}>Páginas dos módulos</a>
+                </li>
+                <li>
+                    <a class="dropdown-item{{ _route == 'admin_login_public_content' ? ' active' }}" href="{{ path('admin_login_public_content') }}"{% if _route == 'admin_login_public_content' %} aria-current="page"{% endif %}>Login público</a>
                 </li>
                 {% if is_granted('ROLE_ADMIN') %}
                     <li><a class="dropdown-item{{ _route == 'admin_driver_login_branding' ? ' active' }}" href="{{ path('admin_driver_login_branding') }}"{% if _route == 'admin_driver_login_branding' %} aria-current="page"{% endif %}>Logo do motorista</a></li>

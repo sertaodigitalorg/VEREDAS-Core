@@ -11,52 +11,7 @@
         </div>
     {% endif %}
 
-    {#
-        This references the Stimulus controller defined in "assets/controllers/login-controller.js".
-        See https://symfony.com/bundles/StimulusBundle/current/index.html
-        For more info on Symfony UX see https://ux.symfony.com
-    #}
-    <div class="row" {{ stimulus_controller('login') }}>
-        <div class="col-sm-7 col-lg-5 mx-auto">
-            <div class="login-panel">
-                <div class="well">
-                    <form action="{{ path('security_login') }}" method="post">
-                        <fieldset>
-                            <legend><twig:ux:icon name="tabler:lock"/> {{ 'title.login'|trans }}</legend>
-                            <div class="mb-3">
-                                <label class="form-label" for="username">{{ 'label.username'|trans }}</label>
-                                <input class="form-control" id="username" name="_username" required="required" type="text" value="{{ last_username }}" autocomplete="username">
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label" for="password">{{ 'label.password'|trans }}</label>
-                                <div class="input-group">
-                                    <input class="form-control" {{ stimulus_target('login', 'password') }} id="password" name="_password" required="required" type="password" autocomplete="current-password">
-                                    <button class="btn btn-primary" type="button" {{ stimulus_action('login', 'togglePasswordInputType') }}><twig:ux:icon name="tabler:eye" aria-hidden="false" aria-label="Toggle password visibility"/></button>
-                                </div>
-                            </div>
-
-                            <div class="mb-3 form-check">
-                                <input class="form-check-input" id="remember_me" name="_remember_me" type="checkbox" checked>
-                                <label class="form-check-label" for="remember_me">{{ 'label.remember_me'|trans }}</label>
-                            </div>
-
-                            <input type="hidden" name="_target_path" value="{{ app.request.query.get('redirect_to') }}">
-                            <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
-                            <button type="submit" class="btn btn-primary">
-                                <twig:ux:icon name="tabler:login"/> {{ 'action.sign_in'|trans }}
-                            </button>
-                        </fieldset>
-                    </form>
-                </div>
-
-                <div class="login-brand">
-                    <img src="{{ asset('images/veredas-logo.png') }}" alt="Logo VEREDAS" class="login-brand-logo">
-                </div>
-            </div>
-        </div>
-
-    </div>
+    {{ include('security/_content.html.twig') }}
 {% endblock %}
 
 {% block sidebar %}
