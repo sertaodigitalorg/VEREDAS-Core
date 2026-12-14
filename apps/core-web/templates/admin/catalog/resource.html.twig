@@ -4,16 +4,17 @@
 
 {% block main %}
     <div class="page-hero">
-        <p class="section-heading-eyebrow">CRUD do cadastro</p>
+        <p class="section-heading-eyebrow">Estrutura prevista</p>
         <h1>{{ resource.title }}</h1>
         <p class="page-intro mb-4">{{ resource.description }}</p>
+        <p class="alert alert-warning" role="status">Cadastro ainda nao disponivel. Esta pagina apresenta apenas a estrutura prevista; nao permite criar, consultar, editar ou inativar registros.</p>
 
         <div class="resource-actions">
             <a class="btn btn-primary" href="{{ path(hubRoute) }}">
                 <twig:ux:icon name="tabler:layout-grid"/> Voltar ao hub
             </a>
             <a class="btn btn-outline-secondary" href="#crud-acoes">
-                <twig:ux:icon name="tabler:list-details"/> Ver acoes do CRUD
+                <twig:ux:icon name="tabler:list-details"/> Ver acoes previstas
             </a>
         </div>
     </div>
@@ -95,6 +96,6 @@
 
     <div class="sidebar-card">
         <p class="sidebar-card-title">Escopo desta pagina</p>
-        <p>Esta tela organiza o CRUD do cadastro, mesmo antes da etapa de modelagem persistente do dominio.</p>
+        <p>Esta tela descreve um cadastro ainda nao implementado.</p>
     </div>
 {% endblock %}
