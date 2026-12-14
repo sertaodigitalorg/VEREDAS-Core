@@ -1,6 +1,6 @@
 # Gestão de layout do Hub de Módulos
 
-Em **Configurações → Gestão de layout**, escolha **Hub de Módulos** e o idioma. Gestor, Time Técnico Operacional e Administrador podem revisar, editar, visualizar a prévia, publicar e restaurar o conteúdo institucional.
+Em **Configurações → Layout**, abra **Hub de Módulos** e escolha o idioma. Gestor, Time Técnico Operacional e Administrador podem revisar, editar, visualizar a prévia, publicar e restaurar o conteúdo institucional.
 
 1. Edite os textos do cabeçalho e dos dois cartões laterais. Para publicar uma imagem institucional opcional, envie PNG, JPEG ou WebP de até 1 MB e 2048 × 2048 pixels e informe uma descrição da imagem.
 2. Edite os títulos, descrições e rótulos de ação dos cartões de módulos e PWAs. Use **Exibir** para controlar quais aparecem no Hub.
