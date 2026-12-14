@@ -17,3 +17,7 @@ Core: Symfony/Doctrine/PostgreSQL; leia README, Makefile, migrações, entidades
 - Inspecione código e testes atuais; trabalhe em branch e abra PR. Não faça merge, deploy ou migração destrutiva sem autorização. Use Makefile e comandos documentados; relate testes realmente executados e lacunas.
 - Não exponha credenciais, fotos, GPS ou dados pessoais reais; use fixtures sintéticas. Identificadores físicos não são autenticação.
 - Execute Cross-Layer Impact Check; sincronize fontes autorizadas ou registre Prompt Handoff/PENDING_SYNC. Preserve contratos e documente mudanças.
+
+## DoD e gate local — VEREDAS#83
+
+Aplicar a política institucional em https://github.com/sertaodigitalorg/VEREDAS/blob/chore/issue-83-governanca-dod-gate-local/docs/definition-of-done-gate-local.md (fonte técnica no Workspace; verificar versão aprovada). Para mudanças de software, registrar testes unitários e funcionais **locais** e demais verificações conforme impacto, no SHA exato, com comandos, ambiente, resultados e evidências sanitizadas. Falha, skip ou teste não executado não é PASS. Para documentação pura, justificar N/A e validar a documentação. Atualizar documentações/manuais/ADRs/notas e checar impactos entre Core, PWA, Edge e Workspace; marcar PENDING_SYNC no Acervo/GPT_SOURCE/Source Pack se não confirmado. Branch de trabalho `<tipo>/issue-<numero>-<descricao>` para PR em community; revisão, CI e homologação mantêm suas aprovações separadas. Nenhum deploy/merge automático.
