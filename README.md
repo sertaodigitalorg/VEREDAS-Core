@@ -217,6 +217,18 @@ uma categoria mínima é comparada de forma conservadora: E cobre B/C/D/E; D cob
 B/C; A permanece exclusiva. A retirada continua bloqueada com CNH vencida ou sem validade, e esse
 bloqueio também impede a criação de checklist sem alterar sessão de motorista ou checklist aberto.
 
+### Alocação temporária de motoristas
+
+Motoristas conservam sua organização de origem e podem receber empréstimos aprovados, com período
+semiaberto `[início, fim)`, motivo, aprovador e histórico de recusa/revogação. Solicitação e decisões
+exigem concessões ativas e exatas na organização de destino (`driver_allocation_request`,
+`driver_allocation_approve` e `driver_allocation_revoke`). A criação serializa as escritas e rejeita
+sobreposição para o mesmo motorista ou veículo.
+
+A expiração e a revogação impedem o início de novas atribuições/sessões que consumam a alocação. Não
+há entidade de sessão operacional nesta fundação; a revogação não altera checklists ou sessões já
+iniciadas, conforme a delimitação da issue #24.
+
 ## Documentacao
 
 - documentacao geral do workspace: [VEREDAS principal](https://github.com/sertaodigitalorg/VEREDAS/blob/main/README.md)

@@ -20,7 +20,6 @@ parameters:
     app.supervisor_pwa_origin: '%env(string:SUPERVISOR_PWA_ORIGIN)%'
     env(MANAGER_PWA_ORIGIN): 'http://localhost:4405'
     app.manager_pwa_origin: '%env(string:MANAGER_PWA_ORIGIN)%'
-    env(APP_OPERATION_TIMEZONE): 'America/Fortaleza'
     env(PUBLIC_PWA_STUDENT_URL): ''
     env(PUBLIC_PWA_DRIVER_URL): ''
     env(PUBLIC_PWA_SUPERVISOR_URL): ''

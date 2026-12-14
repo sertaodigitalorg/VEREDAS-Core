@@ -22,6 +22,11 @@ baseline já registrado e backup validado.
 motorista/veículo e uma tabela de períodos de lotação. Dados legados permanecem sem organização ou
 categoria até revisão administrativa; a criação nova exige ambos.
 
+`Version20261214203000` cria alocações temporárias com período semiaberto, aprovação, recusa e
+revogação auditadas. Ela depende das organizações, dos motoristas e dos veículos existentes. A
+proteção contra sobreposição é serializada na aplicação PostgreSQL; consultas e histórico permanecem
+preservados após expiração ou revogação.
+
 Em um banco existente:
 
 1. faça e valide um backup e registre o SHA da candidata;
