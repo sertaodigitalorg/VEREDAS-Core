@@ -40,6 +40,16 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 6. Acessar o backoffice interno em `http://localhost:8000/pt_BR/admin/post/`.
 7. Acessar o primeiro modulo funcional em `http://localhost:8000/pt_BR/modules/education`.
 
+### Bancos locais e configuração
+
+Os arquivos SQLite locais não fazem parte do código nem do contexto de build. Antes de atualizar uma cópia existente para uma revisão que retire os bancos do Git, preserve-os em local privado fora do checkout e confirme o backup: a troca de revisão pode remover arquivos anteriormente rastreados. Não substitua um banco existente por fixtures.
+
+O diretório `apps/core-web/data` permanece disponível para um banco local novo. A criação do esquema e a carga de fixtures devem usar exclusivamente banco descartável e dados sintéticos; não execute esses comandos em bancos existentes. A validação de inicialização em ambiente isolado e a estratégia de migração dependem da issue VEREDAS #10.
+
+As configurações de exemplo não são credenciais de produção. Mantenha valores reais em arquivos locais ignorados ou no mecanismo de segredos do ambiente. A retirada dos bancos da árvore não apaga o histórico Git nem comprova a ausência de dados pessoais ou segredos nas revisões anteriores. A proveniência e eventual rotação exigem revisão privada; não reescreva o histórico sem autorização.
+
+Na auditoria estática da issue VEREDAS #7, os três SQLite rastreados foram introduzidos no commit `2b264800`; os arquivos `.env` da raiz e da aplicação foram retirados da árvore no commit `b42be805`. O `APP_SECRET` histórico da aplicação coincide com o exemplo atual. O responsável deve verificar em privado se esse valor foi usado em algum ambiente e rotacioná-lo se necessário, sem divulgá-lo. A análise não examinou o conteúdo dos bancos nem determina a origem dos dados. Os ignores evitam inclusões comuns, mas não impedem `git add -f` nem substituem uma revisão de segredos.
+
 ### Login do motorista
 
 - o motorista acessa o PWA em `http://localhost:4402`;
