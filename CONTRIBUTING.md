@@ -7,8 +7,7 @@ merge, deploy ou migração destrutiva sem a aprovação correspondente.
 
 Leia primeiro [AGENTS.md](AGENTS.md) e a
 [Governança de contribuições](docs/governanca-contribuicoes.md). Para alterações
-em `apps/core-web`, aplique também o
-[guia local do Symfony](apps/core-web/CONTRIBUTING.md).
+em `apps/core-web`, consulte também o [README da aplicação](apps/core-web/README.md).
 
 ## Definition of Done e gate local
 
