@@ -153,6 +153,18 @@ Na criação interativa de contas com `app:add-user`, o nome de usuário aceita 
 - `blog_post`, `blog_comment`, `blog_tag` e `blog_post_tag` para o mural interno;
 - `sync_event` para eventos persistidos vindos do Edge.
 
+## Fundaçao de organizações e autorização
+
+A fundação de backend permite tipos organizacionais configuráveis, uma hierarquia com no máximo
+um superior ativo, períodos históricos com autor e concessões por escopo exato
+`ação + organização + módulo + recurso`. Grants ativos são avaliados individualmente; permissões
+fragmentadas nunca são combinadas.
+
+Os pontos de entrada sem interface estão nos serviços `OrganizationManager` e
+`AuthorizationGrantManager` e nos comandos `app:organization:*` e `app:authorization:grant`.
+Vínculos `Supervisor` usam o `User` associado. A alteração e a inativação organizacional são
+serializadas no PostgreSQL para impedir ciclos concorrentes e manter coerência histórica.
+
 ## Documentacao
 
 - documentacao geral do workspace: [VEREDAS principal](https://github.com/sertaodigitalorg/VEREDAS/blob/main/README.md)

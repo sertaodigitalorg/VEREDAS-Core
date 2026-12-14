@@ -10,3 +10,7 @@ revise a equivalência do esquema. Só então sincronize os metadados e registre
 executado com `doctrine:migrations:version 'DoctrineMigrations\Version20261211115830' --add`.
 Não execute `doctrine:migrations:migrate` nesse banco antes do registro: o baseline criaria tabelas
 já existentes. A automação de deploy não deve criar esse baseline implicitamente.
+
+`Version20261214190000` é aditiva e cria somente as tabelas da fundação de organizações e
+autorizações. Não altera nem migra dados existentes. Aplique-a apenas em ambiente preparado, com o
+baseline já registrado e backup validado.
