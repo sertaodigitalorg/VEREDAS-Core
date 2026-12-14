@@ -5,7 +5,7 @@ OLLAMA_MODEL ?= llama3.2:3b
 
 .PHONY: up down up-all down-all restart-all status logs \
 	up-core-web down-core-web up-db down-db up-redis down-redis up-mqtt down-mqtt up-pgadmin down-pgadmin up-ollama down-ollama ollama-pull-model ollama-logs \
-	core-web-shell core-web-bash core-web-composer core-web-console db-create schema-update fixtures-load cache-clear sync-events \
+	core-web-shell core-web-bash core-web-composer core-web-console db-create migrations-status migrations-migrate migrations-validate schema-check schema-update fixtures-load cache-clear sync-events \
 	up-api down-api api-shell api-bash api-composer api-console
 
 up: up-all
@@ -85,8 +85,21 @@ core-web-console:
 db-create:
 	$(CORE_WEB_EXEC) php bin/console doctrine:database:create --if-not-exists --no-interaction
 
+migrations-status:
+	$(CORE_WEB_EXEC) php bin/console doctrine:migrations:status
+
+migrations-migrate:
+	$(CORE_WEB_EXEC) php bin/console doctrine:migrations:migrate --no-interaction
+
+migrations-validate:
+	$(CORE_WEB_EXEC) php bin/console doctrine:migrations:up-to-date --fail-on-unregistered --no-interaction
+
+schema-check:
+	$(CORE_WEB_EXEC) php bin/console doctrine:schema:validate --skip-sync --no-interaction
+
 schema-update:
-	$(CORE_WEB_EXEC) php bin/console doctrine:schema:update --force --no-interaction
+	@echo "schema-update foi desativado: use migrations-status, migrations-migrate e schema-check." >&2
+	@exit 2
 
 fixtures-load:
 	$(CORE_WEB_EXEC) php bin/console doctrine:fixtures:load --no-interaction
