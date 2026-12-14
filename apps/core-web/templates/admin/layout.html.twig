@@ -21,38 +21,38 @@
             <twig:ux:icon name="tabler:layout-dashboard"/> Dashboard
         </a>
     </li>
-    <li class="nav-item">
-        <a class="nav-link" href="{{ path('admin_manager_portal') }}">
-            <twig:ux:icon name="tabler:user-check"/> Gestor
-        </a>
-    </li>
     <li class="nav-item dropdown">
-        <a class="nav-link dropdown-toggle {{ _route starts with 'admin_education_' or _route starts with 'admin_health_' ? 'active' }}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <twig:ux:icon name="tabler:category"/> Modulos
-        </a>
-        <ul class="dropdown-menu">
-            <li>
-                <a class="dropdown-item" href="{{ path('admin_education_hub') }}">
-                    <twig:ux:icon name="tabler:school"/> Educacao
-                </a>
-            </li>
-            <li>
-                <a class="dropdown-item" href="{{ path('admin_health_hub') }}">
-                    <twig:ux:icon name="tabler:stethoscope"/> Saude
-                </a>
-            </li>
-            <li>
-                <a class="dropdown-item" href="{{ path('admin_driver_login_branding') }}">Logo do motorista</a>
-            </li>
-            <li>
-                <a class="dropdown-item" href="{{ path('admin_supervisor_login_branding') }}">Logo do supervisor</a>
-            </li>
+        <button id="admin-management-menu" class="nav-link dropdown-toggle{{ _route starts with 'admin_supervisor_registration_' or _route starts with 'admin_manager_' ? ' active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <twig:ux:icon name="tabler:user-check"/> Gestão
+        </button>
+        <ul class="dropdown-menu" aria-labelledby="admin-management-menu">
+            <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'usuarios-internos'}) }}">Usuários internos</a></li>
+            <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'monitores'}) }}">Supervisores</a></li>
+            <li><a class="dropdown-item" href="{{ path('admin_manager_portal') }}">Solicitações de gestores</a></li>
+            <li><a class="dropdown-item" href="{{ path('admin_supervisor_registration_index') }}">Solicitações de supervisores</a></li>
         </ul>
     </li>
     <li class="nav-item">
         <a class="nav-link {{ _route starts with 'admin_operations_' ? 'active' }}" href="{{ path('admin_operations_hub') }}">
-            <twig:ux:icon name="tabler:building-warehouse"/> Base
+            <twig:ux:icon name="tabler:building-warehouse"/> Operacional
         </a>
+    </li>
+    <li class="nav-item dropdown">
+        <a id="admin-modules-menu" class="nav-link dropdown-toggle {{ _route starts with 'admin_education_' or _route starts with 'admin_health_' ? 'active' }}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <twig:ux:icon name="tabler:category"/> Módulos
+        </a>
+        <ul class="dropdown-menu" aria-labelledby="admin-modules-menu">
+            <li>
+                <a class="dropdown-item" href="{{ path('admin_education_hub') }}">
+                    <twig:ux:icon name="tabler:school"/> Educação
+                </a>
+            </li>
+            <li>
+                <a class="dropdown-item" href="{{ path('admin_health_hub') }}">
+                    <twig:ux:icon name="tabler:stethoscope"/> Saúde
+                </a>
+            </li>
+        </ul>
     </li>
     <li class="nav-item">
         <a class="nav-link {{ _route starts with 'admin_post_' ? 'active' }}" href="{{ path('admin_post_index') }}">
@@ -66,15 +66,26 @@
     </li>
     {% endif %}
     {% if is_granted('ROLE_INSTITUTIONAL_CONTENT_EDITOR') %}
-        {% set managesLayout = _route in ['admin_blog_public_content', 'admin_hub_public_content', 'admin_module_public_content'] %}
+        {% set managesLayout = _route in ['admin_blog_public_content', 'admin_hub_public_content', 'admin_module_public_content', 'admin_driver_login_branding', 'admin_supervisor_login_branding'] %}
         <li class="nav-item dropdown">
             <button id="admin-settings-menu" class="nav-link dropdown-toggle{{ managesLayout ? ' active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <twig:ux:icon name="tabler:settings"/> Configurações
             </button>
             <ul class="dropdown-menu" aria-labelledby="admin-settings-menu">
+                <li><span class="dropdown-header">Layout</span></li>
                 <li>
-                    <a class="dropdown-item{{ managesLayout ? ' active' }}" href="{{ path('admin_blog_public_content') }}"{% if managesLayout %} aria-current="{{ _route == 'admin_blog_public_content' ? 'page' : 'true' }}"{% endif %}>Gestão de layout</a>
+                    <a class="dropdown-item{{ _route == 'admin_blog_public_content' ? ' active' }}" href="{{ path('admin_blog_public_content') }}"{% if _route == 'admin_blog_public_content' %} aria-current="page"{% endif %}>Gestão de layout — Mural</a>
                 </li>
+                <li>
+                    <a class="dropdown-item{{ _route == 'admin_hub_public_content' ? ' active' }}" href="{{ path('admin_hub_public_content') }}"{% if _route == 'admin_hub_public_content' %} aria-current="page"{% endif %}>Hub de Módulos</a>
+                </li>
+                <li>
+                    <a class="dropdown-item{{ _route == 'admin_module_public_content' ? ' active' }}" href="{{ path('admin_module_public_content') }}"{% if _route == 'admin_module_public_content' %} aria-current="page"{% endif %}>Páginas dos módulos</a>
+                </li>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <li><a class="dropdown-item{{ _route == 'admin_driver_login_branding' ? ' active' }}" href="{{ path('admin_driver_login_branding') }}"{% if _route == 'admin_driver_login_branding' %} aria-current="page"{% endif %}>Logo do motorista</a></li>
+                    <li><a class="dropdown-item{{ _route == 'admin_supervisor_login_branding' ? ' active' }}" href="{{ path('admin_supervisor_login_branding') }}"{% if _route == 'admin_supervisor_login_branding' %} aria-current="page"{% endif %}>Logo do supervisor</a></li>
+                {% endif %}
             </ul>
         </li>
     {% endif %}
