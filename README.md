@@ -121,10 +121,20 @@ Variaveis de ambiente relevantes:
 - `make core-web-composer`: reinstala dependencias PHP com Composer no container.
 - `make core-web-console`: executa `php bin/console` no container para complementar com argumentos manuais.
 - `make db-create`: cria o banco configurado se ainda nao existir.
-- `make schema-update`: aplica o schema atual do Doctrine no PostgreSQL.
+- `make migrations-status`: mostra a versão aplicada e as migrações pendentes.
+- `make migrations-migrate`: aplica somente as migrações versionadas, com confirmação operacional.
+- `make migrations-validate`: falha se houver pendência ou versão desconhecida.
+- `make schema-check`: valida o mapeamento e o banco sem aplicar alterações.
+- `make schema-update`: encerra com erro e orienta o uso das migrações; este alvo não altera dados.
 - `make fixtures-load`: recarrega os fixtures demo do Core.
 - `make cache-clear`: limpa o cache Symfony.
 - `make sync-events`: consulta os ultimos eventos persistidos em `sync_event`.
+
+Uma imagem do Core não cria banco, schema, migrações ou fixtures automaticamente. Para um banco novo e
+autorizado, crie a base com `make db-create`, revise `make migrations-status`, aplique
+`make migrations-migrate` e valide com `make migrations-validate` e `make schema-check`. A carga de
+fixtures continua separada e deve ser restrita a ambiente de desenvolvimento. Em banco existente,
+siga [o procedimento de adoção](apps/core-web/migrations/README.md); não use `schema-update --force`.
 
 Aliases legados disponiveis:
 
