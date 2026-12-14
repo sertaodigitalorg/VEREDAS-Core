@@ -1,0 +1,55 @@
+<div class="row g-4 align-items-start" {{ stimulus_controller('login') }}>
+    <div class="{{ loginContent.showSideBlock == '1' ? 'col-md-6 col-lg-5' : 'col-sm-7 col-lg-5 mx-auto' }}">
+        <div class="login-panel">
+            <div class="well">
+                <form action="{{ path('security_login') }}" method="post">
+                    <fieldset>
+                        <legend><twig:ux:icon name="tabler:lock"/> {{ 'title.login'|trans }}</legend>
+                        <div class="mb-3">
+                            <label class="form-label" for="username">{{ 'label.username'|trans }}</label>
+                            <input class="form-control" id="username" name="_username" required="required" type="text" value="{{ last_username|default('') }}" autocomplete="username">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="password">{{ 'label.password'|trans }}</label>
+                            <div class="input-group">
+                                <input class="form-control" {{ stimulus_target('login', 'password') }} id="password" name="_password" required="required" type="password" autocomplete="current-password">
+                                <button class="btn btn-primary" type="button" {{ stimulus_action('login', 'togglePasswordInputType') }}><twig:ux:icon name="tabler:eye" aria-hidden="false" aria-label="Toggle password visibility"/></button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            <input class="form-check-input" id="remember_me" name="_remember_me" type="checkbox" checked>
+                            <label class="form-check-label" for="remember_me">{{ 'label.remember_me'|trans }}</label>
+                        </div>
+
+                        <input type="hidden" name="_target_path" value="{{ app.request ? app.request.query.get('redirect_to') : '' }}">
+                        <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+                        <button type="submit" class="btn btn-primary">
+                            <twig:ux:icon name="tabler:login"/> {{ 'action.sign_in'|trans }}
+                        </button>
+                    </fieldset>
+                </form>
+            </div>
+
+            <div class="login-brand mt-3">
+                {% if loginContent.logoMode == 'municipal' and loginContent.image %}
+                    <img src="{{ loginContent.image }}" alt="{{ loginContent.imageAlt }}" class="login-brand-logo" style="max-height: 72px; width: auto; object-fit: contain;">
+                {% else %}
+                    <img src="{{ asset('images/veredas-logo.png') }}" alt="{{ loginContent.imageAlt|default('Logo VEREDAS') }}" class="login-brand-logo">
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if loginContent.showSideBlock == '1' %}
+        <aside class="col-md-6 col-lg-7" aria-label="{{ loginContent.sideTitle }}">
+            <div class="content-card">
+                <p class="section-heading-eyebrow">{{ loginContent.sideTitle }}</p>
+                <div class="login-institutional-content">
+                    {{ loginContent.sideHtml|raw }}
+                </div>
+            </div>
+        </aside>
+    {% endif %}
+</div>
