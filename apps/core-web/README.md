@@ -6,6 +6,11 @@ Aplicacao Symfony principal do VEREDAS Core.
 
 O frontend do `core-web` usa Twig com Bootstrap como base visual. A interface foi ajustada para uma linguagem mais moderna de painel administrativo, inspirada em produtos como o Tabler, sem trocar a stack principal do Symfony.
 
+Todos os ícones Tabler usados pelos templates ficam versionados em
+`assets/icons/tabler`, com a licença correspondente no mesmo diretório. Novos
+ícones devem ser adicionados localmente e cobertos por `LocalIconCoverageTest`;
+a renderização da aplicação não pode depender do serviço remoto Iconify.
+
 ## O que esta pronto
 
 - autenticacao por formulario e usuarios demo;
