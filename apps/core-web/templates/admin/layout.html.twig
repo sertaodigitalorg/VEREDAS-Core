@@ -15,6 +15,7 @@
 {% endblock %}
 
 {% block header_navigation_links %}
+    {% if is_granted('ROLE_ADMIN') %}
     <li class="nav-item">
         <a class="nav-link {{ _route in ['admin_index', 'admin_dashboard'] ? 'active' }}" href="{{ path('admin_dashboard') }}">
             <twig:ux:icon name="tabler:layout-dashboard"/> Dashboard
@@ -63,6 +64,20 @@
             <twig:ux:icon name="tabler:cpu"/> IA
         </a>
     </li>
+    {% endif %}
+    {% if is_granted('ROLE_INSTITUTIONAL_CONTENT_EDITOR') %}
+        {% set managesLayout = _route in ['admin_blog_public_content', 'admin_hub_public_content'] %}
+        <li class="nav-item dropdown">
+            <button id="admin-settings-menu" class="nav-link dropdown-toggle{{ managesLayout ? ' active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <twig:ux:icon name="tabler:settings"/> Configurações
+            </button>
+            <ul class="dropdown-menu" aria-labelledby="admin-settings-menu">
+                <li>
+                    <a class="dropdown-item{{ managesLayout ? ' active' }}" href="{{ path('admin_blog_public_content') }}"{% if managesLayout %} aria-current="{{ _route == 'admin_blog_public_content' ? 'page' : 'true' }}"{% endif %}>Gestão de layout</a>
+                </li>
+            </ul>
+        </li>
+    {% endif %}
 {% endblock %}
 
 {% block header_navigation_extra_links %}{% endblock %}

@@ -1,0 +1,38 @@
+<div class="page-hero text-break">
+    {% if content.image %}
+        <img class="img-fluid mb-3" width="180" src="{{ content.image }}" alt="{{ content.imageAlt }}">
+    {% endif %}
+    <p class="section-heading-eyebrow">{{ content.eyebrow }}</p>
+    <h1>{{ content.title }}</h1>
+    <p class="page-intro mb-0">{{ content.description|nl2br }}</p>
+</div>
+
+{% for section in sections %}
+    <section class="content-card mb-4 text-break" id="hub-{{ section.key }}">
+        <div class="section-heading">
+            <div>
+                <p class="section-heading-eyebrow">{{ section.label }}</p>
+                <h2>{{ section.heading }}</h2>
+                <p class="section-heading-subtitle">{{ section.description|nl2br }}</p>
+            </div>
+        </div>
+        <div class="hero-grid">
+            {% for card in section.cards %}
+                <article class="feature-card" id="hub-card-{{ card.key }}">
+                    <div class="hub-card-icon"><twig:ux:icon name="{{ card.icon }}"/></div>
+                    <h3>{{ card.title }}</h3>
+                    <p class="page-intro">{{ card.description|nl2br }}</p>
+                    {% if card.route %}
+                        <a class="btn btn-outline-secondary" href="{{ path(card.route) }}">{{ card.action }}</a>
+                    {% elseif card.url %}
+                        <a class="btn btn-outline-secondary" href="{{ card.url }}" target="_blank" rel="noopener noreferrer">{{ card.action }}</a>
+                    {% else %}
+                        <p class="empty-state-card">Canal indisponível neste ambiente.</p>
+                    {% endif %}
+                </article>
+            {% else %}
+                <p class="empty-state-card">Nenhum cartão disponível nesta seção.</p>
+            {% endfor %}
+        </div>
+    </section>
+{% endfor %}

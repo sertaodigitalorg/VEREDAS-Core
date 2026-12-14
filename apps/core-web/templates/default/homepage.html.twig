@@ -2,6 +2,8 @@
 
 {% block body_id 'homepage' %}
 
+{% block app_install %}{{ include('default/_public_install.html.twig') }}{% endblock %}
+
 {#
     the homepage is a special page which displays neither a header nor a footer.
     this is done with the 'trick' of defining empty Twig blocks without any content

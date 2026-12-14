@@ -38,6 +38,8 @@ class User extends AbstractEducationEntity implements UserInterface, PasswordAut
     final public const ROLE_ADMIN = 'ROLE_ADMIN';
     final public const ROLE_SUPERVISOR = 'ROLE_SUPERVISOR';
     final public const ROLE_MANAGER = 'ROLE_MANAGER';
+    final public const ROLE_OPERATIONS_TECHNICIAN = 'ROLE_OPERATIONS_TECHNICIAN';
+    final public const ROLE_INSTITUTIONAL_CONTENT_EDITOR = 'ROLE_INSTITUTIONAL_CONTENT_EDITOR';
 
     public function canManageOperations(): bool
     {
