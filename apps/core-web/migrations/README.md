@@ -27,6 +27,10 @@ revogação auditadas. Ela depende das organizações, dos motoristas e dos veí
 proteção contra sobreposição é serializada na aplicação PostgreSQL; consultas e histórico permanecem
 preservados após expiração ou revogação.
 
+`Version20261214204000` cria sessões operacionais distintas das sessões de autenticação. A abertura
+liga o checklist à sessão, enquanto índices parciais PostgreSQL impedem duas sessões ativas para o
+mesmo motorista ou veículo. O histórico permanece após devolução.
+
 Em um banco existente:
 
 1. faça e valide um backup e registre o SHA da candidata;

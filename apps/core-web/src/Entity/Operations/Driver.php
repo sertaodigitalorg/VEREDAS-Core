@@ -63,6 +63,10 @@ class Driver extends AbstractEducationEntity implements PasswordAuthenticatedUse
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Vehicle $currentVehicle = null;
 
+    #[ORM\ManyToOne(targetEntity: DriverAllocation::class)]
+    #[ORM\JoinColumn(name: 'current_allocation_id', nullable: true, onDelete: 'SET NULL')]
+    private ?DriverAllocation $currentAllocation = null;
+
     #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
     private ?string $passwordHash = null;
 
@@ -218,6 +222,16 @@ class Driver extends AbstractEducationEntity implements PasswordAuthenticatedUse
     public function setCurrentVehicle(?Vehicle $currentVehicle): void
     {
         $this->currentVehicle = $currentVehicle;
+    }
+
+    public function getCurrentAllocation(): ?DriverAllocation
+    {
+        return $this->currentAllocation;
+    }
+
+    public function setCurrentAllocation(?DriverAllocation $currentAllocation): void
+    {
+        $this->currentAllocation = $currentAllocation;
     }
 
     public function getPassword(): ?string

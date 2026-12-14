@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of the Symfony package.
+ *
+ * (c) Fabien Potencier <fabien@symfony.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 namespace App\Entity\Operations;
 
 use Doctrine\DBAL\Types\Types;
@@ -21,6 +30,10 @@ class DriverVehicleChecklist
     #[ORM\ManyToOne(targetEntity: Vehicle::class)]
     #[ORM\JoinColumn(nullable: false)]
     private ?Vehicle $vehicle = null;
+
+    #[ORM\OneToOne(targetEntity: OperationalDriverSession::class)]
+    #[ORM\JoinColumn(name: 'operational_session_id', nullable: true, unique: true, onDelete: 'SET NULL')]
+    private ?OperationalDriverSession $operationalSession = null;
 
     #[ORM\Column(type: Types::STRING, length: 32, unique: true)]
     private string $storageKey = '';
@@ -85,6 +98,16 @@ class DriverVehicleChecklist
     public function setVehicle(Vehicle $vehicle): void
     {
         $this->vehicle = $vehicle;
+    }
+
+    public function getOperationalSession(): ?OperationalDriverSession
+    {
+        return $this->operationalSession;
+    }
+
+    public function setOperationalSession(?OperationalDriverSession $operationalSession): void
+    {
+        $this->operationalSession = $operationalSession;
     }
 
     public function getStorageKey(): string

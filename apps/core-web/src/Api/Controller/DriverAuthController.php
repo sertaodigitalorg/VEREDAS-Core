@@ -17,6 +17,7 @@ use App\Entity\Operations\DriverSession;
 use App\Entity\Operations\DriverVehicleChecklist;
 use App\Entity\Operations\Vehicle;
 use App\Service\DriverSessionAuthenticator;
+use App\Service\OperationalDriverSessionManager;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -219,6 +220,7 @@ final class DriverAuthController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         DriverSessionAuthenticator $authenticator,
+        OperationalDriverSessionManager $operationalSessions,
     ): JsonResponse {
         if ($request->isMethod('OPTIONS')) {
             return $this->preflight($request);
@@ -241,7 +243,7 @@ final class DriverAuthController extends AbstractController
         }
 
         $assignment = $entityManager->wrapInTransaction(
-            function (EntityManagerInterface $entityManager) use ($driver, $vehicleId): array {
+            function (EntityManagerInterface $entityManager) use ($driver, $vehicleId, $operationalSessions): array {
                 $lockedDriver = $entityManager->find(Driver::class, $driver->getId(), LockMode::PESSIMISTIC_WRITE);
                 if (!$lockedDriver instanceof Driver) {
                     return ['error' => 'Motorista invalido.', 'status' => 401];
@@ -259,6 +261,7 @@ final class DriverAuthController extends AbstractController
 
                 if (null === $vehicleId) {
                     $lockedDriver->setCurrentVehicle(null);
+                    $lockedDriver->setCurrentAllocation(null);
                     $lockedDriver->touch();
 
                     return ['message' => 'Veiculo removido da utilizacao atual.', 'vehicle' => null];
@@ -278,8 +281,14 @@ final class DriverAuthController extends AbstractController
                 if (!$lockedDriver->canDriveCategory($vehicle->getRequiredCnhCategory())) {
                     return ['error' => 'A categoria da CNH do motorista não é compatível com o veículo.', 'status' => 422];
                 }
+                try {
+                    [, $allocation] = $operationalSessions->assertEligible($lockedDriver, $vehicle);
+                } catch (\DomainException $exception) {
+                    return ['error' => $exception->getMessage(), 'status' => 422];
+                }
 
                 $lockedDriver->setCurrentVehicle($vehicle);
+                $lockedDriver->setCurrentAllocation($allocation);
                 $lockedDriver->touch();
 
                 return ['message' => 'Veiculo associado ao motorista.', 'vehicle' => $vehicle];

@@ -229,6 +229,14 @@ A expiração e a revogação impedem o início de novas atribuições/sessões 
 há entidade de sessão operacional nesta fundação; a revogação não altera checklists ou sessões já
 iniciadas, conforme a delimitação da issue #24.
 
+### Sessões operacionais
+
+A sessão operacional é independente da autenticação do motorista e do checklist de evidências. A
+retirada abre uma ocorrência para motorista, veículo e escopo organizacional; a devolução encerra e
+preserva a ocorrência. Aberturas usam concessão/lotação vigente, validam CNH e categoria, e bloqueiam
+concorrência por motorista e veículo com ordem determinística de bloqueios no PostgreSQL e índices
+parciais exclusivos. Revogação ou expiração bloqueia novas aberturas sem encerrar sessões históricas.
+
 ## Documentacao
 
 - documentacao geral do workspace: [VEREDAS principal](https://github.com/sertaodigitalorg/VEREDAS/blob/main/README.md)

@@ -13,7 +13,14 @@ namespace App\Tests\Api\Controller;
 
 use App\Entity\Operations\Driver;
 use App\Entity\Operations\DriverVehicleChecklist;
+use App\Entity\Operations\OperationalDriverSession;
 use App\Entity\Operations\Vehicle;
+use App\Entity\Organization\AuthorizationGrant;
+use App\Entity\User;
+use App\Repository\UserRepository;
+use App\Service\AuthorizationGrantManager;
+use App\Service\DriverOrganizationManager;
+use App\Service\OrganizationManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -297,6 +304,10 @@ final class DriverAuthControllerTest extends WebTestCase
 
         $checklist = $this->entityManager->getRepository(DriverVehicleChecklist::class)->find($departurePayload['id']);
         self::assertInstanceOf(DriverVehicleChecklist::class, $checklist);
+        $operationalSession = $checklist->getOperationalSession();
+        self::assertInstanceOf(OperationalDriverSession::class, $operationalSession);
+        self::assertTrue($operationalSession->isActive());
+        self::assertSame($departurePayload['operationalSessionId'], $operationalSession->getId());
         $this->checklistStorageKeys[] = $checklist->getStorageKey();
         self::assertArrayHasKey('selfie', $checklist->getDeparturePhotos());
         $trunkMetadata = $checklist->getDeparturePhotoMetadata()['trunk'];
@@ -349,6 +360,9 @@ final class DriverAuthControllerTest extends WebTestCase
         self::assertInstanceOf(DriverVehicleChecklist::class, $storedChecklist);
         self::assertSame($photoMetadata['hood']['capturedAt'], $storedChecklist->getReturnPhotoMetadata()['hood']['capturedAt']);
         self::assertNull($storedChecklist->getReturnPhotoMetadata()['hood']['location']);
+        $this->entityManager->refresh($operationalSession);
+        self::assertFalse($operationalSession->isActive());
+        self::assertNotNull($operationalSession->getEndedAt());
         $returnPhotos = $storedChecklist->getReturnPhotos();
         self::assertNotNull($returnPhotos);
         self::assertCount(6, $returnPhotos);
@@ -417,6 +431,57 @@ final class DriverAuthControllerTest extends WebTestCase
         self::assertStringContainsString('categoria', mb_strtolower($this->responsePayload()['message']));
     }
 
+    public function testRevokedHomeGrantBlocksNewAssignmentAndOperationalDeparture(): void
+    {
+        $driver = $this->createDriver();
+        $vehicle = $this->createVehicle('Ativo', true);
+        $driver->setCurrentVehicle($vehicle);
+        $this->entityManager->flush();
+        $grant = $this->entityManager->getRepository(AuthorizationGrant::class)->findOneBy([
+            'organization' => $driver->getOrganization(),
+            'action' => 'driver_create',
+            'module' => 'education',
+            'resource' => 'driver',
+        ]);
+        self::assertInstanceOf(AuthorizationGrant::class, $grant);
+        $author = static::getContainer()->get(UserRepository::class)->findOneByUsername('jane_admin');
+        self::assertInstanceOf(User::class, $author);
+        static::getContainer()->get(AuthorizationGrantManager::class)->revoke($grant, $author);
+
+        $this->jsonRequest('POST', '/api/v1/driver/auth/login', [
+            'identifier' => $driver->getUsername(),
+            'password' => 'senha-segura-123',
+        ]);
+        $server = [
+            'HTTP_AUTHORIZATION' => 'Bearer '.$this->responsePayload()['accessToken'],
+            'HTTP_ORIGIN' => 'http://localhost:4402',
+        ];
+        $this->client->request(
+            'POST',
+            '/api/v1/driver/auth/vehicle',
+            server: $server + ['CONTENT_TYPE' => 'application/json'],
+            content: json_encode(['vehicleId' => $vehicle->getId()], \JSON_THROW_ON_ERROR),
+        );
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('concessão', mb_strtolower($this->responsePayload()['message']));
+
+        $metadata = array_fill_keys(
+            ['trunk', 'hood', 'rightSide', 'leftSide', 'front', 'odometer'],
+            ['capturedAt' => '2026-12-05T14:05:00.123Z', 'location' => null],
+        );
+        $metadata['selfie'] = $metadata['front'];
+        $this->client->request(
+            'POST',
+            '/api/v1/driver/checklists/departure',
+            parameters: ['odometerKm' => '120', 'photoMetadata' => json_encode($metadata, \JSON_THROW_ON_ERROR)],
+            files: $this->uploadedPhotos(includeSelfie: true),
+            server: $server,
+        );
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('concessão', mb_strtolower($this->responsePayload()['message']));
+        self::assertNull($this->entityManager->getRepository(OperationalDriverSession::class)->findOneBy(['driver' => $driver]));
+    }
+
     public function testInvalidCredentialsAndForeignOriginAreRejected(): void
     {
         $this->createDriver();
@@ -449,6 +514,22 @@ final class DriverAuthControllerTest extends WebTestCase
         $driver->setPasswordHash($passwordHasher->hashPassword($driver, 'senha-segura-123'));
 
         $this->entityManager->persist($driver);
+        $this->entityManager->flush();
+        $organizations = static::getContainer()->get(OrganizationManager::class);
+        $author = static::getContainer()->get(UserRepository::class)->findOneByUsername('jane_admin');
+        self::assertInstanceOf(User::class, $author);
+        $type = $organizations->createType('driver_auth_'.bin2hex(random_bytes(3)), 'Tipo autenticação');
+        $organization = $organizations->create('Organização motorista', $type, null, $author);
+        static::getContainer()->get(AuthorizationGrantManager::class)->grant(
+            $author,
+            $organization,
+            'driver_create',
+            'education',
+            'driver',
+            $author,
+        );
+        $driver->setAdministrativeModule('education');
+        static::getContainer()->get(DriverOrganizationManager::class)->assign($driver, $organization, $author);
         $this->entityManager->flush();
 
         return $driver;

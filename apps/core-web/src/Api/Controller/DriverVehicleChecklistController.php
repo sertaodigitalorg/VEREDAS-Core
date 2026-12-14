@@ -15,6 +15,7 @@ use App\Entity\Operations\Driver;
 use App\Entity\Operations\DriverVehicleChecklist;
 use App\Entity\Operations\Vehicle;
 use App\Service\DriverSessionAuthenticator;
+use App\Service\OperationalDriverSessionManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\Clock;
@@ -89,6 +90,7 @@ final class DriverVehicleChecklistController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         DriverSessionAuthenticator $authenticator,
+        OperationalDriverSessionManager $operationalSessions,
     ): JsonResponse {
         if ($request->isMethod('OPTIONS')) {
             return $this->preflight($request);
@@ -151,9 +153,19 @@ final class DriverVehicleChecklistController extends AbstractController
         $checklist->setDeparturePhotos($storedPhotos);
         $checklist->setDeparturePhotoMetadata($metadata);
 
-        $entityManager->persist($checklist);
         try {
-            $entityManager->flush();
+            $entityManager->wrapInTransaction(
+                static function (EntityManagerInterface $manager) use ($operationalSessions, $driver, $vehicle, $checklist): void {
+                    $operationalSession = $operationalSessions->open($driver, $vehicle);
+                    $checklist->setOperationalSession($operationalSession);
+                    $manager->persist($checklist);
+                    $manager->flush();
+                },
+            );
+        } catch (\DomainException $exception) {
+            $this->removeStoredPhotos($checklist->getStorageKey(), $storedPhotos);
+
+            return $this->response($request, ['message' => $exception->getMessage()], 422);
         } catch (\Throwable $error) {
             $this->removeStoredPhotos($checklist->getStorageKey(), $storedPhotos);
             throw $error;
@@ -221,6 +233,7 @@ final class DriverVehicleChecklistController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         DriverSessionAuthenticator $authenticator,
+        OperationalDriverSessionManager $operationalSessions,
     ): JsonResponse {
         if ($request->isMethod('OPTIONS')) {
             return $this->preflight($request);
@@ -271,14 +284,16 @@ final class DriverVehicleChecklistController extends AbstractController
         $checklist->setReturnPhotoMetadata($metadata);
         $checklist->setReturnedAt(new \DateTimeImmutable());
         $driver->setCurrentVehicle(null);
+        $driver->setCurrentAllocation(null);
         $driver->touch();
 
         try {
-            $entityManager->wrapInTransaction(static function (EntityManagerInterface $manager) use ($checklist): void {
+            $entityManager->wrapInTransaction(static function (EntityManagerInterface $manager) use ($checklist, $operationalSessions, $driver): void {
                 $manager->flush();
                 $manager->createQuery('UPDATE '.DriverVehicleChecklist::class.' c SET c.latestLocation = NULL WHERE c.id = :id')
                     ->setParameter('id', $checklist->getId())
                     ->execute();
+                $operationalSessions->closeForDriver($driver);
             });
         } catch (\Throwable $error) {
             $this->removeStoredPhotos($checklist->getStorageKey(), $storedPhotos);
@@ -453,7 +468,7 @@ final class DriverVehicleChecklistController extends AbstractController
     }
 
     /**
-     * @return array<string, int|string>
+     * @return array<string, int|string|null>
      */
     private function openChecklistPayload(DriverVehicleChecklist $checklist): array
     {
@@ -465,6 +480,9 @@ final class DriverVehicleChecklistController extends AbstractController
             'vehiclePlate' => $vehicle?->getPlate() ?? '',
             'departureOdometerKm' => $checklist->getDepartureOdometerKm(),
             'departureAt' => $checklist->getDepartureAt()->format(\DATE_ATOM),
+            'operationalSessionId' => $checklist->getOperationalSession()?->getId(),
+            'operationalOccurrence' => $checklist->getOperationalSession()?->getOccurrence(),
+            'organizationId' => $checklist->getOperationalSession()?->getOrganization()->getId(),
         ];
     }
 
