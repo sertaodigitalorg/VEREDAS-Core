@@ -326,6 +326,11 @@ final class DriverAuthControllerTest extends WebTestCase
         );
         self::assertResponseStatusCodeSame(409);
 
+        Clock::set(new MockClock('2031-01-01T03:00:00+00:00'));
+        $this->client->request('GET', '/api/v1/driver/checklists/current', server: $server);
+        self::assertResponseIsSuccessful();
+        self::assertSame($departurePayload['id'], $this->responsePayload()['checklist']['id']);
+
         $this->client->request(
             'POST',
             '/api/v1/driver/checklists/return',

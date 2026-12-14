@@ -65,8 +65,8 @@ final class RegistryController extends AbstractController
     public function operationsHub(): Response
     {
         return $this->renderHub(
-            'Base Operacional',
-            'Cadastros estruturantes compartilhados entre educacao e demais modulos do VEREDAS Core.',
+            'Operacional',
+            'Cadastros e atalhos compartilhados entre educacao e demais modulos do VEREDAS Core.',
             'Cadastros comuns',
             'admin_operations_registry',
             $this->catalog->shared(),
@@ -116,6 +116,7 @@ final class RegistryController extends AbstractController
             'rows' => $this->buildRegistryRows($paginator->getResults(), $registry),
             'indexRoute' => 'admin_education_registry',
             'newRoute' => 'admin_education_registry_new',
+            'showRoute' => 'admin_education_registry_show',
             'editRoute' => 'admin_education_registry_edit',
             'inactivateRoute' => 'admin_education_registry_inactivate',
             'hubRoute' => 'admin_education_hub',
@@ -132,6 +133,12 @@ final class RegistryController extends AbstractController
         $record = $this->instantiateRegistryEntity($registry);
 
         return $this->handleRegistryForm($request, $entityManager, $registry, $record, true, 'admin_education_registry', 'admin_education_registry_inactivate');
+    }
+
+    #[Route('/education/{slug}/{id}', name: 'admin_education_registry_show', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET'])]
+    public function educationShow(EntityManagerInterface $entityManager, string $slug, int $id): Response
+    {
+        return $this->renderRegistryDetails($entityManager, $this->findEducationRegistry($slug), $id, 'admin_education_registry', 'admin_education_registry_edit');
     }
 
     #[Route('/education/{slug}/{id}/edit', name: 'admin_education_registry_edit', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET', 'POST'])]
@@ -184,7 +191,7 @@ final class RegistryController extends AbstractController
         if (!isset($registry['entity'])) {
             return $this->renderResource(
                 $registry,
-                'Base Operacional',
+                'Operacional',
                 'admin_operations_hub',
             );
         }
@@ -206,6 +213,7 @@ final class RegistryController extends AbstractController
             'rows' => $this->buildRegistryRows($paginator->getResults(), $registry),
             'indexRoute' => 'admin_operations_registry',
             'newRoute' => 'admin_operations_registry_new',
+            'showRoute' => 'admin_operations_registry_show',
             'editRoute' => 'admin_operations_registry_edit',
             'inactivateRoute' => 'admin_operations_registry_inactivate',
             'hubRoute' => 'admin_operations_hub',
@@ -223,6 +231,12 @@ final class RegistryController extends AbstractController
         $record = $this->instantiateRegistryEntity($registry);
 
         return $this->handleRegistryForm($request, $entityManager, $registry, $record, true, 'admin_operations_registry', 'admin_operations_registry_inactivate', 'operations_inactivate');
+    }
+
+    #[Route('/base-operacional/{slug}/{id}', name: 'admin_operations_registry_show', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET'])]
+    public function operationsShow(EntityManagerInterface $entityManager, string $slug, int $id): Response
+    {
+        return $this->renderRegistryDetails($entityManager, $this->findSharedRegistry($slug), $id, 'admin_operations_registry', 'admin_operations_registry_edit');
     }
 
     #[Route('/base-operacional/{slug}/{id}/edit', name: 'admin_operations_registry_edit', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET', 'POST'])]
@@ -289,6 +303,7 @@ final class RegistryController extends AbstractController
             'rows' => $this->buildRegistryRows($paginator->getResults(), $registry),
             'indexRoute' => 'admin_health_registry',
             'newRoute' => 'admin_health_registry_new',
+            'showRoute' => 'admin_health_registry_show',
             'editRoute' => 'admin_health_registry_edit',
             'inactivateRoute' => 'admin_health_registry_inactivate',
             'hubRoute' => 'admin_health_hub',
@@ -305,6 +320,12 @@ final class RegistryController extends AbstractController
         $record = $this->instantiateRegistryEntity($registry);
 
         return $this->handleRegistryForm($request, $entityManager, $registry, $record, true, 'admin_health_registry', 'admin_health_registry_inactivate');
+    }
+
+    #[Route('/health/{slug}/{id}', name: 'admin_health_registry_show', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET'])]
+    public function healthShow(EntityManagerInterface $entityManager, string $slug, int $id): Response
+    {
+        return $this->renderRegistryDetails($entityManager, $this->findHealthRegistry($slug), $id, 'admin_health_registry', 'admin_health_registry_edit');
     }
 
     #[Route('/health/{slug}/{id}/edit', name: 'admin_health_registry_edit', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET', 'POST'])]
@@ -375,6 +396,41 @@ final class RegistryController extends AbstractController
             'hubTitle' => $hubTitle,
             'hubRoute' => $hubRoute,
         ]);
+    }
+
+    /**
+     * @param array<string, mixed> $registry
+     */
+    private function renderRegistryDetails(EntityManagerInterface $entityManager, array $registry, int $id, string $indexRoute, string $editRoute): Response
+    {
+        $record = $this->findRegistryEntity($entityManager, $registry, $id);
+        $fields = [];
+        foreach ($registry['fields'] as $field) {
+            $type = $field['type'] ?? 'text';
+            if ('password' === $type) {
+                continue;
+            }
+
+            $value = 'isActive' === $field['property'] ? $record->isActive() : $this->readEntityPath($record, $field['property']);
+            if ('entity' === $type && null !== $value) {
+                $value = $this->readEntityPath($value, $field['choice_label'] ?? 'id');
+            } elseif ('roles' === $type) {
+                $labels = array_flip($field['choices'] ?? []);
+                $value = implode(', ', array_map(static fn (string $role): string => $labels[$role] ?? $role, $value));
+            } elseif ('datetime' === $type && $value instanceof \DateTimeInterface) {
+                $value = $value->format('d/m/Y H:i');
+            }
+
+            $fields[] = ['label' => $field['label'], 'value' => $this->formatEntityValue($value)];
+        }
+
+        return $this->render('admin/registry/show.html.twig', [
+            'registry' => $registry,
+            'record' => $record,
+            'fields' => $fields,
+            'indexRoute' => $indexRoute,
+            'editRoute' => $editRoute,
+        ], new Response(headers: ['Cache-Control' => 'private, no-store']));
     }
 
     /**
@@ -584,7 +640,10 @@ final class RegistryController extends AbstractController
         /** @var class-string<AbstractEducationEntity>|null $class */
         $class = $registry['entity'] ?? null;
 
-        if (null === $class || !is_a($class, AbstractEducationEntity::class, true)) {
+        if (null === $class) {
+            throw $this->createNotFoundException('Este cadastro ainda nao esta disponivel.');
+        }
+        if (!is_a($class, AbstractEducationEntity::class, true)) {
             throw new \LogicException('Cadastro de educacao sem entidade configurada.');
         }
 
@@ -593,8 +652,11 @@ final class RegistryController extends AbstractController
 
     private function findRegistryEntity(EntityManagerInterface $entityManager, array $registry, int $id): AbstractEducationEntity
     {
-        /** @var class-string<AbstractEducationEntity> $class */
-        $class = $registry['entity'];
+        /** @var class-string<AbstractEducationEntity>|null $class */
+        $class = $registry['entity'] ?? null;
+        if (null === $class) {
+            throw $this->createNotFoundException('Este cadastro ainda nao esta disponivel.');
+        }
         $record = $entityManager->find($class, $id);
 
         if (!$record instanceof AbstractEducationEntity) {
