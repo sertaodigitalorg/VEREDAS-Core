@@ -20,4 +20,23 @@ Core: Symfony/Doctrine/PostgreSQL; leia README, Makefile, migrações, entidades
 
 ## DoD e gate local — VEREDAS#83
 
-Aplicar a política institucional em https://github.com/sertaodigitalorg/VEREDAS/blob/chore/issue-83-governanca-dod-gate-local/docs/definition-of-done-gate-local.md (fonte técnica no Workspace; verificar versão aprovada). Para mudanças de software, registrar testes unitários e funcionais **locais** e demais verificações conforme impacto, no SHA exato, com comandos, ambiente, resultados e evidências sanitizadas. Falha, skip ou teste não executado não é PASS. Para documentação pura, justificar N/A e validar a documentação. Atualizar documentações/manuais/ADRs/notas e checar impactos entre Core, PWA, Edge e Workspace; marcar PENDING_SYNC no Acervo/GPT_SOURCE/Source Pack se não confirmado. Branch de trabalho `<tipo>/issue-<numero>-<descricao>` para PR em community; revisão, CI e homologação mantêm suas aprovações separadas. Nenhum deploy/merge automático.
+Siga a [política institucional aprovada em VEREDAS#83](https://github.com/sertaodigitalorg/VEREDAS/issues/83), cujo caminho canônico é
+`sertaodigitalorg/VEREDAS/docs/definition-of-done-gate-local.md`. Aplique-a às novas
+issues e entregas em desenvolvimento, sem reabrir automaticamente entregas
+concluídas. Antes do encaminhamento para homologação:
+
+- para software, valide localmente testes unitários e funcionais, regressão e os
+  itens de integração, segurança, migração, build, offline e hardware conforme o
+  impacto;
+- registre o SHA exato, ambiente, comandos, resultados e evidências sanitizadas;
+- cubra casos positivos e negativos; falha, skip ou teste não executado não é
+  PASS;
+- para documentação pura, justifique N/A dos testes de software e execute a
+  validação documental;
+- atualize documentação técnica/funcional, manuais, ADRs, notas de versão e base
+  de conhecimento, com links e versões ou N/A por classe; registre PENDING_SYNC
+  para Acervo, GPT_SOURCE ou Source Pack quando a fonte MASTER não for acessível.
+
+Use branch `<tipo>/issue-<numero>-<descricao>` e PR para `community`; preserve
+as regras de promoção da VEREDAS#45. CI, revisão, homologação, merge e deploy
+continuam sendo aprovações distintas. A validação HTTPS é pós-publicação.

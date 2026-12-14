@@ -74,4 +74,32 @@ as fontes autorizadas aplicáveis.
 
 ## Definition of Done e gate local (#83)
 
-A [política central no Workspace](https://github.com/sertaodigitalorg/VEREDAS/blob/chore/issue-83-governanca-dod-gate-local/docs/definition-of-done-gate-local.md) vale para novas issues e entregas ainda em desenvolvimento, sem reabrir automaticamente entregas encerradas. Antes de considerar um PR pronto para homologação, exigir gate local com testes **unitários e funcionais** de software, testes complementares por impacto, cenários positivos/negativos, SHA/ambiente/comandos/resultados e evidências sanitizadas. Falha, skip e não execução não configuram PASS. Documentação pura deve validar referências e justificar N/A de testes de software. Atualizar manuais/documentação/ADRs/notas/conhecimento com links e versões, indicando PENDING_SYNC para fontes inacessíveis. PR de trabalho usa branch `<tipo>/issue-<numero>-<descricao>` originada de community; título identifica número e nome da issue central, corpo traz `Issues: sertaodigitalorg/VEREDAS#<numero>` e `Refs sertaodigitalorg/VEREDAS#<numero>`. Gate pré-publicação não substitui revisões/CI, não exige deploy prévio e não altera a regra #45 de reutilização da issue `Publicação:` nas promoções.
+A [política estável em VEREDAS#83](https://github.com/sertaodigitalorg/VEREDAS/issues/83),
+no caminho canônico
+`sertaodigitalorg/VEREDAS/docs/definition-of-done-gate-local.md`, vale para novas
+issues e entregas ainda em desenvolvimento, sem reabrir automaticamente
+entregas encerradas.
+
+Antes de encaminhar um PR para homologação, exija:
+
+- testes unitários e funcionais **locais** de software e verificações de
+  regressão, integração, segurança, migração, build, offline e hardware
+  conforme impacto;
+- casos positivos e negativos; falha, skip ou teste não executado não é PASS;
+- SHA exato, ambiente, comandos, resultados e evidências sanitizadas;
+- documentação técnica/funcional, manuais, ADRs, notas de versão e base de
+  conhecimento com links e versões ou N/A justificado por classe;
+- PENDING_SYNC para Acervo, GPT_SOURCE ou Source Pack quando a fonte MASTER não
+  puder ser verificada.
+
+Uma entrega exclusivamente documental justifica o N/A dos testes de software,
+mas executa `python scripts\validate_governance_docs.py --self-test` e valida
+referências, exemplos e formatos. O PR de trabalho usa branch
+`<tipo>/issue-<numero>-<descricao>` originada de `community`, título
+`#<numero> - [Componente] <título>` e corpo com
+`Issues: sertaodigitalorg/VEREDAS#<numero>` e
+`Refs: sertaodigitalorg/VEREDAS#<numero>`.
+
+O gate local não substitui revisão ou CI, não autoriza merge/deploy e não exige
+validação HTTPS antes da publicação. A regra da VEREDAS#45 de reutilizar a
+mesma issue `Publicação:` nas duas promoções permanece inalterada.

@@ -26,4 +26,25 @@ Consulte [Governança de contribuições](../docs/governanca-contribuicoes.md).
 
 ## DoD e gate local (#83)
 
-Política oficial: https://github.com/sertaodigitalorg/VEREDAS/blob/chore/issue-83-governanca-dod-gate-local/docs/definition-of-done-gate-local.md. Em novas issues e entregas em desenvolvimento, proponha branch `<tipo>/issue-<numero>-<descricao>`; use no título do PR `#<numero> - [Componente] <título real da issue central>` e no corpo `Issues: sertaodigitalorg/VEREDAS#<numero>` e `Refs sertaodigitalorg/VEREDAS#<numero>`. Execute testes unitários e funcionais locais de software, cenários positivos/negativos e verificações adicionais conforme impacto. Evidencie SHA/ambiente/comandos/resultados; falha/skip/não execução não aprovam. Documentação pura exige validação documental e N/A justificado. Atualize documentação e conhecimentos aplicáveis, com PENDING_SYNC se a fonte MASTER não pôde ser verificada. Não substituir regras de promoção #45 nem exigir HTTPS pós-deploy no gate anterior à publicação.
+Siga [VEREDAS#83](https://github.com/sertaodigitalorg/VEREDAS/issues/83), com
+caminho canônico
+`sertaodigitalorg/VEREDAS/docs/definition-of-done-gate-local.md`. Para novas
+issues e entregas em desenvolvimento:
+
+- proponha branch `<tipo>/issue-<numero>-<descricao>`;
+- use título `#<numero> - [Componente] <título da issue central>` e, no corpo,
+  `Issues: sertaodigitalorg/VEREDAS#<numero>` e
+  `Refs: sertaodigitalorg/VEREDAS#<numero>`;
+- execute localmente testes unitários e funcionais de software, casos positivos
+  e negativos e verificações adicionais conforme impacto;
+- registre SHA, ambiente, comandos, resultados e evidências sanitizadas;
+  falha, skip ou não execução não é PASS;
+- em documentação pura, justifique N/A dos testes de software e valide os
+  documentos;
+- atualize documentação e conhecimento, com links/versões ou N/A por classe e
+  PENDING_SYNC quando a fonte MASTER não puder ser verificada;
+- não substitua as regras da VEREDAS#45 nem antecipe a validação HTTPS
+  pós-publicação ao gate local.
+
+Documentação local executável: `python scripts\validate_governance_docs.py
+--self-test`.
