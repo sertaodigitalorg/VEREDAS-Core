@@ -600,7 +600,10 @@ final class RegistryController extends AbstractController
         /** @var class-string<AbstractEducationEntity>|null $class */
         $class = $registry['entity'] ?? null;
 
-        if (null === $class || !is_a($class, AbstractEducationEntity::class, true)) {
+        if (null === $class) {
+            throw $this->createNotFoundException('Este cadastro ainda nao esta disponivel.');
+        }
+        if (!is_a($class, AbstractEducationEntity::class, true)) {
             throw new \LogicException('Cadastro de educacao sem entidade configurada.');
         }
 

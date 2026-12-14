@@ -111,6 +111,31 @@ final class EducationRegistryControllerTest extends WebTestCase
         }
     }
 
+    public function testHubDistinguishesExistingRegistriesFromPlannedStructures(): void
+    {
+        $hub = $this->client->request('GET', '/pt_BR/admin/base-operacional');
+        self::assertResponseIsSuccessful();
+        foreach (['veiculos', 'motoristas', 'monitores', 'operadores-prestadores', 'usuarios-internos'] as $slug) {
+            $card = $hub->filter('a.hub-card-link[href="/pt_BR/admin/base-operacional/'.$slug.'"]');
+            self::assertStringContainsString('Cadastro disponivel', $card->text());
+        }
+        foreach (['dispositivos-edge', 'garagens-patios', 'perfis-permissoes', 'motivos-ocorrencia', 'enderecos-operacionais'] as $slug) {
+            $card = $hub->filter('a.hub-card-link[href="/pt_BR/admin/base-operacional/'.$slug.'"]');
+            self::assertStringContainsString('Estrutura prevista', $card->text());
+        }
+
+        $this->client->click($hub->filter('a.hub-card-link[href="/pt_BR/admin/base-operacional/garagens-patios"]')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[role="status"]', 'Cadastro ainda nao disponivel');
+        self::assertSelectorNotExists('a[href="/pt_BR/admin/base-operacional/garagens-patios/new"]');
+        foreach (['dispositivos-edge', 'garagens-patios', 'perfis-permissoes', 'motivos-ocorrencia', 'enderecos-operacionais'] as $slug) {
+            foreach (['GET', 'POST'] as $method) {
+                $this->client->request($method, '/pt_BR/admin/base-operacional/'.$slug.'/new');
+                self::assertResponseStatusCodeSame(404);
+            }
+        }
+    }
+
     public static function nonAdminRoles(): iterable
     {
         yield 'gestor' => [User::ROLE_MANAGER];

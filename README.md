@@ -88,6 +88,8 @@ O acesso ao menu nao altera as verificacoes do servidor. Em Comunicados, visuali
 
 Os 26 cards abaixo usam as rotas anteriores, com o slug apos o endereco do hub. O controlador exige `ROLE_ADMIN` para os hubs e seus destinos; a permissao por orgao permanece pendente.
 
+Os cards distinguem cadastros disponiveis de estruturas previstas. Estas ultimas apenas descrevem o dominio e nao permitem criar ou manter registros.
+
 Os cadastros persistentes oferecem visualizacao somente de leitura a partir da listagem, alem da edicao existente; senhas nao sao exibidas. A inativacao preserva o registro, mas nao substitui auditoria ou regras de vinculo ainda pendentes nas issues #17, #18, #19 e #20.
 
 - `/pt_BR/admin/base-operacional` (10): `veiculos`, `motoristas`, `monitores`, `dispositivos-edge`, `garagens-patios`, `operadores-prestadores`, `usuarios-internos`, `perfis-permissoes`, `motivos-ocorrencia`, `enderecos-operacionais`. Destes, dispositivos, garagens, perfis, motivos e enderecos apresentam estrutura prevista, nao CRUD persistente.

@@ -16,10 +16,10 @@
                     <div class="hub-card-icon">
                         <twig:ux:icon name="{{ registry.icon }}" />
                     </div>
-                    <p class="section-heading-eyebrow">Cadastro</p>
+                    <p class="section-heading-eyebrow">{{ registry.entity is defined ? 'Cadastro disponivel' : 'Estrutura prevista' }}</p>
                     <h3>{{ registry.title }}</h3>
                     <p class="page-intro">{{ registry.description }}</p>
-                    <p class="hub-card-action mb-0">Abrir gestao do cadastro <twig:ux:icon name="tabler:arrow-right"/></p>
+                    <p class="hub-card-action mb-0">{{ registry.entity is defined ? 'Abrir cadastro' : 'Ver estrutura prevista' }} <twig:ux:icon name="tabler:arrow-right"/></p>
                 </article>
             </a>
         {% endfor %}
