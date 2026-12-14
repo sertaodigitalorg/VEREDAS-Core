@@ -37,7 +37,7 @@ O Gestor reutiliza `ROLE_MANAGER`, já usado pelo cadastro e pela autenticação
 
 ## Atualização do esquema e verificação
 
-O Core usa o fluxo existente de atualização do esquema Doctrine. Esta entrega adiciona uma tabela e seu índice, sem preenchimento inicial obrigatório. No ambiente de teste, inspecione o SQL com `php bin/console doctrine:schema:update --dump-sql`. A inicialização Docker aplica o esquema com `php bin/console doctrine:schema:update --force --no-interaction`. Na homologação, verifique a presença da tabela antes de testar o editor. Preserve os dados ao atualizar e mantenha as revisões durante a validação.
+O Core usa migrações Doctrine versionadas. A migração `Version20261214211653` adiciona a tabela e seu índice, sem preenchimento inicial obrigatório. No ambiente de teste, valide o plano com `make migrations-status` e `make migrations-validate`; a inicialização Docker não aplica migrações. Na homologação, confirme backup, versão registrada e presença da tabela antes de testar o editor. Preserve os dados ao atualizar e mantenha as revisões durante a validação.
 
 O teste `tests/Controller/BlogPublicContentTest.php` cobre padrões, prévia, publicação, restauração, permissões, CSRF, escape e regressão do mural. Em uma base isolada no Docker, o conteúdo publicado permaneceu após reinício do PHP e execução da atualização do esquema. O teste depois da publicação em homologação segue registrado na issue.
 

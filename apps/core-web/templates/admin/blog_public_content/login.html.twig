@@ -1,0 +1,98 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block main %}
+    <div class="content-card">
+        <h1>Gestão de layout do Login público</h1>
+        {{ include('admin/blog_public_content/_pages.html.twig') }}
+
+        <form method="get" class="mb-4">
+            <label for="login-locale" class="form-label">Idioma</label>
+            <select id="login-locale" name="lang" class="form-select">
+                {% for option in locales %}
+                    <option value="{{ option }}"{% if option == locale %} selected{% endif %}>{{ option|locale_name(app.locale) }} ({{ option }})</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-outline-secondary mt-2">Abrir idioma</button>
+        </form>
+
+        <form method="post" enctype="multipart/form-data">
+            <input type="hidden" name="_token" value="{{ csrf_token('login_public_content') }}">
+            <input type="hidden" name="imageDraft" value="{{ draftId }}">
+
+            <fieldset class="mb-4">
+                <legend>Identidade visual da logo</legend>
+                <div class="mb-3">
+                    <label class="form-label" for="login-logo-mode">Origem da logo</label>
+                    <select class="form-select" id="login-logo-mode" name="logoMode">
+                        <option value="default" {{ content.logoMode == 'default' ? 'selected' }}>Logo padrão VEREDAS</option>
+                        <option value="municipal" {{ content.logoMode == 'municipal' ? 'selected' }}>Logo municipal personalizada</option>
+                    </select>
+                </div>
+                {% if content.image %}
+                    <img class="img-fluid mb-2" style="max-height: 72px; width: auto; object-fit: contain;" src="{{ content.image }}" alt="{{ content.imageAlt }}">
+                {% endif %}
+                <div class="mb-3">
+                    <label class="form-label" for="login-image">Logo municipal (PNG, JPEG ou WebP até 1 MB e 2048 × 2048)</label>
+                    <input class="form-control" type="file" id="login-image" name="image" accept="image/png,image/jpeg,image/webp">
+                    {% if errors.image is defined %}<p class="text-danger" role="alert">{{ errors.image }}</p>{% endif %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="login-image-alt">Texto alternativo da logo</label>
+                    <input class="form-control" id="login-image-alt" name="imageAlt" value="{{ content.imageAlt }}" maxlength="180">
+                    {% if errors.imageAlt is defined %}<p class="text-danger" role="alert">{{ errors.imageAlt }}</p>{% endif %}
+                </div>
+                <label><input type="checkbox" name="removeImage" value="1"> Remover logo personalizada</label>
+            </fieldset>
+
+            <fieldset class="mb-4">
+                <legend>Bloco institucional lateral</legend>
+                <div class="mb-3 form-check">
+                    <input type="hidden" name="showSideBlock" value="0">
+                    <input class="form-check-input" id="login-show-side" type="checkbox" name="showSideBlock" value="1" {{ content.showSideBlock == '1' ? 'checked' }}>
+                    <label class="form-check-label" for="login-show-side">Exibir bloco institucional ao lado do formulário</label>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="login-side-title">Identificação do bloco lateral</label>
+                    <input class="form-control" id="login-side-title" name="sideTitle" value="{{ content.sideTitle }}" maxlength="140">
+                    {% if errors.sideTitle is defined %}<p class="text-danger" role="alert">{{ errors.sideTitle }}</p>{% endif %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="login-side-html">Conteúdo institucional (HTML permitido: h2, h3, p, ul, ol, li, strong, em, br, a[https/relativo], img)</label>
+                    <textarea class="form-control" id="login-side-html" name="sideHtml" rows="8" maxlength="6000">{{ content.sideHtml }}</textarea>
+                    {% if errors.sideHtml is defined %}<p class="text-danger" role="alert">{{ errors.sideHtml }}</p>{% endif %}
+                </div>
+            </fieldset>
+
+            <button class="btn btn-outline-primary" name="action" value="preview">Visualizar prévia</button>
+            <button class="btn btn-primary" name="action" value="save">Salvar e publicar</button>
+        </form>
+    </div>
+
+    {% if preview %}
+        <section class="content-card mt-4" aria-label="Prévia do Login público">
+            <h2>Prévia sem publicação</h2>
+            {{ include('security/_content.html.twig', {loginContent: content, last_username: '', error: null}) }}
+        </section>
+    {% endif %}
+
+    <section class="content-card mt-4">
+        <h2>Restaurar padrões do Login</h2>
+        <form method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('login_public_content') }}">
+            <label><input type="checkbox" name="confirm_restore" value="1" required> Confirmo a restauração dos padrões.</label>
+            {% if errors.restore is defined %}<p class="text-danger" role="alert">{{ errors.restore }}</p>{% endif %}
+            <button class="btn btn-outline-danger" name="action" value="restore">Restaurar e publicar</button>
+        </form>
+    </section>
+
+    <section class="content-card mt-4">
+        <h2>Últimas alterações</h2>
+        <ul>
+            {% for revision in history %}
+                <li>{{ revision.createdAt|date('d/m/Y H:i') }} · {{ revision.author }} · {{ revision.content is null ? 'Restauração' : 'Publicação' }}</li>
+            {% else %}
+                <li>Nenhuma alteração registrada.</li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endblock %}

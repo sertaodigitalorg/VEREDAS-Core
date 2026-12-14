@@ -8,6 +8,9 @@ use App\Entity\Operations\Vehicle;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -17,10 +20,12 @@ final class DriverAuthControllerTest extends WebTestCase
     private EntityManagerInterface $entityManager;
     private string $uploadDirectory;
     private array $checklistStorageKeys = [];
+    private ClockInterface $originalClock;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->originalClock = Clock::get();
         $this->client = static::createClient();
         $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $this->uploadDirectory = static::getContainer()->getParameter('app.driver_checklist_upload_dir');
@@ -40,6 +45,7 @@ final class DriverAuthControllerTest extends WebTestCase
             }
         }
 
+        Clock::set($this->originalClock);
         parent::tearDown();
     }
 
@@ -243,6 +249,21 @@ final class DriverAuthControllerTest extends WebTestCase
         );
         $photoMetadata['trunk']['location'] = ['latitude' => 10.5, 'longitude' => -20.25, 'accuracyMeters' => 8];
         $departureMetadata = $photoMetadata + ['selfie' => $photoMetadata['front']];
+        Clock::set(new MockClock('2031-01-01T03:00:00+00:00'));
+        $this->client->request(
+            'POST',
+            '/api/v1/driver/checklists/departure',
+            parameters: ['odometerKm' => '120', 'photoMetadata' => json_encode($departureMetadata, JSON_THROW_ON_ERROR)],
+            files: $this->uploadedPhotos(includeSelfie: true),
+            server: $server,
+        );
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('CNH', $this->responsePayload()['message']);
+        $this->client->request('GET', '/api/v1/driver/checklists/current', server: $server);
+        self::assertResponseIsSuccessful();
+        self::assertNull($this->responsePayload()['checklist']);
+
+        Clock::set(new MockClock('2031-01-01T02:59:59+00:00'));
         $invalidMetadata = $departureMetadata;
         $invalidMetadata['trunk']['location']['latitude'] = 91;
         $this->client->request(
@@ -295,6 +316,11 @@ final class DriverAuthControllerTest extends WebTestCase
             content: json_encode(['vehicleId' => null], JSON_THROW_ON_ERROR),
         );
         self::assertResponseStatusCodeSame(409);
+
+        Clock::set(new MockClock('2031-01-01T03:00:00+00:00'));
+        $this->client->request('GET', '/api/v1/driver/checklists/current', server: $server);
+        self::assertResponseIsSuccessful();
+        self::assertSame($departurePayload['id'], $this->responsePayload()['checklist']['id']);
 
         $this->client->request(
             'POST',

@@ -12,6 +12,7 @@
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Service\LoginPublicContent;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,6 +41,7 @@ final class SecurityController extends AbstractController
         #[CurrentUser] ?User $user,
         Request $request,
         AuthenticationUtils $helper,
+        LoginPublicContent $loginPublicContent,
     ): Response {
         // if user is already logged in, don't display the login page again
         if ($user) {
@@ -57,6 +59,7 @@ final class SecurityController extends AbstractController
             'last_username' => $helper->getLastUsername(),
             // last authentication error (if any)
             'error' => $helper->getLastAuthenticationError(),
+            'loginContent' => $loginPublicContent->resolve($request->getLocale()),
         ]);
     }
 }

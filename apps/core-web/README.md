@@ -56,7 +56,7 @@ O Hub de Módulos usa endereços públicos configuráveis para os PWAs. Consulte
 1. No WSL, copiar `.env.example` da raiz do repositório para `.env` se ainda nao existir.
 2. Subir a stack a partir da raiz com `docker compose up --build`.
 3. O servico `db` cria automaticamente o banco `veredas_core` e o usuario `veredas` com a senha definida em `.env`.
-4. O servico `core-web` recebe `DATABASE_URL` via `docker-compose.yml`, espera o banco ficar saudavel e executa `doctrine:database:create`, `doctrine:schema:update` e `doctrine:fixtures:load` dentro do container.
+4. O servico `core-web` recebe `DATABASE_URL` via `docker-compose.yml` e espera o banco ficar saudavel. Banco, migrações e fixtures não são alterados automaticamente: execute os alvos `db-create`, `migrations-*`, `schema-check` e `fixtures-load` somente no ambiente autorizado.
 5. A aplicacao fica disponivel em `http://localhost:8000`, o `portal-aluno` em `http://localhost:4200`, o pgAdmin em `http://localhost:5050` e o PostgreSQL publicado no host em `localhost:55432` por padrao para evitar conflito com outras stacks.
 
 ## Execucao fora do Docker

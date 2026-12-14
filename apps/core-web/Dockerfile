@@ -16,4 +16,4 @@ RUN composer install --no-interaction
 
 EXPOSE 8000
 
-CMD ["sh", "-lc", "composer install --no-interaction && php bin/console doctrine:database:create --if-not-exists --no-interaction && php bin/console doctrine:schema:update --force --no-interaction && if [ ! -f var/.fixtures_loaded ]; then php bin/console doctrine:fixtures:load --no-interaction && touch var/.fixtures_loaded; fi && php -S 0.0.0.0:8000 -t public"]
+CMD ["php", "-S", "0.0.0.0:8000", "-t", "public"]
