@@ -67,8 +67,9 @@
     {% endif %}
     {% if is_granted('ROLE_INSTITUTIONAL_CONTENT_EDITOR') %}
         {% set managesLayout = _route in ['admin_blog_public_content', 'admin_hub_public_content', 'admin_module_public_content', 'admin_login_public_content', 'admin_driver_login_branding', 'admin_supervisor_login_branding'] %}
+        {% set managesPanels = _route starts with 'admin_monitoring_boards_' or _route starts with 'admin_monitoring_tv_' %}
         <li class="nav-item dropdown">
-            <button id="admin-settings-menu" class="nav-link dropdown-toggle{{ managesLayout ? ' active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <button id="admin-settings-menu" class="nav-link dropdown-toggle{{ managesLayout or managesPanels ? ' active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <twig:ux:icon name="tabler:settings"/> Configurações
             </button>
             <ul class="dropdown-menu" aria-labelledby="admin-settings-menu">
@@ -86,6 +87,8 @@
                     <a class="dropdown-item{{ _route == 'admin_login_public_content' ? ' active' }}" href="{{ path('admin_login_public_content') }}"{% if _route == 'admin_login_public_content' %} aria-current="page"{% endif %}>Login público</a>
                 </li>
                 {% if is_granted('ROLE_ADMIN') %}
+                    <li><a class="dropdown-item{{ _route starts with 'admin_monitoring_boards_' ? ' active' }}" href="{{ path('admin_monitoring_boards_index') }}">Dashboard e painéis</a></li>
+                    <li><a class="dropdown-item{{ _route starts with 'admin_monitoring_tv_' ? ' active' }}" href="{{ path('admin_monitoring_tv_default') }}">Painel de Monitoramento</a></li>
                     <li><a class="dropdown-item{{ _route == 'admin_driver_login_branding' ? ' active' }}" href="{{ path('admin_driver_login_branding') }}"{% if _route == 'admin_driver_login_branding' %} aria-current="page"{% endif %}>Logo do motorista</a></li>
                     <li><a class="dropdown-item{{ _route == 'admin_supervisor_login_branding' ? ' active' }}" href="{{ path('admin_supervisor_login_branding') }}"{% if _route == 'admin_supervisor_login_branding' %} aria-current="page"{% endif %}>Logo do supervisor</a></li>
                 {% endif %}
