@@ -71,3 +71,7 @@ Mudanças no VEREDAS-Core entram no workspace principal por um PR separado que
 atualiza o commit fixado do submódulo. Para alterações de contratos, interfaces
 ou comportamento funcional, execute o Cross-Layer Impact Check e sincronize
 as fontes autorizadas aplicáveis.
+
+## Definition of Done e gate local (#83)
+
+A [política central no Workspace](https://github.com/sertaodigitalorg/VEREDAS/blob/chore/issue-83-governanca-dod-gate-local/docs/definition-of-done-gate-local.md) vale para novas issues e entregas ainda em desenvolvimento, sem reabrir automaticamente entregas encerradas. Antes de considerar um PR pronto para homologação, exigir gate local com testes **unitários e funcionais** de software, testes complementares por impacto, cenários positivos/negativos, SHA/ambiente/comandos/resultados e evidências sanitizadas. Falha, skip e não execução não configuram PASS. Documentação pura deve validar referências e justificar N/A de testes de software. Atualizar manuais/documentação/ADRs/notas/conhecimento com links e versões, indicando PENDING_SYNC para fontes inacessíveis. PR de trabalho usa branch `<tipo>/issue-<numero>-<descricao>` originada de community; título identifica número e nome da issue central, corpo traz `Issues: sertaodigitalorg/VEREDAS#<numero>` e `Refs sertaodigitalorg/VEREDAS#<numero>`. Gate pré-publicação não substitui revisões/CI, não exige deploy prévio e não altera a regra #45 de reutilização da issue `Publicação:` nas promoções.
