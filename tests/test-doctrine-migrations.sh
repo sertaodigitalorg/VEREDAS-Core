@@ -62,9 +62,10 @@ console_baseline baseline_test doctrine:schema:validate
 docker exec -i "$database" psql -w -U postgres -d baseline_test -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
 BEGIN
-    IF (SELECT count(*) FROM doctrine_migration_versions) <> 1
+    IF (SELECT count(*) FROM doctrine_migration_versions) <> 2
        OR to_regclass('public.core_user') IS NULL
-       OR to_regclass('public.operations_vehicle') IS NULL THEN
+       OR to_regclass('public.operations_vehicle') IS NULL
+       OR to_regclass('public.public_content_revision') IS NULL THEN
         RAISE EXCEPTION 'O baseline não criou nem registrou o esquema esperado';
     END IF;
 END
@@ -81,8 +82,9 @@ fi
 docker exec -i "$database" psql -w -U postgres -d baseline_test -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
 BEGIN
-    IF (SELECT count(*) FROM doctrine_migration_versions) <> 1
-       OR to_regclass('public.core_user') IS NULL THEN
+    IF (SELECT count(*) FROM doctrine_migration_versions) <> 2
+       OR to_regclass('public.core_user') IS NULL
+       OR to_regclass('public.public_content_revision') IS NULL THEN
         RAISE EXCEPTION 'Uma tentativa de down removeu o baseline';
     END IF;
 END
@@ -97,11 +99,13 @@ console_baseline adoption_test doctrine:schema:validate
 console_baseline adoption_test doctrine:migrations:sync-metadata-storage
 console_baseline adoption_test doctrine:migrations:version \
     'DoctrineMigrations\Version20261211115830' --add
+console_baseline adoption_test doctrine:migrations:version \
+    'DoctrineMigrations\Version20261214120000' --add
 console_baseline adoption_test doctrine:migrations:migrate
 docker exec -i "$database" psql -w -U postgres -d adoption_test -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
 BEGIN
-    IF (SELECT count(*) FROM doctrine_migration_versions) <> 1
+    IF (SELECT count(*) FROM doctrine_migration_versions) <> 2
        OR (SELECT count(*) FROM core_user WHERE username = 'baseline-test') <> 1 THEN
         RAISE EXCEPTION 'A adoção do esquema existente alterou o registro ou os dados';
     END IF;
