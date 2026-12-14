@@ -6,9 +6,14 @@ Aplicacao Symfony principal do VEREDAS Core.
 
 O frontend do `core-web` usa Twig com Bootstrap como base visual. A interface foi ajustada para uma linguagem mais moderna de painel administrativo, inspirada em produtos como o Tabler, sem trocar a stack principal do Symfony.
 
+Todos os ícones Tabler usados pelos templates ficam versionados em
+`assets/icons/tabler`, com a licença correspondente no mesmo diretório. Novos
+ícones devem ser adicionados localmente e cobertos por `LocalIconCoverageTest`;
+a renderização da aplicação não pode depender do serviço remoto Iconify.
+
 ## O que esta pronto
 
-- autenticacao por formulario e usuarios demo;
+- autenticacao por formulario;
 - blog interno reutilizado como mural de avisos e atualizacoes;
 - backoffice interno em `/pt_BR/admin`;
 - endpoints JSON do Core para metadados, avisos e sincronizacao Edge;
@@ -60,8 +65,9 @@ Esse modo passa a ser secundario. Se precisar rodar a API fora do container, def
 
 O Symfony carrega os padroes compartilhados de `.env.dist` quando nao existe um `.env` nesta pasta. Copie `.env.local.example` para `.env.local` e preencha seus valores para executar fora do Docker. Use o `.env` da raiz do Core para configurar o Compose. Os arquivos locais sao ignorados pelo Git.
 
-## Credenciais demo
+## Dados sintéticos locais
 
-- `jane_admin / kitten`
-- `tom_admin / kitten`
-- `john_user / kitten`
+As fixtures de desenvolvimento e teste só são carregadas nos ambientes `dev` e
+`test`. A tela pública de login não publica contas, senhas, atalhos de
+preenchimento ou comandos internos. Contas de ambientes compartilhados devem
+ser provisionadas pelo procedimento operacional autorizado.
