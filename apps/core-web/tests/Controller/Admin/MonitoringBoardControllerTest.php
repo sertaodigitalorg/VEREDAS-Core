@@ -75,6 +75,8 @@ final class MonitoringBoardControllerTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Painel UPA Vila Nova');
         self::assertSelectorTextContains('.tv-meta', 'UPA Vila Nova');
         self::assertSelectorTextContains('.tv-label', 'Frota UPA Vila Nova');
+        self::assertSelectorTextContains('.tv-value', '—');
+        self::assertSelectorTextContains('body', 'Dados indisponíveis para este escopo.');
 
         // Preview does not persist changes
         $editCrawler = $this->client->request('GET', '/pt_BR/admin/configuracoes/paineis/'.$ids[0].'/edit');
@@ -96,6 +98,7 @@ final class MonitoringBoardControllerTest extends WebTestCase
         ]);
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[aria-label="Prévia do painel"]', 'Retornos em aberto');
+        self::assertSelectorTextContains('[aria-label="Prévia do painel"] .metric-value', '—');
         $this->client->request('GET', '/pt_BR/admin/painel-monitoramento/'.$ids[0]);
         self::assertSelectorTextContains('h1', 'Painel Secretaria');
 
@@ -183,7 +186,8 @@ final class MonitoringBoardControllerTest extends WebTestCase
         $dashboard = $this->client->request('GET', '/pt_BR/admin/dashboard');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.metric-label', 'Frota Norte Ativa');
-        self::assertSelectorTextContains('.metric-value', '1');
+        self::assertSelectorTextContains('.metric-value', '—');
+        self::assertSelectorTextContains('body', 'Dados indisponíveis para este escopo.');
     }
 
     public static function nonAdminRoles(): iterable

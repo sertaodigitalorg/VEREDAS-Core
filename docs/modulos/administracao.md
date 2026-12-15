@@ -20,3 +20,9 @@ Especializar o Core para frota administrativa, viagens institucionais e uso inte
 - Nas listagens de cadastros disponíveis, use os filtros, a paginação e a visualização do registro antes de editar ou inativar. Os campos de senha ficam fora da visualização.
 
 O [inventário e a matriz de acesso](../../README.md#navegacao-administrativa) detalham os destinos existentes. O escopo por órgão depende da [issue #17](https://github.com/sertaodigitalorg/VEREDAS/issues/17). Os editores das páginas públicas de Saúde/Educação e do Login dependem das issues [#84](https://github.com/sertaodigitalorg/VEREDAS/issues/84) e [#87](https://github.com/sertaodigitalorg/VEREDAS/issues/87).
+
+## Dashboard e painéis de monitoramento
+
+Em **Configurações → Dashboard e painéis**, administradores podem cadastrar e manter layouts de Dashboard e painéis de TV. A TV usa endereço autenticado de leitura, tem botão **Tela cheia** e mostra indicadores agregados. A edição de uma configuração não muda as outras modalidades.
+
+O escopo municipal usa os indicadores disponíveis no catálogo. Configurações de unidade ou operador podem ser mantidas. A prévia, a TV e o Dashboard mostram **Dados indisponíveis para este escopo** até que o Core possa aplicar os vínculos e filtrar as consultas com as regras da [issue #17](https://github.com/sertaodigitalorg/VEREDAS/issues/17). O nome do escopo é uma identificação da configuração. O acesso à administração continua restrito aos perfis autorizados no Core.
