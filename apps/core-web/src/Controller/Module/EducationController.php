@@ -5,54 +5,27 @@
 namespace App\Controller\Module;
 
 use App\Module\Education\EducationModuleProvider;
+use App\Service\ModulePublicContent;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class EducationController extends AbstractController
 {
     /**
-     * Renders the first functional module page for education using notices and recent sync events.
+     * Renders the first functional module page for education using notices and configurable layout.
      */
     #[Route('/modules/education', name: 'module_education_index', methods: ['GET'])]
-    public function __invoke(EducationModuleProvider $educationModule): Response
+    public function __invoke(Request $request, EducationModuleProvider $educationModule, ModulePublicContent $moduleContent): Response
     {
         $overview = $educationModule->getOverview();
+        $content = $moduleContent->resolve('education', $request->getLocale());
 
         return $this->render('module/education/index.html.twig', [
-            'module' => [
-                'name' => 'Modulo Educacao',
-                'description' => 'Canal publico para orientar jornadas escolares, comunicacao com familias e operacao de transporte.',
-                'steps' => [
-                    'Organizar alunos, responsaveis, turmas e unidades escolares.',
-                    'Planejar linhas, paradas e vinculos de transporte para cada estudante.',
-                    'Executar acompanhamento diario da operacao com motorista e supervisor.',
-                    'Consolidar comunicados, ocorrencias e evidencias para gestao municipal.',
-                ],
-            ],
+            'moduleContent' => $content,
+            'presented' => $moduleContent->present('education', $content),
             'notices' => $overview['latestNotices'] ?? [],
-            'publicChannels' => [
-                [
-                    'title' => 'Portal do aluno',
-                    'description' => 'Canal Angular no VEREDAS-PWA para alunos e responsaveis acompanharem informacoes publicadas.',
-                    'url' => 'http://localhost:4401',
-                    'icon' => 'tabler:world',
-                ],
-                [
-                    'title' => 'PWA do motorista',
-                    'description' => 'Acesso operacional para entrar na PWA do motorista e executar a rota em campo.',
-                    'url' => 'http://localhost:4402',
-                    'buttonLabel' => 'Acessar PWA Motorista',
-                    'icon' => 'tabler:steering-wheel',
-                ],
-                [
-                    'title' => 'PWA Supervisor',
-                    'description' => 'Acesso para solicitar cadastro ou entrar na PWA Supervisor.',
-                    'url' => 'http://localhost:4403',
-                    'buttonLabel' => 'Acessar PWA Supervisor',
-                    'icon' => 'tabler:activity-heartbeat',
-                ],
-            ],
         ]);
     }
 }

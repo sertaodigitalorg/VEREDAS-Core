@@ -1,0 +1,130 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% macro positions(orderField, content, labels, errors) %}
+    {% set ordered = content[orderField]|split(',') %}
+    {% for key, label in labels %}
+        <div class="mb-2">
+            <label for="position-{{ orderField }}-{{ key }}" class="form-label">Posição de {{ label }}</label>
+            <select id="position-{{ orderField }}-{{ key }}" name="{{ orderField }}_{{ key }}Position" class="form-select">
+                {% for orderedKey in ordered %}
+                    <option value="{{ loop.index }}"{% if orderedKey == key %} selected{% endif %}>{{ loop.index }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    {% endfor %}
+    {% if errors[orderField] is defined %}<p class="text-danger" role="alert">{{ errors[orderField] }}</p>{% endif %}
+{% endmacro %}
+
+{% block main %}
+    <div class="content-card">
+        <h1>Gestão de layout — {{ definition.label }}</h1>
+        {{ include('admin/blog_public_content/_pages.html.twig') }}
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            {% for key, item in modules %}
+                <a class="btn {{ key == moduleKey ? 'btn-primary' : 'btn-outline-secondary' }}"
+                   href="{{ path('admin_module_public_content', {module: key, lang: locale}) }}">{{ item.label }}</a>
+            {% endfor %}
+        </div>
+
+        <form method="get" class="mb-4">
+            <label for="module-locale" class="form-label">Idioma</label>
+            <select id="module-locale" name="lang" class="form-select">
+                {% for option in locales %}
+                    <option value="{{ option }}"{% if option == locale %} selected{% endif %}>{{ option|locale_name(app.locale) }} ({{ option }})</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-outline-secondary mt-2">Abrir idioma</button>
+        </form>
+
+        <form method="post" enctype="multipart/form-data">
+            <input type="hidden" name="_token" value="{{ csrf_token('module_public_content_' ~ moduleKey) }}">
+            <input type="hidden" name="imageDraft" value="{{ draftId }}">
+
+            {% for label, fields in groups %}
+                <fieldset class="mb-4">
+                    <legend>{{ label }}</legend>
+                    {% for key, field in fields %}
+                        <div class="mb-3">
+                            <label for="module-{{ key }}" class="form-label">{{ field[0] }}</label>
+                            {% if field[1] > 140 %}
+                                <textarea class="form-control" id="module-{{ key }}" name="{{ key }}" maxlength="{{ field[1] }}" required>{{ content[key] }}</textarea>
+                            {% else %}
+                                <input class="form-control" id="module-{{ key }}" name="{{ key }}" value="{{ content[key] }}" maxlength="{{ field[1] }}" required>
+                            {% endif %}
+                            {% if errors[key] is defined %}<p class="text-danger" role="alert">{{ errors[key] }}</p>{% endif %}
+                        </div>
+                    {% endfor %}
+                </fieldset>
+            {% endfor %}
+
+            <fieldset class="mb-4">
+                <legend>Imagem do cabeçalho</legend>
+                {% if content.image %}<img class="img-fluid mb-2" width="120" src="{{ content.image }}" alt="{{ content.imageAlt }}">{% endif %}
+                <label class="form-label" for="module-image">Imagem institucional opcional</label>
+                <input class="form-control" type="file" id="module-image" name="image" accept="image/png,image/jpeg,image/webp">
+                {% if errors.image is defined %}<p class="text-danger" role="alert">{{ errors.image }}</p>{% endif %}
+                <label class="form-label" for="module-image-alt">Descrição da imagem</label>
+                <input class="form-control" id="module-image-alt" name="imageAlt" value="{{ content.imageAlt }}" maxlength="180">
+                {% if errors.imageAlt is defined %}<p class="text-danger" role="alert">{{ errors.imageAlt }}</p>{% endif %}
+                <label><input type="checkbox" name="removeImage" value="1"> Remover imagem</label>
+            </fieldset>
+
+            <fieldset class="mb-4">
+                <legend>Ordem das seções centrais</legend>
+                {{ _self.positions('centerOrder', content, {journey: 'Jornada operacional', notices: 'Avisos recentes', channels: 'PWAs e canais de informação'}, errors) }}
+            </fieldset>
+
+            <fieldset class="mb-4">
+                <legend>Ordem da lateral direita</legend>
+                {{ _self.positions('sidebarOrder', content, {related: 'Entradas relacionadas', infoPrimary: 'Caixa institucional 1', infoSecondary: 'Caixa institucional 2'}, errors) }}
+            </fieldset>
+
+            <fieldset class="mb-4">
+                <legend>Ordem e visibilidade dos cartões PWA</legend>
+                {% set cardLabels = {} %}
+                {% for card, defaults in definition.cards %}
+                    {% set cardLabels = cardLabels|merge({(card): defaults[0]}) %}
+                {% endfor %}
+                {{ _self.positions('channelsOrder', content, cardLabels, errors) }}
+                {% for card, label in cardLabels %}
+                    <label class="d-block"><input type="checkbox" name="{{ card }}Visible" value="1"{% if content[card ~ 'Visible'] == '1' %} checked{% endif %}> Exibir {{ label }}</label>
+                {% endfor %}
+            </fieldset>
+
+            <button class="btn btn-outline-primary" name="action" value="preview">Visualizar prévia</button>
+            <button class="btn btn-primary" name="action" value="save">Salvar e publicar</button>
+        </form>
+    </div>
+
+    {% if preview %}
+        <section class="content-card mt-4" aria-label="Prévia do módulo">
+            <h2>Prévia sem publicação</h2>
+            {{ include('module/_public_page.html.twig', {moduleContent: content, notices: []}) }}
+            <aside class="mt-3">
+                {{ include('module/_public_sidebar.html.twig', {moduleContent: content}) }}
+            </aside>
+        </section>
+    {% endif %}
+
+    <section class="content-card mt-4">
+        <h2>Restaurar padrões do módulo</h2>
+        <form method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('module_public_content_' ~ moduleKey) }}">
+            <label><input type="checkbox" name="confirm_restore" value="1" required> Confirmo a restauração dos padrões.</label>
+            {% if errors.restore is defined %}<p class="text-danger" role="alert">{{ errors.restore }}</p>{% endif %}
+            <button class="btn btn-outline-danger" name="action" value="restore">Restaurar e publicar</button>
+        </form>
+    </section>
+
+    <section class="content-card mt-4">
+        <h2>Últimas alterações</h2>
+        <ul>
+            {% for revision in history %}
+                <li>{{ revision.createdAt|date('d/m/Y H:i') }} · {{ revision.author }} · {{ revision.content is null ? 'Restauração' : 'Publicação' }}</li>
+            {% else %}
+                <li>Nenhuma alteração registrada.</li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endblock %}

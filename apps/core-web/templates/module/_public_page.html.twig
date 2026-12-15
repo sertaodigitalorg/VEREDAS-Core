@@ -1,0 +1,82 @@
+<div class="page-hero">
+    {% if moduleContent.image %}
+        <img class="img-fluid mb-3" width="160" src="{{ moduleContent.image }}" alt="{{ moduleContent.imageAlt }}">
+    {% endif %}
+    <p class="section-heading-eyebrow">{{ moduleContent.eyebrow }}</p>
+    <h1>{{ moduleContent.title }}</h1>
+    <p class="page-intro mb-0">{{ moduleContent.description }}</p>
+</div>
+
+{% for sectionKey in presented.centerOrder %}
+    {% if sectionKey == 'journey' %}
+        <section class="content-card mb-4" data-center-section="journey">
+            <div class="section-heading">
+                <div>
+                    <p class="section-heading-eyebrow">{{ moduleContent.journeyLabel }}</p>
+                    <h2>{{ moduleContent.journeyHeading }}</h2>
+                </div>
+            </div>
+
+            <ol class="resource-bullet-list">
+                {% for step in presented.steps %}
+                    <li>{{ step }}</li>
+                {% endfor %}
+            </ol>
+        </section>
+    {% elseif sectionKey == 'notices' %}
+        <section class="content-card mb-4" data-center-section="notices">
+            <div class="section-heading">
+                <div>
+                    <p class="section-heading-eyebrow">{{ moduleContent.noticesLabel }}</p>
+                    <h2>{{ moduleContent.noticesHeading }}</h2>
+                </div>
+            </div>
+
+            {% if notices is empty %}
+                <div class="empty-state-card">{{ moduleContent.noticesEmpty }}</div>
+            {% else %}
+                {% for notice in notices %}
+                    {% set authorName = notice.author.fullName is defined ? notice.author.fullName : (notice.author ?? 'Equipe VEREDAS') %}
+                    <article class="post-card">
+                        <h3>{{ notice.title }}</h3>
+                        <p class="module-notice-summary">{{ notice.summary }}</p>
+                        <p class="module-notice-meta">{{ authorName }} · {{ notice.publishedAt|date('d/m/Y H:i') }}</p>
+                    </article>
+                {% endfor %}
+            {% endif %}
+        </section>
+    {% elseif sectionKey == 'channels' %}
+        <section class="content-card mb-4" data-center-section="channels">
+            <div class="section-heading">
+                <div>
+                    <p class="section-heading-eyebrow">{{ moduleContent.channelsLabel }}</p>
+                    <h2>{{ moduleContent.channelsHeading }}</h2>
+                    <p class="section-heading-subtitle">{{ moduleContent.channelsDescription }}</p>
+                </div>
+            </div>
+
+            {% if presented.channels is empty %}
+                <div class="empty-state-card">Nenhum canal operacional habilitado para exibição neste módulo.</div>
+            {% else %}
+                <div class="hero-grid">
+                    {% for channel in presented.channels %}
+                        <article class="feature-card" data-channel-card="{{ channel.key }}">
+                            <div class="hub-card-icon">
+                                <twig:ux:icon name="{{ channel.icon }}"/>
+                            </div>
+                            <h3>{{ channel.title }}</h3>
+                            <p class="page-intro">{{ channel.description }}</p>
+                            {% if channel.url %}
+                                <a class="btn btn-outline-secondary" href="{{ channel.url }}" target="_blank" rel="noopener noreferrer">
+                                    {{ channel.action }}
+                                </a>
+                            {% else %}
+                                <div class="empty-state-card">Disponivel quando a stack correspondente estiver publicada no ambiente.</div>
+                            {% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
+    {% endif %}
+{% endfor %}

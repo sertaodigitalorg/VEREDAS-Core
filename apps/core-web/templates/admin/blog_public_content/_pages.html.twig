@@ -1,0 +1,6 @@
+<nav aria-label="Páginas da gestão de layout" class="mb-3">
+    <a class="btn btn-outline-secondary" href="{{ path('admin_blog_public_content') }}"{% if app.current_route == 'admin_blog_public_content' %} aria-current="page"{% endif %}>Mural de comunicados</a>
+    <a class="btn btn-outline-secondary" href="{{ path('admin_hub_public_content') }}"{% if app.current_route == 'admin_hub_public_content' %} aria-current="page"{% endif %}>Hub de Módulos</a>
+    <a class="btn btn-outline-secondary" href="{{ path('admin_module_public_content') }}"{% if app.current_route == 'admin_module_public_content' %} aria-current="page"{% endif %}>Páginas dos módulos</a>
+    <a class="btn btn-outline-secondary" href="{{ path('admin_login_public_content') }}"{% if app.current_route == 'admin_login_public_content' %} aria-current="page"{% endif %}>Login</a>
+</nav>
