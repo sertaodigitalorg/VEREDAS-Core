@@ -1,0 +1,56 @@
+name: GOV-04 - diagnostico isolado
+on:
+  push:
+    branches: [fix/gov-04-proveniencia-diagnostico]
+permissions:
+  issues: read
+  pull-requests: read
+jobs:
+  diagnostico:
+    name: GOV-04 - consulta somente leitura
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Comparar associacoes e PR anterior
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+          repo = "sertaodigitalorg/VEREDAS-Core"
+          sha = "776fea5b3af19b66841549715e6ed60eca1864b8"
+          root = f"https://api.github.com/repos/{repo}"
+          def summarize(p):
+              return {
+                  "number": p.get("number"),
+                  "base": (p.get("base") or {}).get("ref"),
+                  "head": (p.get("head") or {}).get("ref"),
+                  "base_repo": ((p.get("base") or {}).get("repo") or {}).get("full_name"),
+                  "head_repo": ((p.get("head") or {}).get("repo") or {}).get("full_name"),
+                  "merged_at": p.get("merged_at"),
+                  "merge_commit_sha": p.get("merge_commit_sha"),
+              }
+          def query(label, path, version, auth):
+              headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": version}
+              if auth:
+                  headers["Authorization"] = "Bearer " + os.environ["GH_TOKEN"]
+              try:
+                  with urlopen(Request(root + path, headers=headers), timeout=12) as response:
+                      value = json.load(response)
+                      rows = value if isinstance(value, list) else [value]
+                      print(label, response.status, "count=", len(rows), "more_pages=", 'rel="next"' in (response.headers.get("Link") or ""))
+                      for p in rows:
+                          print(json.dumps(summarize(p), ensure_ascii=False, sort_keys=True))
+              except HTTPError as error:
+                  print(label, "HTTP", error.code)
+              except (URLError, TimeoutError, ValueError) as error:
+                  print(label, type(error).__name__)
+          for version in ("2026-03-10", "2022-11-28"):
+              for auth in (True, False):
+                  query(f"associated {version} authenticated={auth}", f"/commits/{sha}/pulls?per_page=100", version, auth)
+                  query(f"direct {version} authenticated={auth}", "/pulls/42", version, auth)
+          query("closed promotions", "/pulls?state=closed&base=integration&head=sertaodigitalorg:community&per_page=100", "2026-03-10", True)
+          PY
