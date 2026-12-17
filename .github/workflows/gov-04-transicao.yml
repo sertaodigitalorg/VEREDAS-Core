@@ -1,0 +1,158 @@
+# Temporary, single-release maintenance gate. Remove after restoring the normal Ruleset.
+name: GOV-04 - transicao controlada
+on:
+  push:
+    branches: [integration]
+    paths: [.github/workflows/gov-04-transicao.yml]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+jobs:
+  provenance:
+    name: GOV-04 - Proveniencia temporaria PR 45
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Validar exclusivamente a candidata protegida
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import time
+          from urllib.request import Request, urlopen
+          
+          REPO = "sertaodigitalorg/VEREDAS-Core"
+          HUB = "sertaodigitalorg/VEREDAS"
+          TARGET_PR = 45
+          ISSUE = 85
+          MAIN_BASE = "43bdb2d02649bcce037a2e3e151061c4742df332"
+          VALIDATED_INTEGRATION = "318c70b5fd2bc9b997d94392d0f25c896f08703b"
+          WORKFLOW = ".github/workflows/gov-04-transicao.yml"
+          ROOT = f"/repos/{REPO}"
+          
+          
+          class Denied(Exception):
+              pass
+          
+          
+          def require(ok, reason):
+              if not ok:
+                  raise Denied(reason)
+          
+          
+          def get(path):
+              request = Request(
+                  "https://api.github.com" + path,
+                  headers={
+                      "Accept": "application/vnd.github+json",
+                      "Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
+                      # This supported version retains merge_commit_sha.
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "Cache-Control": "no-cache",
+                  },
+              )
+              with urlopen(request, timeout=15) as response:
+                  require('rel="next"' not in response.headers.get("Link", ""), "Resposta paginada: intervenção necessária.")
+                  return json.load(response)
+          
+          
+          def ref(pr, side):
+              data = pr.get(side) or {}
+              return data.get("ref"), (data.get("repo") or {}).get("full_name")
+          
+          
+          def publication(pr):
+              body = re.sub(r"<!--.*?-->", "", pr.get("body") or "", flags=re.DOTALL)
+              values = re.findall(r"^[ \t]*Publicação[ \t]*:[ \t]*([^\r\n]*)", body, re.MULTILINE)
+              require(len(values) == 1 and values[0].strip() == f"{HUB}#{ISSUE}",
+                      "Referência de publicação ausente, duplicada ou divergente.")
+          
+          
+          def is_preceding_promotion(pr, sha):
+              return (
+                  ref(pr, "head") == ("community", REPO)
+                  and ref(pr, "base") == ("integration", REPO)
+                  and bool(pr.get("merged_at"))
+                  and pr.get("merge_commit_sha") == sha
+              )
+          
+          
+          def validate(sha, api=get):
+              require(re.fullmatch(r"[0-9a-f]{40}", sha) is not None, "SHA candidato inválido.")
+              require(api(ROOT + "/branches/integration")["commit"]["sha"] == sha,
+                      "A candidata não é mais a ponta da integration.")
+              require(api(ROOT + "/branches/main")["commit"]["sha"] == MAIN_BASE,
+                      "A main mudou durante a janela de manutenção.")
+              # Limit this one-time check to the single maintenance-only change.
+              diff = api(ROOT + f"/compare/{VALIDATED_INTEGRATION}...{sha}")
+              files = diff.get("files") or []
+              require(diff.get("status") == "ahead" and diff.get("behind_by") == 0
+                      and (diff.get("merge_base_commit") or {}).get("sha") == VALIDATED_INTEGRATION
+                      and len(files) == 1 and files[0].get("filename") == WORKFLOW
+                      and files[0].get("status") == "added",
+                      "A candidata contém alterações fora da manutenção GOV-04.")
+              # Fail closed when the dedicated PR is not the only open PR to main.
+              open_pulls = api(ROOT + "/pulls?state=open&base=main&per_page=100")
+              require(len(open_pulls) == 1 and open_pulls[0].get("number") == TARGET_PR,
+                      "A janela exige exclusivamente o PR #45 aberto para main.")
+              target = api(ROOT + f"/pulls/{TARGET_PR}")
+              require(target.get("number") == TARGET_PR and target.get("state") == "open"
+                      and not target.get("draft") and not target.get("merged_at")
+                      and ref(target, "head") == ("integration", REPO)
+                      and ref(target, "base") == ("main", REPO)
+                      and (target.get("head") or {}).get("sha") == sha
+                      and (target.get("base") or {}).get("sha") == MAIN_BASE,
+                      "O PR #45 não corresponde à candidata e base autorizadas.")
+              publication(target)
+              associated = api(ROOT + f"/commits/{sha}/pulls?per_page=100")
+              matches = [pr for pr in associated if is_preceding_promotion(pr, sha)]
+              require(len(matches) == 1, "Proveniência ausente ou ambígua.")
+              number = matches[0].get("number")
+              require(isinstance(number, int) and number > 0 and number != TARGET_PR,
+                      "Número da promoção precedente inválido.")
+              source = api(ROOT + f"/pulls/{number}")
+              require(source.get("number") == number and source.get("state") == "closed"
+                      and source.get("merged") is True and is_preceding_promotion(source, sha),
+                      "A promoção precedente não foi confirmada pela consulta direta.")
+              publication(source)
+              issue = api(f"/repos/{HUB}/issues/{ISSUE}")
+              require(issue.get("number") == ISSUE and "pull_request" not in issue
+                      and (issue.get("title") or "").startswith("Publicação:"),
+                      "Issue de publicação não confirmada.")
+              return number
+          
+          
+          def main():
+              sha = os.environ["GITHUB_SHA"]
+              with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+                  event = json.load(f)
+              require(os.environ.get("GITHUB_REPOSITORY") == REPO
+                      and os.environ.get("GITHUB_EVENT_NAME") == "push"
+                      and os.environ.get("GITHUB_REF") == "refs/heads/integration"
+                      and event.get("ref") == "refs/heads/integration"
+                      and event.get("after") == sha and not event.get("deleted") and not event.get("forced"),
+                      "Evento fora da transição autorizada.")
+              # Allow the API to converge after the protected integration merge.
+              for attempt in range(8):
+                  target = get(ROOT + f"/pulls/{TARGET_PR}")
+                  if (target.get("head") or {}).get("sha") == sha:
+                      break
+                  require(attempt < 7, "PR #45 não recebeu o novo SHA.")
+                  time.sleep(5)
+              number = validate(sha)
+              print(f"GOV-04: PASS; PR #{TARGET_PR}; publication={HUB}#{ISSUE}; "
+                    f"head={sha}; base={MAIN_BASE}; previous_pr=#{number}; "
+                    f"run={os.environ.get('GITHUB_RUN_ID')}")
+              print("A aprovação humana e os demais checks continuam obrigatórios.")
+          
+          
+          if __name__ == "__main__":
+              try:
+                  main()
+              except Denied as exc:
+                  raise SystemExit(f"GOV-04: FAIL: {exc}") from None
+          PY
