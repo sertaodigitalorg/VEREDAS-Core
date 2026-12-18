@@ -70,7 +70,13 @@ final class MonitoringBoardControllerTest extends WebTestCase
         // Verify TV panel renders without admin navbar and respects independent scope
         $tvCrawler = $this->client->request('GET', '/pt_BR/admin/painel-monitoramento/'.$ids[2]);
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('body[data-tv-panel="true"]');
+        self::assertSelectorExists('body[data-tv-panel="true"][data-refresh-seconds="30"]');
+        self::assertSelectorExists('script[type="module"][src*="monitoring-tv"]');
+        self::assertSelectorNotExists('head > meta[http-equiv="refresh"]');
+        self::assertSelectorExists('#tv-connection-alert[role="status"][hidden]');
+        self::assertSelectorExists('#tv-fullscreen');
+        self::assertSelectorExists('#tv-login[hidden]');
+        self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('no-store'));
         self::assertSelectorNotExists('#admin-settings-menu');
         self::assertSelectorTextContains('h1', 'Painel UPA Vila Nova');
         self::assertSelectorTextContains('.tv-meta', 'UPA Vila Nova');
