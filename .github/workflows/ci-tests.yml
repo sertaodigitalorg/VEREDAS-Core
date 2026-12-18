@@ -68,6 +68,9 @@ jobs:
         run: |
           docker pull postgres:16
           docker build -t veredas-core-ci:local apps/core-web
+          cid=$(docker create veredas-core-ci:local)
+          docker cp "$cid:/app/vendor" apps/core-web/vendor
+          docker rm "$cid" >/dev/null
 
       - name: Executar teste oficial de migrações
         env:
