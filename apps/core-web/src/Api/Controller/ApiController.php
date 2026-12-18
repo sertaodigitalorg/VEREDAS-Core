@@ -4,21 +4,36 @@
 
 namespace App\Api\Controller;
 
+use App\Api\Security\ApiCorsPolicy;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Contracts\Service\Attribute\Required;
 
 abstract class ApiController extends AbstractController
 {
+    private ?ApiCorsPolicy $corsPolicy = null;
+    private ?RequestStack $apiRequestStack = null;
+
+    #[Required]
+    public function setApiCorsDependencies(ApiCorsPolicy $corsPolicy, RequestStack $requestStack): void
+    {
+        $this->corsPolicy = $corsPolicy;
+        $this->apiRequestStack = $requestStack;
+    }
+
     /**
-     * Builds a JSON response with CORS headers for the Angular admin and Edge integrations.
-     * The response is intentionally limited to application data to reduce exposure of internals.
+     * Builds a JSON response with restrictive allowlist-based CORS headers.
      */
-    protected function apiResponse(array $payload, int $status = 200): JsonResponse
+    protected function apiResponse(array $payload, int $status = 200, ?Request $request = null): JsonResponse
     {
         $response = $this->json($payload, $status);
-        $response->headers->set('Access-Control-Allow-Origin', '*');
-        $response->headers->set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-        $response->headers->set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+        $currentRequest = $request ?? $this->apiRequestStack?->getCurrentRequest();
+
+        if (null !== $this->corsPolicy) {
+            $this->corsPolicy->apply($response, $currentRequest);
+        }
 
         return $response;
     }
