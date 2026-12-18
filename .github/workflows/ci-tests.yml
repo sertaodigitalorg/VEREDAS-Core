@@ -1,0 +1,75 @@
+name: CI — Testes do Core
+
+on:
+  pull_request:
+    branches:
+      - community
+      - integration
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phpunit-and-lint:
+    name: PHP Lint, Twig Lint e PHPUnit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/core-web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, pdo_pgsql, intl, mbstring, gd
+          coverage: none
+
+      - name: Instalar dependências Composer
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Validar sintaxe PHP
+        run: |
+          set -euo pipefail
+          find src tests migrations -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
+
+      - name: Validar templates Twig
+        env:
+          APP_ENV: test
+        run: php bin/console lint:twig templates
+
+      - name: Preparar banco de testes isolado e executar PHPUnit
+        env:
+          APP_ENV: test
+        run: |
+          rm -f data/database_test.sqlite
+          php bin/console --env=test doctrine:schema:create --no-interaction
+          php bin/console --env=test doctrine:fixtures:load --no-interaction
+          php bin/phpunit
+
+  doctrine-migrations:
+    name: Migrações Doctrine em PostgreSQL 16
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Preparar imagens Docker (PostgreSQL 16 e Core)
+        run: |
+          docker pull postgres:16
+          docker build -t veredas-core-ci:local apps/core-web
+
+      - name: Executar teste oficial de migrações
+        env:
+          CORE_MIGRATIONS_TEST_IMAGE: veredas-core-ci:local
+        run: bash tests/test-doctrine-migrations.sh
