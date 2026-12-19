@@ -71,3 +71,35 @@ Mudanças no VEREDAS-Core entram no workspace principal por um PR separado que
 atualiza o commit fixado do submódulo. Para alterações de contratos, interfaces
 ou comportamento funcional, execute o Cross-Layer Impact Check e sincronize
 as fontes autorizadas aplicáveis.
+
+## Definition of Done e gate local (#83)
+
+A [política estável em VEREDAS#83](https://github.com/sertaodigitalorg/VEREDAS/issues/83),
+no caminho canônico
+`sertaodigitalorg/VEREDAS/docs/definition-of-done-gate-local.md`, vale para novas
+issues e entregas ainda em desenvolvimento, sem reabrir automaticamente
+entregas encerradas.
+
+Antes de encaminhar um PR para homologação, exija:
+
+- testes unitários e funcionais **locais** de software e verificações de
+  regressão, integração, segurança, migração, build, offline e hardware
+  conforme impacto;
+- casos positivos e negativos; falha, skip ou teste não executado não é PASS;
+- SHA exato, ambiente, comandos, resultados e evidências sanitizadas;
+- documentação técnica/funcional, manuais, ADRs, notas de versão e base de
+  conhecimento com links e versões ou N/A justificado por classe;
+- PENDING_SYNC para Acervo, GPT_SOURCE ou Source Pack quando a fonte MASTER não
+  puder ser verificada.
+
+Uma entrega exclusivamente documental justifica o N/A dos testes de software,
+mas executa `python scripts\validate_governance_docs.py --self-test` e valida
+referências, exemplos e formatos. O PR de trabalho usa branch
+`<tipo>/issue-<numero>-<descricao>` originada de `community`, título
+`#<numero> - [Componente] <título>` e corpo com
+`Issues: sertaodigitalorg/VEREDAS#<numero>` e
+`Refs: sertaodigitalorg/VEREDAS#<numero>`.
+
+O gate local não substitui revisão ou CI, não autoriza merge/deploy e não exige
+validação HTTPS antes da publicação. A regra da VEREDAS#45 de reutilizar a
+mesma issue `Publicação:` nas duas promoções permanece inalterada.
