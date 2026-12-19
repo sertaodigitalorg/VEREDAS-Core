@@ -8,3 +8,14 @@
 .env.local
 .env.*.local
 .env.local.php
+.env.*
+!.env.example
+!apps/core-web/.env.dist
+!apps/core-web/.env.dev
+!apps/core-web/.env.test
+!apps/core-web/.env.local.example
+*.sqlite*
+*.db
+*.db-*
+*.db3
+*.db3-*
