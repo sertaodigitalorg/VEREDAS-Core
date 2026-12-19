@@ -7,6 +7,7 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    env(APP_OPERATION_TIMEZONE): 'America/Sao_Paulo'
     app.locale: 'pt_BR'
     app.notifications.email_sender: anonymous@example.com
     app.ai.provider: '%env(string:AI_PROVIDER)%'
@@ -19,6 +20,11 @@ parameters:
     app.supervisor_pwa_origin: '%env(string:SUPERVISOR_PWA_ORIGIN)%'
     env(MANAGER_PWA_ORIGIN): 'http://localhost:4405'
     app.manager_pwa_origin: '%env(string:MANAGER_PWA_ORIGIN)%'
+    env(PUBLIC_PWA_STUDENT_URL): ''
+    env(PUBLIC_PWA_DRIVER_URL): ''
+    env(PUBLIC_PWA_SUPERVISOR_URL): ''
+    env(PUBLIC_PWA_MANAGER_URL): ''
+    env(PUBLIC_PWA_ALLOW_LOCAL): '0'
     app.driver_checklist_upload_dir: '%kernel.project_dir%/var/private/driver-checklists'
 
 services:
@@ -48,3 +54,11 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+    App\Service\PublicChannelUrlResolver:
+        arguments:
+            $urls:
+                student: '%env(string:PUBLIC_PWA_STUDENT_URL)%'
+                driver: '%env(string:PUBLIC_PWA_DRIVER_URL)%'
+                supervisor: '%env(string:PUBLIC_PWA_SUPERVISOR_URL)%'
+                manager: '%env(string:PUBLIC_PWA_MANAGER_URL)%'
+            $allowLocal: '%env(bool:PUBLIC_PWA_ALLOW_LOCAL)%'
