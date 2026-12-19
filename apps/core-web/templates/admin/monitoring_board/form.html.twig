@@ -1,0 +1,156 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block body_id 'admin_monitoring_boards_form' %}
+
+{% block main %}
+    <div class="page-hero">
+        <p class="section-heading-eyebrow">Configurações → Dashboard e painéis</p>
+        <h1>{{ isNew ? 'Novo painel ou layout de dashboard' : 'Editar ' ~ board.name }}</h1>
+        <p class="page-intro mb-0">Selecione os indicadores do catálogo compartilhado, defina a ordem e a largura na grade (1 a 4 colunas).</p>
+    </div>
+
+    {% if errors is not empty %}
+        <div class="alert alert-danger" role="alert">
+            <ul class="mb-0">
+                {% for error in errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {% if previewWidgets is not null %}
+        <div class="content-card mb-4" aria-label="Prévia do painel">
+            <div class="section-heading">
+                <h2>Prévia ({{ values.modality == 'tv_panel' ? 'Painel TV' : 'Dashboard' }})</h2>
+                <span class="badge bg-info text-dark">Sem gravação</span>
+            </div>
+            <div class="hero-grid">
+                {% for widget in previewWidgets %}
+                    <div class="metric-card" style="grid-column: span {{ widget.span }};">
+                        <div class="metric-value">{{ widget.value }}</div>
+                        <p class="metric-label">{{ widget.title }}</p>
+                        <p class="table-meta mb-0">{{ widget.category }}{% if widget.scopeFilter %} · {{ widget.scopeFilter }}{% endif %}</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <form method="post" class="content-card">
+        <input type="hidden" name="_token" value="{{ csrf_token('monitoring_board_form') }}">
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label class="form-label" for="board-name">Nome do painel</label>
+                <input class="form-control" id="board-name" name="name" value="{{ values.name }}" required maxlength="120">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="board-slug">Identificador (slug)</label>
+                <input class="form-control" id="board-slug" name="slug" value="{{ values.slug }}" placeholder="gerado-automaticamente-do-nome" maxlength="80">
+            </div>
+            <div class="col-md-12">
+                <label class="form-label" for="board-description">Descrição</label>
+                <input class="form-control" id="board-description" name="description" value="{{ values.description }}" maxlength="255">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="board-modality">Modalidade</label>
+                <select class="form-select" id="board-modality" name="modality">
+                    <option value="tv_panel" {{ values.modality == 'tv_panel' ? 'selected' }}>Painel TV (16:9)</option>
+                    <option value="dashboard" {{ values.modality == 'dashboard' ? 'selected' }}>Dashboard administrativo</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="board-scope-type">Tipo de escopo</label>
+                <select class="form-select" id="board-scope-type" name="scopeType">
+                    <option value="municipal" {{ values.scopeType == 'municipal' ? 'selected' }}>Municipal</option>
+                    <option value="operator" {{ values.scopeType == 'operator' ? 'selected' }}>Operador</option>
+                    <option value="unit" {{ values.scopeType == 'unit' ? 'selected' }}>Unidade / Secretaria</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="board-scope-label">Unidade / Secretaria</label>
+                <input class="form-control" id="board-scope-label" name="scopeLabel" value="{{ values.scopeLabel }}" maxlength="120" placeholder="Ex.: Secretaria de Saúde">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="board-refresh">Atualização (segundos)</label>
+                <input class="form-control" id="board-refresh" name="refreshSeconds" type="number" min="15" max="300" value="{{ values.refreshSeconds }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="board-theme">Tema</label>
+                <select class="form-select" id="board-theme" name="theme">
+                    <option value="light" {{ values.theme == 'light' ? 'selected' }}>Claro</option>
+                    <option value="dark" {{ values.theme == 'dark' ? 'selected' }}>Escuro (TV)</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <div class="form-check">
+                    <input type="hidden" name="isActive" value="0">
+                    <input class="form-check-input" id="board-active" type="checkbox" name="isActive" value="1" {{ values.isActive ? 'checked' }}>
+                    <label class="form-check-label" for="board-active">Painel ativo</label>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="h4 mb-3">Indicadores do catálogo</h2>
+        {% set selectedByWidget = {} %}
+        {% for item in values.layoutConfig %}
+            {% set selectedByWidget = selectedByWidget|merge({(item.widgetId): item}) %}
+        {% endfor %}
+
+        <div class="table-responsive mb-4">
+            <table class="table table-modern table-middle-aligned">
+                <thead>
+                    <tr>
+                        <th>Ativar</th>
+                        <th>Indicador</th>
+                        <th>Título exibido</th>
+                        <th>Filtro de operador</th>
+                        <th>Posição</th>
+                        <th>Largura (1–4)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for widgetId, def in definitions %}
+                        {% set current = selectedByWidget[widgetId] ?? null %}
+                        <tr>
+                            <td>
+                                <input type="hidden" name="widgets[{{ widgetId }}][widgetId]" value="{{ widgetId }}">
+                                <input class="form-check-input" type="checkbox" name="widgets[{{ widgetId }}][enabled]" value="1" {{ current is not null ? 'checked' }} aria-label="Ativar {{ def.title }}">
+                            </td>
+                            <td>
+                                <div class="table-title">{{ def.title }}</div>
+                                <p class="table-meta mb-0">{{ def.category }} · {{ def.description }}</p>
+                            </td>
+                            <td>
+                                <input class="form-control form-control-sm" type="text" name="widgets[{{ widgetId }}][title]" value="{{ current ? (current.title ?? def.title) : def.title }}" maxlength="80">
+                            </td>
+                            <td>
+                                <input class="form-control form-control-sm" type="text" name="widgets[{{ widgetId }}][scopeFilter]" value="{{ current ? (current.scopeFilter ?? '') : '' }}" maxlength="80" placeholder="Opcional">
+                            </td>
+                            <td style="max-width: 90px;">
+                                <input class="form-control form-control-sm" type="number" min="1" max="100" name="widgets[{{ widgetId }}][position]" value="{{ current ? (current.position ?? loop.index) : loop.index }}">
+                            </td>
+                            <td style="max-width: 90px;">
+                                <input class="form-control form-control-sm" type="number" min="1" max="4" name="widgets[{{ widgetId }}][span]" value="{{ current ? (current.span ?? def.defaultSpan) : def.defaultSpan }}">
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-primary" type="submit" name="action" value="save">
+                <twig:ux:icon name="tabler:device-floppy"/> Salvar painel
+            </button>
+            <button class="btn btn-outline-primary" type="submit" name="action" value="preview">
+                <twig:ux:icon name="tabler:eye"/> Pré-visualizar
+            </button>
+            <button class="btn btn-outline-secondary" type="submit" name="action" value="restore">
+                Restaurar padrão
+            </button>
+            <a class="btn btn-link" href="{{ path('admin_monitoring_boards_index') }}">Voltar para painéis</a>
+        </div>
+    </form>
+{% endblock %}

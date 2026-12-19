@@ -6,9 +6,14 @@ Aplicacao Symfony principal do VEREDAS Core.
 
 O frontend do `core-web` usa Twig com Bootstrap como base visual. A interface foi ajustada para uma linguagem mais moderna de painel administrativo, inspirada em produtos como o Tabler, sem trocar a stack principal do Symfony.
 
+Todos os ícones Tabler usados pelos templates ficam versionados em
+`assets/icons/tabler`, com a licença correspondente no mesmo diretório. Novos
+ícones devem ser adicionados localmente e cobertos por `LocalIconCoverageTest`;
+a renderização da aplicação não pode depender do serviço remoto Iconify.
+
 ## O que esta pronto
 
-- autenticacao por formulario e usuarios demo;
+- autenticacao por formulario;
 - blog interno reutilizado como mural de avisos e atualizacoes;
 - backoffice interno em `/pt_BR/admin`;
 - endpoints JSON do Core para metadados, avisos e sincronizacao Edge;
@@ -23,7 +28,19 @@ O frontend do `core-web` usa Twig com Bootstrap como base visual. A interface fo
 
 O Core identifica a origem do portal por `MANAGER_PWA_ORIGIN`. O esquema local adiciona a coluna `manager_request` à tabela de solicitações, com o valor padrão que preserva os cadastros de supervisores existentes.
 
+## Conteúdo do mural público
+
+No Core, entre como administrador, gestor ou integrante do Time Técnico Operacional e abra **Configurações → Gestão de layout**. O editor inicial cobre o mural em português do Brasil. **Visualizar prévia** mantém as alterações na tela do editor. **Salvar e publicar** substitui os textos exibidos no mural. Todos os sete campos exigem texto simples dentro do limite exibido pelo formulário. Para retornar aos textos padrão, marque a confirmação e clique em **Restaurar e publicar**.
+
+Os textos iniciais ficam em `BlogPublicContent::FIELDS`. A tabela `public_content_revision` guarda cada publicação e restauração com página, idioma, usuário e horário. A restauração registra uma revisão sem conteúdo personalizado e preserva o histórico. A inicialização do Core cria a tabela pelo processo de atualização do esquema já usado na aplicação.
+
+Para adicionar outra página, defina uma chave de página estável, seus campos e valores padrão. Consulte e grave revisões filtradas pela chave e pelo idioma. Compartilhe os parciais Twig entre a página e a prévia, validando os campos antes da gravação e usando o escape do Twig. Aplique ROLE_INSTITUTIONAL_CONTENT_EDITOR e proteja as ações com CSRF. A equipe técnica pode provisionar o perfil do Time Técnico Operacional com a opção --operations-technician do comando app:add-user.
+
+Consulte o [guia técnico do conteúdo institucional](../../docs/arquitetura/conteudo-institucional.md) para arquitetura, atualização de esquema e procedimentos de extensão.
+
 ## Endpoints relevantes
+
+O Hub de Módulos usa endereços públicos configuráveis para os PWAs. Consulte o [guia técnico do Hub](../../docs/arquitetura/hub-publico-configuravel.md) para configurar os destinos em cada ambiente.
 
 - `GET /health`
 - `GET /pt_BR/admin/post/`
@@ -39,7 +56,7 @@ O Core identifica a origem do portal por `MANAGER_PWA_ORIGIN`. O esquema local a
 1. No WSL, copiar `.env.example` da raiz do repositório para `.env` se ainda nao existir.
 2. Subir a stack a partir da raiz com `docker compose up --build`.
 3. O servico `db` cria automaticamente o banco `veredas_core` e o usuario `veredas` com a senha definida em `.env`.
-4. O servico `core-web` recebe `DATABASE_URL` via `docker-compose.yml`, espera o banco ficar saudavel e executa `doctrine:database:create`, `doctrine:schema:update` e `doctrine:fixtures:load` dentro do container.
+4. O servico `core-web` recebe `DATABASE_URL` via `docker-compose.yml` e espera o banco ficar saudavel. Banco, migrações e fixtures não são alterados automaticamente: execute os alvos `db-create`, `migrations-*`, `schema-check` e `fixtures-load` somente no ambiente autorizado.
 5. A aplicacao fica disponivel em `http://localhost:8000`, o `portal-aluno` em `http://localhost:4200`, o pgAdmin em `http://localhost:5050` e o PostgreSQL publicado no host em `localhost:55432` por padrao para evitar conflito com outras stacks.
 
 ## Execucao fora do Docker
@@ -48,8 +65,9 @@ Esse modo passa a ser secundario. Se precisar rodar a API fora do container, def
 
 O Symfony carrega os padroes compartilhados de `.env.dist` quando nao existe um `.env` nesta pasta. Copie `.env.local.example` para `.env.local` e preencha seus valores para executar fora do Docker. Use o `.env` da raiz do Core para configurar o Compose. Os arquivos locais sao ignorados pelo Git.
 
-## Credenciais demo
+## Dados sintéticos locais
 
-- `jane_admin / kitten`
-- `tom_admin / kitten`
-- `john_user / kitten`
+As fixtures de desenvolvimento e teste só são carregadas nos ambientes `dev` e
+`test`. A tela pública de login não publica contas, senhas, atalhos de
+preenchimento ou comandos internos. Contas de ambientes compartilhados devem
+ser provisionadas pelo procedimento operacional autorizado.

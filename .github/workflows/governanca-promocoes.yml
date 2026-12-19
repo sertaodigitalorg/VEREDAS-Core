@@ -144,7 +144,9 @@ jobs:
               request = Request(
                   "https://api.github.com/repos/sertaodigitalorg/VEREDAS-Core/"
                   f"commits/{quote(head_sha, safe='')}/pulls?per_page=100",
-                  headers=headers,
+                  # GOV-04: REST 2026-03-10 removed merge_commit_sha.
+                  # Pin only provenance to the supported REST version that exposes it.
+                  headers={**headers, "X-GitHub-Api-Version": "2022-11-28"},
               )
               try:
                   with urlopen(request, timeout=10) as response:

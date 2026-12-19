@@ -148,6 +148,28 @@ class BlogControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    public function testAdministratorCannotManageAnotherAuthorsPost(): void
+    {
+        $users = static::getContainer()->get(UserRepository::class);
+        $author = $users->findOneByUsername('jane_admin');
+        $otherAdmin = $users->findOneByUsername('tom_admin');
+        self::assertNotNull($author);
+        self::assertNotNull($otherAdmin);
+        $post = static::getContainer()->get(PostRepository::class)->findOneBy(['author' => $author]);
+        self::assertNotNull($post);
+        $url = '/pt_BR/admin/post/'.$post->getId();
+
+        $this->client->loginUser($otherAdmin);
+        foreach ([['GET', $url], ['GET', $url.'/edit'], ['POST', $url.'/delete']] as [$method, $path]) {
+            $this->client->request($method, $path);
+            self::assertResponseStatusCodeSame(403);
+        }
+
+        $this->client->loginUser($author);
+        $this->client->request('GET', $url.'/edit');
+        self::assertResponseIsSuccessful();
+    }
+
     /**
      * This test changes the database contents by editing a blog post. However,
      * thanks to the DAMADoctrineTestBundle and its PHPUnit listener, all changes

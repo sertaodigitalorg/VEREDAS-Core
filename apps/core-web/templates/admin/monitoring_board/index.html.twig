@@ -1,0 +1,92 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block body_id 'admin_monitoring_boards_index' %}
+
+{% block main %}
+    <div class="page-hero">
+        <p class="section-heading-eyebrow">Configurações</p>
+        <h1>Dashboard e painéis de monitoramento</h1>
+        <p class="page-intro mb-0">Gerencie layouts independentes para o Dashboard administrativo e para painéis de monitoramento 16:9 em tela cheia.</p>
+    </div>
+
+    <div class="content-card mb-4">
+        <div class="section-heading">
+            <form method="get" class="d-flex flex-wrap gap-2">
+                <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Buscar por nome, identificador ou escopo" aria-label="Buscar painéis">
+                <select class="form-select" name="modality" aria-label="Filtrar por modalidade">
+                    <option value="">Todas as modalidades</option>
+                    <option value="tv_panel" {{ modality == 'tv_panel' ? 'selected' }}>Painel TV (16:9)</option>
+                    <option value="dashboard" {{ modality == 'dashboard' ? 'selected' }}>Dashboard administrativo</option>
+                </select>
+                <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
+            </form>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-secondary" href="{{ path('admin_monitoring_tv_default') }}">
+                    <twig:ux:icon name="tabler:eye"/> Painel TV padrão
+                </a>
+                <a class="btn btn-primary" href="{{ path('admin_monitoring_boards_new') }}">
+                    <twig:ux:icon name="tabler:pencil"/> Novo painel
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-card">
+        {% if boards is empty %}
+            <div class="empty-state-card">Nenhum painel configurado ainda. Crie um painel ou abra o painel TV padrão.</div>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-modern table-middle-aligned">
+                    <thead>
+                        <tr>
+                            <th>Painel</th>
+                            <th>Modalidade</th>
+                            <th>Escopo</th>
+                            <th>Atualização</th>
+                            <th>Status</th>
+                            <th class="text-end">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for board in boards %}
+                            <tr>
+                                <td>
+                                    <div class="table-title">{{ board.name }}</div>
+                                    <p class="table-meta mb-0"><code>{{ board.slug }}</code> · {{ board.layoutConfig|length }} card(s)</p>
+                                </td>
+                                <td>{{ board.modality == 'tv_panel' ? 'Painel TV' : 'Dashboard' }}</td>
+                                <td>{{ board.scopeLabel ?: board.scopeType }}</td>
+                                <td>{{ board.refreshSeconds }}s</td>
+                                <td>
+                                    <span class="badge {{ board.active ? 'bg-success' : 'bg-secondary' }}">
+                                        {{ board.active ? 'Ativo' : 'Inativo' }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="item-actions justify-content-end">
+                                        {% if board.modality == 'tv_panel' and board.active %}
+                                            <a class="btn btn-sm btn-outline-primary" href="{{ path('admin_monitoring_tv_show', {id: board.id}) }}">Abrir TV</a>
+                                        {% endif %}
+                                        <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_monitoring_boards_edit', {id: board.id}) }}">Editar</a>
+                                        <form method="post" action="{{ path('admin_monitoring_boards_duplicate', {id: board.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('monitoring_board_action_' ~ board.id) }}">
+                                            <button class="btn btn-sm btn-outline-secondary" type="submit">Duplicar</button>
+                                        </form>
+                                        <form method="post" action="{{ path('admin_monitoring_boards_toggle', {id: board.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('monitoring_board_action_' ~ board.id) }}">
+                                            <button class="btn btn-sm btn-outline-secondary" type="submit">{{ board.active ? 'Desativar' : 'Ativar' }}</button>
+                                        </form>
+                                        <form method="post" action="{{ path('admin_monitoring_boards_delete', {id: board.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('monitoring_board_action_' ~ board.id) }}">
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Excluir</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}
