@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of the Symfony package.
+ *
+ * (c) Fabien Potencier <fabien@symfony.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 namespace App\Tests\Controller\Admin;
 
 use App\Education\RegistryCatalog;
@@ -9,8 +18,11 @@ use App\Entity\Operations\Supervisor;
 use App\Entity\Operations\SupervisorRegistrationRequest;
 use App\Entity\Operations\TransportOperator;
 use App\Entity\Operations\Vehicle;
+use App\Entity\Organization\Organization;
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Service\AuthorizationGrantManager;
+use App\Service\OrganizationManager;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -292,7 +304,7 @@ final class EducationRegistryControllerTest extends WebTestCase
         $school = $this->createSchoolFixture();
         $newUnitName = 'Escola atualizada '.mt_rand();
 
-        $this->client->request('GET', sprintf('/pt_BR/admin/education/escolas/%d/edit', $school->getId()));
+        $this->client->request('GET', \sprintf('/pt_BR/admin/education/escolas/%d/edit', $school->getId()));
         $this->client->submitForm('Salvar alteracoes', [
             'education_entity[unitName]' => $newUnitName,
         ]);
@@ -308,9 +320,9 @@ final class EducationRegistryControllerTest extends WebTestCase
     public function testAdminInactivateSchool(): void
     {
         $school = $this->createSchoolFixture();
-        $crawler = $this->client->request('GET', sprintf('/pt_BR/admin/education/escolas/%d/edit', $school->getId()));
+        $crawler = $this->client->request('GET', \sprintf('/pt_BR/admin/education/escolas/%d/edit', $school->getId()));
 
-        $form = $crawler->filter(sprintf('form[action="/pt_BR/admin/education/escolas/%d/inactivate"]', $school->getId()))->form();
+        $form = $crawler->filter(\sprintf('form[action="/pt_BR/admin/education/escolas/%d/inactivate"]', $school->getId()))->form();
         $this->client->submit($form);
 
         $this->assertResponseRedirects('/pt_BR/admin/education/escolas', Response::HTTP_SEE_OTHER);
@@ -323,6 +335,7 @@ final class EducationRegistryControllerTest extends WebTestCase
 
     public function testAdminCreateDriver(): void
     {
+        $organization = $this->grantAdminDriverCreation('education');
         $cpf = '123.456.'.mt_rand(100, 999).'-'.mt_rand(10, 99);
         $cnh = 'CNH-'.mt_rand();
 
@@ -338,6 +351,9 @@ final class EducationRegistryControllerTest extends WebTestCase
             'education_entity[cpf]' => $cpf,
             'education_entity[cnh]' => $cnh,
             'education_entity[cnhExpiryDate]' => '2030-12-31',
+            'education_entity[cnhCategory]' => 'D',
+            'education_entity[organization]' => $organization->getId(),
+            'education_entity[administrativeModule]' => 'education',
             'education_entity[status]' => 'Ativo',
             'education_entity[plainPassword]' => 'senha-motorista',
         ]);
@@ -350,6 +366,8 @@ final class EducationRegistryControllerTest extends WebTestCase
         $this->assertInstanceOf(Driver::class, $driver);
         $this->assertSame('Carlos Pereira', $driver->getFullName());
         $this->assertSame($cnh, $driver->getCnh());
+        $this->assertSame('D', $driver->getCnhCategory());
+        $this->assertSame($organization->getId(), $driver->getOrganization()?->getId());
         $this->assertNotNull($driver->getUsername());
         $this->assertNotNull($driver->getPassword());
         $this->assertNotSame('senha-motorista', $driver->getPassword());
@@ -368,6 +386,7 @@ final class EducationRegistryControllerTest extends WebTestCase
 
     public function testAdminCreateDriverWithoutLoginCredentials(): void
     {
+        $organization = $this->grantAdminDriverCreation('health');
         $cpf = '123.456.'.mt_rand(100, 999).'-'.mt_rand(10, 99);
         $cnh = 'CNH-'.mt_rand();
 
@@ -377,6 +396,9 @@ final class EducationRegistryControllerTest extends WebTestCase
             'education_entity[cpf]' => $cpf,
             'education_entity[cnh]' => $cnh,
             'education_entity[cnhExpiryDate]' => '2030-12-31',
+            'education_entity[cnhCategory]' => 'B',
+            'education_entity[organization]' => $organization->getId(),
+            'education_entity[administrativeModule]' => 'health',
             'education_entity[status]' => 'Ativo',
         ]);
 
@@ -388,6 +410,57 @@ final class EducationRegistryControllerTest extends WebTestCase
         $this->assertInstanceOf(Driver::class, $driver);
         $this->assertNull($driver->getUsername());
         $this->assertNull($driver->getPassword());
+    }
+
+    public function testAdminCannotCreateDriverWithoutExactOrganizationGrant(): void
+    {
+        $organization = $this->createOrganization('Sem concessão '.bin2hex(random_bytes(3)));
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/motoristas/new');
+        $this->client->submitForm('Salvar registro', [
+            'education_entity[fullName]' => 'Motorista negado',
+            'education_entity[cpf]' => str_pad((string) random_int(0, 99_999_999_999), 11, '0', \STR_PAD_LEFT),
+            'education_entity[cnh]' => 'CNH-'.bin2hex(random_bytes(5)),
+            'education_entity[cnhExpiryDate]' => '2030-12-31',
+            'education_entity[cnhCategory]' => 'B',
+            'education_entity[organization]' => $organization->getId(),
+            'education_entity[administrativeModule]' => 'health',
+            'education_entity[status]' => 'Ativo',
+        ]);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        $this->assertSelectorTextContains('form', 'não possui concessão ativa');
+    }
+
+    public function testAdminCannotCreateDriverWithDuplicateCpfOrCnh(): void
+    {
+        $organization = $this->grantAdminDriverCreation('education');
+        $existing = new Driver();
+        $existing->setFullName('Motorista existente');
+        $existing->setCpf('12345678901');
+        $existing->setCnh('CNH-DUPLICADA');
+        $existing->setCnhExpiryDate(new \DateTimeImmutable('2030-12-31'));
+        $existing->setCnhCategory('B');
+        $existing->setOrganization($organization);
+        $existing->setAdministrativeModule('education');
+        $this->getEntityManager()->persist($existing);
+        $this->getEntityManager()->flush();
+
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/motoristas/new');
+        $this->client->submitForm('Salvar registro', [
+            'education_entity[fullName]' => 'Motorista duplicado',
+            'education_entity[cpf]' => '123.456.789-01',
+            'education_entity[cnh]' => 'CNH-DUPLICADA',
+            'education_entity[cnhExpiryDate]' => '2030-12-31',
+            'education_entity[cnhCategory]' => 'B',
+            'education_entity[organization]' => $organization->getId(),
+            'education_entity[administrativeModule]' => 'education',
+            'education_entity[status]' => 'Ativo',
+        ]);
+
+        $this->assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        $this->assertSelectorTextContains('form', 'Este CPF ja esta cadastrado.');
+        $this->assertSelectorTextContains('form', 'Esta CNH ja esta cadastrada.');
+        $this->assertSame(1, $this->getEntityManager()->getRepository(Driver::class)->count(['cpf' => '12345678901']));
     }
 
     public function testAdminCreateInternalUser(): void
@@ -471,7 +544,7 @@ final class EducationRegistryControllerTest extends WebTestCase
 
     public function testAdminCreateSupervisorWithLinkedAccount(): void
     {
-        $cpf = '500'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
+        $cpf = '500'.str_pad((string) random_int(0, 99999999), 8, '0', \STR_PAD_LEFT);
         $formattedCpf = substr($cpf, 0, 3).'.'.substr($cpf, 3, 3).'.'.substr($cpf, 6, 3).'-'.substr($cpf, 9, 2);
         $username = 'supervisor_'.mt_rand(1000, 9999);
         $email = $username.'@teste.local';
@@ -522,7 +595,7 @@ final class EducationRegistryControllerTest extends WebTestCase
     public function testApprovedSupervisorRegistrationAppearsInPaginatedList(): void
     {
         $username = 'supervisor_aprovado_'.mt_rand(1000, 9999);
-        $cpf = '600'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
+        $cpf = '600'.str_pad((string) random_int(0, 99999999), 8, '0', \STR_PAD_LEFT);
 
         $registration = new SupervisorRegistrationRequest();
         $registration->setFullName('Supervisor Aprovado');
@@ -544,7 +617,7 @@ final class EducationRegistryControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/pt_BR/admin/supervisor-registrations');
         $this->assertResponseIsSuccessful();
 
-        $form = $crawler->filter(sprintf('form[action="/pt_BR/admin/supervisor-registrations/%d/approve"]', $registration->getId()))->form();
+        $form = $crawler->filter(\sprintf('form[action="/pt_BR/admin/supervisor-registrations/%d/approve"]', $registration->getId()))->form();
         $this->client->submit($form);
 
         $this->assertResponseRedirects('/pt_BR/admin/base-operacional/monitores', Response::HTTP_SEE_OTHER);
@@ -621,5 +694,26 @@ final class EducationRegistryControllerTest extends WebTestCase
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
 
         return $entityManager;
+    }
+
+    private function grantAdminDriverCreation(string $module): Organization
+    {
+        $organization = $this->createOrganization('Org '.bin2hex(random_bytes(3)));
+        $manager = $this->client->getContainer()->get(AuthorizationGrantManager::class);
+        $admin = $this->client->getContainer()->get(UserRepository::class)->findOneByUsername('jane_admin');
+        self::assertInstanceOf(User::class, $admin);
+        $manager->grant($admin, $organization, 'driver_create', $module, 'driver', $admin);
+
+        return $organization;
+    }
+
+    private function createOrganization(string $name): Organization
+    {
+        $manager = $this->client->getContainer()->get(OrganizationManager::class);
+        $admin = $this->client->getContainer()->get(UserRepository::class)->findOneByUsername('jane_admin');
+        self::assertInstanceOf(User::class, $admin);
+        $type = $manager->createType('driver_'.bin2hex(random_bytes(3)), 'Tipo motorista');
+
+        return $manager->create($name, $type, null, $admin);
     }
 }
