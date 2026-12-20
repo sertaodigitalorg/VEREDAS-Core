@@ -120,12 +120,63 @@ final class ManagerAdminPanelTest extends WebTestCase
         self::assertNotNull($em->find(SupervisorRegistrationRequest::class, $supReq->getId()));
     }
 
+    public function testManagerHasFullOperationalAutonomyWithoutTechnicalAdminAccess(): void
+    {
+        $client = self::createClient();
+        $manager = $this->createUser(User::ROLE_MANAGER);
+        $client->loginUser($manager);
+
+        // Manager sees Gestor hub and all 4 operational panels + registration queues
+        foreach ([
+            '/pt_BR/admin/gestor',
+            '/pt_BR/admin/base-operacional/motoristas',
+            '/pt_BR/admin/base-operacional/monitores',
+            '/pt_BR/admin/base-operacional/veiculos',
+            '/pt_BR/admin/base-operacional/gestores',
+            '/pt_BR/admin/supervisor-registrations/gestor',
+            '/pt_BR/admin/supervisor-registrations',
+        ] as $allowedUrl) {
+            $client->request('GET', $allowedUrl);
+            self::assertResponseIsSuccessful($allowedUrl);
+        }
+
+        // Manager can register another manager (e.g. Secretário de Saúde)
+        $crawler = $client->request('GET', '/pt_BR/admin/base-operacional/gestores/new');
+        self::assertResponseIsSuccessful();
+        $form = $crawler->selectButton('Salvar')->form([
+            'education_entity[fullName]' => 'Secretario Saude Teste',
+            'education_entity[cpf]' => '39053344705',
+            'education_entity[phone]' => '83999991111',
+            'education_entity[username]' => 'sec_saude_1',
+            'education_entity[email]' => 'sec_saude_1@example.test',
+            'education_entity[plainPassword]' => 'SenhaForte123!',
+            'education_entity[qualification]' => 'Secretario de Saude',
+            'education_entity[status]' => 'Ativo',
+        ]);
+        $client->submit($form);
+        self::assertResponseRedirects('/pt_BR/admin/base-operacional/gestores', 303);
+
+        // Manager CANNOT access technical admin panels (no privilege escalation)
+        foreach ([
+            '/pt_BR/admin/base-operacional',
+            '/pt_BR/admin/base-operacional/usuarios-internos',
+            '/pt_BR/admin/education',
+            '/pt_BR/admin/health',
+        ] as $forbiddenUrl) {
+            $client->request('GET', $forbiddenUrl);
+            self::assertResponseStatusCodeSame(403, $forbiddenUrl);
+        }
+    }
+
     #[DataProvider('nonAdminRoles')]
     public function testNonAdminRolesCannotAccessManagerPanelOrRequests(string $role): void
     {
         $client = self::createClient();
         $user = $this->createUser($role);
         $client->loginUser($user);
+
+        $client->request('GET', '/pt_BR/admin/gestor');
+        self::assertResponseStatusCodeSame(403);
 
         $client->request('GET', '/pt_BR/admin/base-operacional/gestores');
         self::assertResponseStatusCodeSame(403);
@@ -136,7 +187,6 @@ final class ManagerAdminPanelTest extends WebTestCase
 
     public static function nonAdminRoles(): iterable
     {
-        yield 'gestor' => [User::ROLE_MANAGER];
         yield 'supervisor' => [User::ROLE_SUPERVISOR];
         yield 'usuario comum' => [User::ROLE_USER];
     }
