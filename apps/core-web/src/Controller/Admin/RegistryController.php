@@ -437,6 +437,11 @@ final class RegistryController extends AbstractController
         string $inactivateRoute,
         string $inactivateTokenPrefix = 'education_inactivate',
     ): Response {
+        if (!$isNew && $record instanceof Supervisor && null !== $record->getUser()) {
+            $record->setUsername((string) $record->getUser()->getUsername());
+            $record->setEmail((string) $record->getUser()->getEmail());
+        }
+
         $form = $this->createForm(EducationEntityType::class, $record, [
             'registry' => $registry,
         ]);
@@ -518,18 +523,26 @@ final class RegistryController extends AbstractController
             if ($record instanceof Supervisor) {
                 $plainPassword = trim((string) $record->getPlainPassword());
                 $user = $record->getUser();
+                $targetRole = \is_string($registry['roleFilter'] ?? null) ? $registry['roleFilter'] : User::ROLE_SUPERVISOR;
 
                 if ($isNew) {
                     $user = new User();
                     $user->setFullName($record->getFullName());
                     $user->setUsername($record->getUsername());
                     $user->setEmail($record->getEmail());
-                    $user->setRoles([User::ROLE_SUPERVISOR]);
+                    $user->setRoles([$targetRole]);
                     $user->setPassword($this->passwordHasher->hashPassword($user, $plainPassword));
+                    $user->setIsActive('Ativo' === $record->getStatus());
                     $record->setUser($user);
                     $entityManager->persist($user);
-                } elseif ('' !== $plainPassword && null !== $user) {
-                    $user->setPassword($this->passwordHasher->hashPassword($user, $plainPassword));
+                } elseif (null !== $user) {
+                    $user->setFullName($record->getFullName());
+                    $user->setUsername($record->getUsername());
+                    $user->setEmail($record->getEmail());
+                    $user->setIsActive('Ativo' === $record->getStatus());
+                    if ('' !== $plainPassword) {
+                        $user->setPassword($this->passwordHasher->hashPassword($user, $plainPassword));
+                    }
                 }
 
                 $record->eraseCredentials();
@@ -648,6 +661,18 @@ final class RegistryController extends AbstractController
             $qb->andWhere('item.isActive = :isActive')->setParameter('isActive', false);
         } elseif ('all' !== $filters['status']) {
             $qb->andWhere('item.isActive = :isActive')->setParameter('isActive', true);
+        }
+
+        if (\is_string($registry['roleFilter'] ?? null) && Supervisor::class === $class) {
+            $roleFilter = $registry['roleFilter'];
+            $matchingUserIds = [];
+            foreach ($entityManager->getRepository(User::class)->findAll() as $candidateUser) {
+                if (\in_array($roleFilter, $candidateUser->getRoles(), true) && null !== $candidateUser->getId()) {
+                    $matchingUserIds[] = $candidateUser->getId();
+                }
+            }
+            $qb->andWhere('IDENTITY(item.user) IN (:roleUserIds)')
+                ->setParameter('roleUserIds', [] !== $matchingUserIds ? $matchingUserIds : [0]);
         }
 
         /** @var array<int, string> $searchFields */

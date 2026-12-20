@@ -87,7 +87,7 @@ final class EducationRegistryControllerTest extends WebTestCase
         foreach ([
             '/pt_BR/admin/base-operacional' => [
                 'veiculos', 'motoristas', 'monitores', 'dispositivos-edge', 'garagens-patios',
-                'operadores-prestadores', 'usuarios-internos', 'perfis-permissoes', 'motivos-ocorrencia', 'enderecos-operacionais',
+                'operadores-prestadores', 'usuarios-internos', 'perfis-permissoes', 'motivos-ocorrencia', 'enderecos-operacionais', 'gestores',
             ],
             '/pt_BR/admin/education' => [
                 'alunos', 'responsaveis', 'matriculas', 'escolas', 'turmas', 'turnos', 'calendario-letivo',
