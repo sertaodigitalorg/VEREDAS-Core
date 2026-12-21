@@ -17,13 +17,21 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/admin/supervisor-registrations')]
-#[IsGranted(User::ROLE_ADMIN)]
+#[IsGranted('IS_AUTHENTICATED_FULLY')]
 final class SupervisorRegistrationController extends AbstractController
 {
+    private function assertManagerOrAdmin(): void
+    {
+        if (!$this->isGranted(User::ROLE_ADMIN) && !$this->isGranted(User::ROLE_MANAGER)) {
+            throw $this->createAccessDeniedException('Acesso restrito a administradores e gestores.');
+        }
+    }
+
     #[Route('/gestor', name: 'admin_manager_portal', defaults: ['managerRequest' => true], methods: ['GET'])]
     #[Route('', name: 'admin_supervisor_registration_index', methods: ['GET'])]
     public function index(Request $request, EntityManagerInterface $entityManager, bool $managerRequest = false): Response
     {
+        $this->assertManagerOrAdmin();
         $allowedStatuses = [
             SupervisorRegistrationRequest::STATUS_PENDING,
             SupervisorRegistrationRequest::STATUS_APPROVED,
@@ -61,6 +69,7 @@ final class SupervisorRegistrationController extends AbstractController
         int $id,
         bool $managerRequest = false,
     ): Response {
+        $this->assertManagerOrAdmin();
         $indexRoute = $managerRequest ? 'admin_manager_portal' : 'admin_supervisor_registration_index';
         $registration = $entityManager->find(SupervisorRegistrationRequest::class, $id);
         if (!$registration instanceof SupervisorRegistrationRequest || $managerRequest !== $registration->isManagerRequest()) {
@@ -142,6 +151,7 @@ final class SupervisorRegistrationController extends AbstractController
         int $id,
         bool $managerRequest = false,
     ): Response {
+        $this->assertManagerOrAdmin();
         $indexRoute = $managerRequest ? 'admin_manager_portal' : 'admin_supervisor_registration_index';
         if (!$this->isCsrfTokenValid('delete_registration_'.$id, (string) $request->request->get('token', ''))) {
             $this->addFlash('danger', 'Nao foi possivel validar a exclusao.');
@@ -166,6 +176,7 @@ final class SupervisorRegistrationController extends AbstractController
         EntityManagerInterface $entityManager,
         bool $managerRequest = false,
     ): Response {
+        $this->assertManagerOrAdmin();
         $indexRoute = $managerRequest ? 'admin_manager_portal' : 'admin_supervisor_registration_index';
         $tokenId = $managerRequest ? 'clear_manager_registrations' : 'clear_supervisor_registrations';
         if (!$this->isCsrfTokenValid($tokenId, (string) $request->request->get('token', ''))) {
@@ -196,6 +207,7 @@ final class SupervisorRegistrationController extends AbstractController
         int $id,
         bool $managerRequest = false,
     ): Response {
+        $this->assertManagerOrAdmin();
         $indexRoute = $managerRequest ? 'admin_manager_portal' : 'admin_supervisor_registration_index';
 
         return $entityManager->wrapInTransaction(function () use ($request, $entityManager, $admin, $id, $managerRequest, $indexRoute, $users): Response {
@@ -272,6 +284,7 @@ final class SupervisorRegistrationController extends AbstractController
         int $id,
         bool $managerRequest = false,
     ): Response {
+        $this->assertManagerOrAdmin();
         $indexRoute = $managerRequest ? 'admin_manager_portal' : 'admin_supervisor_registration_index';
 
         return $entityManager->wrapInTransaction(function () use ($request, $entityManager, $admin, $id, $managerRequest, $indexRoute): Response {
