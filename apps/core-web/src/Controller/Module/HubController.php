@@ -8,6 +8,10 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class HubController extends AbstractController
 {
+    public function __construct(private readonly string $managerPwaOrigin)
+    {
+    }
+
     #[Route('/modules', name: 'modules_hub', methods: ['GET'])]
     public function index(): Response
     {
@@ -46,6 +50,13 @@ final class HubController extends AbstractController
                 'url' => 'http://localhost:4403',
                 'buttonLabel' => 'Acessar PWA Supervisor',
                 'icon' => 'tabler:activity-heartbeat',
+            ],
+            [
+                'title' => 'Portal do Gestor',
+                'description' => 'Monitoramento e aprovação de acessos de motoristas e supervisores.',
+                'url' => $this->managerPwaOrigin,
+                'buttonLabel' => 'Acessar Portal do Gestor',
+                'icon' => 'tabler:users',
             ],
         ];
 

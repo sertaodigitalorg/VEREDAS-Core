@@ -15,6 +15,7 @@ final class SupervisorVehicleController extends ApiController
 {
     public function __construct(
         private readonly string $supervisorPwaOrigin,
+        private readonly string $managerPwaOrigin,
     ) {
     }
 
@@ -147,7 +148,7 @@ final class SupervisorVehicleController extends ApiController
 
     private function hasAllowedOrigin(Request $request): bool
     {
-        return $request->headers->get('Origin') === $this->supervisorPwaOrigin;
+        return in_array($request->headers->get('Origin'), [$this->supervisorPwaOrigin, $this->managerPwaOrigin], true);
     }
 
     /**
@@ -159,7 +160,7 @@ final class SupervisorVehicleController extends ApiController
         $response->headers->set('Cache-Control', 'no-store');
 
         if ($this->hasAllowedOrigin($request)) {
-            $response->headers->set('Access-Control-Allow-Origin', $this->supervisorPwaOrigin);
+            $response->headers->set('Access-Control-Allow-Origin', $request->headers->get('Origin'));
             $response->headers->set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
             $response->headers->set('Access-Control-Allow-Headers', 'Content-Type,Authorization');
             $response->headers->set('Vary', 'Origin');

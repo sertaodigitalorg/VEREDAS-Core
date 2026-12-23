@@ -2,6 +2,13 @@
 
 {% block body_id 'homepage' %}
 
+{% block app_install %}
+    <meta name="theme-color" content="#1e293b">
+    <meta name="apple-mobile-web-app-title" content="VEREDAS">
+    <link rel="manifest" href="{{ asset('home.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ asset('install-icons/veredas-180.png') }}">
+{% endblock %}
+
 {#
     the homepage is a special page which displays neither a header nor a footer.
     this is done with the 'trick' of defining empty Twig blocks without any content

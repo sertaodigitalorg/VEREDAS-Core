@@ -7,7 +7,10 @@ use App\Entity\Operations\DriverProfilePhoto;
 use App\Entity\Operations\DriverSession;
 use App\Entity\Operations\DriverVehicleChecklist;
 use App\Entity\Operations\Supervisor;
+use App\Entity\Operations\SupervisorRegistrationRequest;
+use App\Entity\Operations\SupervisorSession;
 use App\Entity\Operations\TransportOperator;
+use App\Entity\User;
 use App\Service\SupervisorSessionAuthenticator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,6 +27,7 @@ final class SupervisorDriverController extends ApiController
 {
     public function __construct(
         private readonly string $supervisorPwaOrigin,
+        private readonly string $managerPwaOrigin,
         private readonly string $driverChecklistUploadDir,
     ) {
     }
@@ -370,7 +374,7 @@ final class SupervisorDriverController extends ApiController
         $driver->setCnhExpiryDate(new \DateTimeImmutable($cnhExpiryDate));
         $driver->setOperator($operator);
         if (!$editing) {
-            $driver->setStatus('Ativo');
+            $driver->setStatus('Pendente');
         }
         if ($changesPassword) {
             $driver->setPasswordHash($passwordHasher->hashPassword($driver, $password));
@@ -395,13 +399,136 @@ final class SupervisorDriverController extends ApiController
         }
 
         return $this->response($request, [
-            'message' => $editing ? 'Motorista atualizado com sucesso.' : 'Motorista cadastrado com sucesso.',
+            'message' => $editing ? 'Motorista atualizado com sucesso.' : 'Cadastro enviado para aprovação do gestor.',
             'driver' => [
                 'id' => $driver->getId(),
                 'fullName' => $driver->getFullName(),
                 'username' => $driver->getUsername() ?? '',
             ],
         ], $editing ? 200 : 201);
+    }
+
+    #[Route('/management', name: 'api_manager_people', methods: ['GET', 'OPTIONS'])]
+    public function management(Request $request, EntityManagerInterface $manager, SupervisorSessionAuthenticator $authenticator): JsonResponse
+    {
+        if ($request->isMethod('OPTIONS')) {
+            return $this->preflight($request);
+        }
+        if (null === $this->managementUser($request, $manager, $authenticator)) {
+            return $this->response($request, ['message' => 'Acesso exclusivo de gestor.'], 403);
+        }
+
+        $invites = $manager->getRepository(SupervisorRegistrationRequest::class)->findBy([
+            'managerRequest' => false,
+            'status' => SupervisorRegistrationRequest::STATUS_PENDING,
+        ], ['createdAt' => 'ASC']);
+        $supervisors = $manager->getRepository(Supervisor::class)->findBy(['isActive' => true], ['fullName' => 'ASC']);
+
+        return $this->response($request, [
+            'invites' => array_map(static fn (SupervisorRegistrationRequest $item): array => [
+                'id' => $item->getId(), 'name' => $item->getFullName(), 'username' => $item->getUsername(),
+            ], $invites),
+            'supervisors' => array_values(array_map(static fn (Supervisor $item): array => [
+                'id' => $item->getId(), 'name' => $item->getFullName(), 'username' => $item->getUsername(),
+            ], array_filter($supervisors, static fn (Supervisor $item): bool =>
+                null !== $item->getUser() && !$item->getUser()->canManageOperations()))),
+        ]);
+    }
+
+    #[Route('/management/{kind}/{id}/{decision}', name: 'api_manager_people_decision', requirements: [
+        'kind' => 'drivers|invites|supervisors', 'id' => '[1-9][0-9]*', 'decision' => 'approve|remove',
+    ], methods: ['POST', 'OPTIONS'])]
+    public function decide(
+        Request $request, EntityManagerInterface $manager, SupervisorSessionAuthenticator $authenticator,
+        string $kind, int $id, string $decision,
+    ): JsonResponse {
+        if ($request->isMethod('OPTIONS')) {
+            return $this->preflight($request);
+        }
+        $actor = $this->managementUser($request, $manager, $authenticator);
+        if (null === $actor) {
+            return $this->response($request, ['message' => 'Acesso exclusivo de gestor.'], 403);
+        }
+
+        try {
+            $message = $manager->wrapInTransaction(function (EntityManagerInterface $manager) use ($kind, $id, $decision, $actor): ?string {
+                $lock = \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE;
+                if ('drivers' === $kind) {
+                    $driver = $manager->find(Driver::class, $id, $lock);
+                    if (!$driver || ('approve' === $decision && 'Pendente' !== $driver->getStatus())) {
+                        return 'Motorista indisponível para esta decisão.';
+                    }
+                    if ('remove' === $decision && $manager->getRepository(DriverVehicleChecklist::class)->count(['driver' => $driver, 'returnedAt' => null])) {
+                        return 'Conclua a devolução do veículo antes de remover o motorista.';
+                    }
+                    $driver->setStatus('approve' === $decision ? 'Ativo' : 'Inativo');
+                    if ('remove' === $decision) {
+                        $driver->setCurrentVehicle(null);
+                        $manager->createQuery('DELETE FROM '.DriverSession::class.' s WHERE s.driver = :driver')->setParameter('driver', $driver)->execute();
+                    }
+
+                    return null;
+                }
+                if ('supervisors' === $kind) {
+                    $profile = $manager->find(Supervisor::class, $id, $lock);
+                    $user = $profile?->getUser();
+                    if ('remove' !== $decision || !$user || $user->canManageOperations() || in_array(User::ROLE_ADMIN, $user->getRoles(), true)) {
+                        return 'Supervisor indisponível para esta decisão.';
+                    }
+                    $profile->setIsActive(false);
+                    $user->setIsActive(false);
+                    $manager->createQuery('DELETE FROM '.SupervisorSession::class.' s WHERE s.supervisor = :user')->setParameter('user', $user)->execute();
+
+                    return null;
+                }
+
+                $invite = $manager->find(SupervisorRegistrationRequest::class, $id, $lock);
+                if (!$invite || $invite->isManagerRequest() || SupervisorRegistrationRequest::STATUS_PENDING !== $invite->getStatus()) {
+                    return 'A solicitação não está mais pendente.';
+                }
+                if ('remove' === $decision) {
+                    $invite->review(SupervisorRegistrationRequest::STATUS_REJECTED, $actor);
+
+                    return null;
+                }
+                $users = $manager->getRepository(User::class);
+                if (null === $invite->getPasswordHash()
+                    || $users->findOneBy(['username' => $invite->getUsername()])
+                    || $users->findOneBy(['email' => $invite->getEmail()])
+                    || $manager->getRepository(Supervisor::class)->findOneBy(['cpf' => $invite->getCpf()])) {
+                    return 'Os dados da solicitação já estão em uso ou a credencial não é válida.';
+                }
+                $user = new User();
+                $user->setUsername($invite->getUsername());
+                $user->setEmail($invite->getEmail());
+                $user->setPassword($invite->getPasswordHash());
+                $user->setRoles([User::ROLE_SUPERVISOR]);
+                $profile = new Supervisor();
+                $profile->setFullName($invite->getFullName());
+                $profile->setCpf($invite->getCpf());
+                $profile->setPhone($invite->getPhone());
+                $profile->setUser($user);
+                $manager->persist($user);
+                $manager->persist($profile);
+                $invite->review(SupervisorRegistrationRequest::STATUS_APPROVED, $actor);
+
+                return null;
+            });
+        } catch (UniqueConstraintViolationException) {
+            $message = 'Os dados da solicitação já estão em uso.';
+        }
+
+        return $this->response($request, ['message' => $message ?? 'Decisão registrada.'], null === $message ? 200 : 409);
+    }
+
+    private function managementUser(Request $request, EntityManagerInterface $manager, SupervisorSessionAuthenticator $authenticator): ?User
+    {
+        if (!$this->hasAllowedOrigin($request)) {
+            return null;
+        }
+        $user = $authenticator->findValidSession($request, $manager)?->getSupervisor();
+
+        return $user?->canManageOperations() ? $user : null;
     }
 
     private function isDate(string $value): bool
@@ -426,7 +553,7 @@ final class SupervisorDriverController extends ApiController
 
     private function hasAllowedOrigin(Request $request): bool
     {
-        return $request->headers->get('Origin') === $this->supervisorPwaOrigin;
+        return in_array($request->headers->get('Origin'), [$this->supervisorPwaOrigin, $this->managerPwaOrigin], true);
     }
 
     /**
@@ -445,7 +572,7 @@ final class SupervisorDriverController extends ApiController
         $response->headers->set('Cache-Control', 'no-store');
 
         if ($this->hasAllowedOrigin($request)) {
-            $response->headers->set('Access-Control-Allow-Origin', $this->supervisorPwaOrigin);
+            $response->headers->set('Access-Control-Allow-Origin', $request->headers->get('Origin'));
             $response->headers->set('Access-Control-Allow-Methods', 'GET,POST,PUT,OPTIONS');
             $response->headers->set('Access-Control-Allow-Headers', 'Content-Type,Authorization');
             $response->headers->set('Vary', 'Origin');

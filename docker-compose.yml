@@ -32,6 +32,12 @@ services:
       AI_ALLOW_EXTERNAL: ${AI_ALLOW_EXTERNAL:-0}
       MOTORISTA_PWA_ORIGIN: ${MOTORISTA_PWA_ORIGIN:-http://localhost:4402}
       SUPERVISOR_PWA_ORIGIN: ${SUPERVISOR_PWA_ORIGIN:-http://localhost:4403}
+      MANAGER_PWA_ORIGIN: ${MANAGER_PWA_ORIGIN:-http://localhost:4405}
+      PUBLIC_PWA_STUDENT_URL: ${PUBLIC_PWA_STUDENT_URL:-http://localhost:4401}
+      PUBLIC_PWA_DRIVER_URL: ${PUBLIC_PWA_DRIVER_URL:-http://localhost:4402}
+      PUBLIC_PWA_SUPERVISOR_URL: ${PUBLIC_PWA_SUPERVISOR_URL:-http://localhost:4403}
+      PUBLIC_PWA_MANAGER_URL: ${PUBLIC_PWA_MANAGER_URL:-http://localhost:4405}
+      PUBLIC_PWA_ALLOW_LOCAL: ${PUBLIC_PWA_ALLOW_LOCAL:-1}
     volumes:
       - driver_checklist_uploads:/app/var/private/driver-checklists
     depends_on:

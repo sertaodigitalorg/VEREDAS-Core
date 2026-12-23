@@ -160,7 +160,13 @@ final class AddUserCommand extends Command
         #[Argument('The email of the new user')] string $email,
         #[Argument('The full name of the new user')] string $fullName,
         #[Option('If set, the user is created as an administrator', 'admin')] bool $isAdmin = false,
+        #[Option('If set, the user is created as an operations manager', 'manager')] bool $isManager = false,
     ): int {
+        if ($isAdmin && $isManager) {
+            $this->io->error('Choose either --admin or --manager.');
+
+            return Command::INVALID;
+        }
         $stopwatch = new Stopwatch();
         $stopwatch->start('add-user-command');
 
@@ -172,7 +178,11 @@ final class AddUserCommand extends Command
         $user->setFullName($fullName);
         $user->setUsername($username);
         $user->setEmail($email);
-        $user->setRoles([$isAdmin ? User::ROLE_ADMIN : User::ROLE_USER]);
+        $user->setRoles([match (true) {
+            $isAdmin => User::ROLE_ADMIN,
+            $isManager => User::ROLE_MANAGER,
+            default => User::ROLE_USER,
+        }]);
 
         // See https://symfony.com/doc/5.4/security.html#registering-the-user-hashing-passwords
         $hashedPassword = $this->passwordHasher->hashPassword($user, $plainPassword);

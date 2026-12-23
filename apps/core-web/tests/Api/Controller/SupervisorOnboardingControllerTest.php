@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 final class SupervisorOnboardingControllerTest extends WebTestCase
 {
     private const SUPERVISOR_ORIGIN = 'http://localhost:4403';
+    private const MANAGER_ORIGIN = 'http://localhost:4405';
 
     private KernelBrowser $client;
     private EntityManagerInterface $entityManager;
@@ -28,6 +29,54 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         parent::setUp();
         $this->client = static::createClient();
         $this->entityManager = static::getContainer()->get(EntityManagerInterface::class);
+    }
+
+    public function testManagerRegistrationRequiresAdministrativeApproval(): void
+    {
+        $username = 'gestor_'.bin2hex(random_bytes(4));
+        $password = 'gestor-teste-123';
+        $registration = [
+            'fullName' => 'Gestor de teste',
+            'cpf' => '901'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT),
+            'phone' => '(83) 90000-0000',
+            'email' => $username.'@example.test',
+            'username' => $username,
+            'password' => $password,
+        ];
+        $this->jsonRequest('POST', '/api/v1/supervisor/registrations', $registration, self::MANAGER_ORIGIN);
+        self::assertResponseStatusCodeSame(422);
+
+        $this->jsonRequest('POST', '/api/v1/supervisor/registrations', $registration + [
+            'jobTitle' => 'Coordenador de transporte',
+        ], self::MANAGER_ORIGIN);
+        self::assertResponseStatusCodeSame(202);
+
+        $credentials = ['identifier' => $username, 'password' => $password];
+        $this->jsonRequest('POST', '/api/v1/supervisor/auth/login', $credentials, self::MANAGER_ORIGIN);
+        self::assertResponseStatusCodeSame(401);
+
+        $admin = static::getContainer()->get(UserRepository::class)->findOneByUsername('jane_admin');
+        self::assertInstanceOf(User::class, $admin);
+        $this->client->loginUser($admin);
+        $legacy = $this->client->request('GET', '/pt_BR/admin/supervisor-registrations');
+        self::assertStringNotContainsString($username, $legacy->text());
+
+        $page = '/pt_BR/admin/supervisor-registrations/gestor';
+        $requests = $this->client->request('GET', $page);
+        $row = $requests->filter('tbody tr')->reduce(
+            static fn ($row) => str_contains($row->text(), $username),
+        );
+        self::assertCount(1, $row);
+        self::assertStringContainsString('Coordenador de transporte', $row->text());
+        $this->client->submit($row->selectButton('Aprovar')->form());
+        self::assertResponseRedirects($page, 303);
+
+        $this->jsonRequest('POST', '/api/v1/supervisor/auth/login', $credentials, self::MANAGER_ORIGIN);
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->responsePayload()['supervisor']['isManager']);
+
+        $this->jsonRequest('POST', '/api/v1/supervisor/auth/login', $credentials);
+        self::assertResponseStatusCodeSame(401);
     }
 
     public function testSupervisorRegistrationRequiresApprovalBeforeCreatingDrivers(): void
@@ -82,12 +131,12 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
 
         $this->client->request('GET', '/pt_BR/admin/dashboard');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h2', 'Solicitacoes de supervisores');
+        self::assertSelectorTextContains('h2', 'Solicitações de gestores');
         self::assertSelectorTextContains('.section-heading-subtitle', 'cadastro(s) aguardando aprovacao central.');
 
         $crawler = $this->client->request('GET', '/pt_BR/admin/supervisor-registrations');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Solicitacoes de supervisores');
+        self::assertSelectorTextContains('h1', 'Solicitações de supervisores');
         $approveForm = $crawler->filter(sprintf(
             'form[action="/pt_BR/admin/supervisor-registrations/%d/approve"]',
             $registration->getId(),
@@ -157,14 +206,45 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
             unlink($profilePhotoPath);
         }
         self::assertResponseStatusCodeSame(201);
-        self::assertSame('Motorista cadastrado com sucesso.', $this->responsePayload()['message']);
+        self::assertSame('Cadastro enviado para aprovação do gestor.', $this->responsePayload()['message']);
 
         $driver = $this->client->getContainer()->get(EntityManagerInterface::class)
             ->getRepository(Driver::class)
             ->findOneBy(['username' => $driverUsername]);
         self::assertInstanceOf(Driver::class, $driver);
-        self::assertSame('Ativo', $driver->getStatus());
+        self::assertSame('Pendente', $driver->getStatus());
         self::assertNotSame('senha-motorista-123', $driver->getPassword());
+        $decision = '/api/v1/supervisor/drivers/management/drivers/'.$driver->getId().'/approve';
+        $this->client->request('POST', $decision, server: [
+            'HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN,
+            'HTTP_AUTHORIZATION' => 'Bearer '.$token,
+        ]);
+        self::assertResponseStatusCodeSame(403);
+
+        $managerUser = new User();
+        $managerUser->setUsername('gestor_'.bin2hex(random_bytes(4)));
+        $managerUser->setEmail($managerUser->getUsername().'@example.com');
+        $managerUser->setFullName('Gestor de teste');
+        $managerUser->setPassword(password_hash('gestor-teste-123', PASSWORD_BCRYPT));
+        $managerUser->setRoles([User::ROLE_MANAGER]);
+        $em = $this->client->getContainer()->get(EntityManagerInterface::class);
+        $em->persist($managerUser);
+        $em->flush();
+        $this->client->request('POST', '/api/v1/supervisor/auth/login', server: [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN,
+        ], content: json_encode(['identifier' => $managerUser->getUsername(), 'password' => 'gestor-teste-123'], JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(401);
+        $this->client->request('POST', '/api/v1/supervisor/auth/login', server: [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => self::MANAGER_ORIGIN,
+        ], content: json_encode(['identifier' => $managerUser->getUsername(), 'password' => 'gestor-teste-123'], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        $managerLogin = $this->responsePayload();
+        self::assertTrue($managerLogin['supervisor']['isManager']);
+        $this->client->request('POST', $decision, server: [
+            'HTTP_ORIGIN' => self::MANAGER_ORIGIN,
+            'HTTP_AUTHORIZATION' => 'Bearer '.$managerLogin['accessToken'],
+        ]);
+        self::assertResponseIsSuccessful();
 
         $this->client->request(
             'POST',
@@ -385,6 +465,34 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame($profile['fullName'], $this->responsePayload()['driver']['fullName']);
 
+        $managementHeaders = [
+            'HTTP_ORIGIN' => self::MANAGER_ORIGIN,
+            'HTTP_AUTHORIZATION' => 'Bearer '.$managerLogin['accessToken'],
+        ];
+        $removal = str_replace('/approve', '/remove', $decision);
+        $this->client->request('POST', $removal, server: $managementHeaders);
+        self::assertResponseStatusCodeSame(409);
+
+        $newInvite = $registrationPayload;
+        $newInvite['username'] = 'convite_'.bin2hex(random_bytes(4));
+        $newInvite['email'] = $newInvite['username'].'@example.com';
+        $newInvite['cpf'] = '000'.random_int(10000000, 99999999);
+        $this->client->request('POST', '/api/v1/supervisor/registrations', server: [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN,
+        ], content: json_encode($newInvite, JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(202);
+        $management = '/api/v1/supervisor/drivers/management';
+        $this->client->request('GET', $management, server: $managementHeaders);
+        self::assertResponseIsSuccessful();
+        $invites = array_column($this->responsePayload()['invites'], null, 'username');
+        $this->client->request('POST', $management.'/invites/'.$invites[$newInvite['username']]['id'].'/approve', server: $managementHeaders);
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', $management, server: $managementHeaders);
+        self::assertResponseIsSuccessful();
+        $supervisors = array_column($this->responsePayload()['supervisors'], null, 'username');
+        $this->client->request('POST', $management.'/supervisors/'.$supervisors[$newInvite['username']]['id'].'/remove', server: $managementHeaders);
+        self::assertResponseIsSuccessful();
+
         $this->client->request('POST', '/api/v1/supervisor/auth/logout', server: $authHeaders);
         self::assertResponseIsSuccessful();
         $this->client->request('GET', '/api/v1/supervisor/vehicles', server: $authHeaders);
@@ -486,14 +594,14 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
     /**
      * @param array<string, string> $payload
      */
-    private function jsonRequest(string $method, string $uri, array $payload): void
+    private function jsonRequest(string $method, string $uri, array $payload, string $origin = self::SUPERVISOR_ORIGIN): void
     {
         $this->client->request(
             $method,
             $uri,
             server: [
                 'CONTENT_TYPE' => 'application/json',
-                'HTTP_ORIGIN' => self::SUPERVISOR_ORIGIN,
+                'HTTP_ORIGIN' => $origin,
             ],
             content: json_encode($payload, JSON_THROW_ON_ERROR),
         );
