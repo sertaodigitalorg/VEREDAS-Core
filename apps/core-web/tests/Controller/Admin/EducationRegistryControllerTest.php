@@ -587,6 +587,11 @@ final class EducationRegistryControllerTest extends WebTestCase
         /** @var UserPasswordHasherInterface $passwordHasher */
         $passwordHasher = $this->client->getContainer()->get(UserPasswordHasherInterface::class);
         $this->assertTrue($passwordHasher->isPasswordValid($supervisor->getUser(), $password));
+        foreach (['', '/edit'] as $suffix) {
+            $this->client->request('GET', '/pt_BR/admin/base-operacional/gestores/'.$supervisor->getId().$suffix);
+            self::assertResponseStatusCodeSame(404);
+        }
+
         $this->client->request('GET', '/pt_BR/admin/base-operacional/monitores/'.$supervisor->getId());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('dl', $username);

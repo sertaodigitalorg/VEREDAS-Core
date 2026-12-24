@@ -18,7 +18,7 @@
     {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_MANAGER') %}
     <li class="nav-item dropdown">
         <button id="admin-manager-menu" class="nav-link dropdown-toggle{{ _route == 'admin_manager_hub' or (_route starts with 'admin_operations_registry' and app.request.attributes.get('slug') in ['motoristas', 'monitores', 'veiculos', 'gestores']) ? ' active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <twig:ux:icon name="tabler:user-shield"/> Gestor
+            <twig:ux:icon name="tabler:users-group"/> Gestor
         </button>
         <ul class="dropdown-menu" aria-labelledby="admin-manager-menu">
             <li><a class="dropdown-item" href="{{ path('admin_manager_hub') }}">Painel do Gestor</a></li>

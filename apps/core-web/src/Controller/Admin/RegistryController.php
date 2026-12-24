@@ -684,6 +684,12 @@ final class RegistryController extends AbstractController
         }
         $record = $entityManager->find($class, $id);
 
+        $roleFilter = $registry['roleFilter'] ?? null;
+        if ($record instanceof Supervisor && \is_string($roleFilter)
+            && !\in_array($roleFilter, $record->getUser()?->getRoles() ?? [], true)) {
+            throw $this->createNotFoundException('Registro de educacao nao encontrado.');
+        }
+
         if (!$record instanceof AbstractEducationEntity) {
             throw $this->createNotFoundException('Registro de educacao nao encontrado.');
         }
