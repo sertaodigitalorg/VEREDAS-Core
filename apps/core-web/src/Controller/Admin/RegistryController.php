@@ -32,9 +32,12 @@ use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/admin')]
-#[IsGranted(User::ROLE_ADMIN)]
+#[IsGranted('IS_AUTHENTICATED_FULLY')]
 final class RegistryController extends AbstractController
 {
+    /** @var list<string> */
+    private const MANAGER_ALLOWED_SLUGS = ['motoristas', 'monitores', 'veiculos', 'gestores'];
+
     public function __construct(
         private readonly RegistryCatalog $catalog,
         private readonly UserPasswordHasherInterface $passwordHasher,
@@ -47,6 +50,7 @@ final class RegistryController extends AbstractController
      * Renders the education hub as a card-based entry point for all module registries.
      */
     #[Route('/education', name: 'admin_education_hub', methods: ['GET'])]
+    #[IsGranted(User::ROLE_ADMIN)]
     public function educationHub(): Response
     {
         return $this->renderHub(
@@ -62,6 +66,7 @@ final class RegistryController extends AbstractController
      * Renders the common operational registry hub shared by multiple modules.
      */
     #[Route('/base-operacional', name: 'admin_operations_hub', methods: ['GET'])]
+    #[IsGranted(User::ROLE_ADMIN)]
     public function operationsHub(): Response
     {
         return $this->renderHub(
@@ -76,7 +81,25 @@ final class RegistryController extends AbstractController
     /**
      * Renders the health hub as a card-based entry point for health module registries.
      */
+    #[Route('/gestor', name: 'admin_manager_hub', methods: ['GET'])]
+    public function managerHub(): Response
+    {
+        if (!$this->isGranted(User::ROLE_ADMIN) && !$this->isGranted(User::ROLE_MANAGER)) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $cards = [];
+        foreach (self::MANAGER_ALLOWED_SLUGS as $slug) {
+            $cards[$slug] = $this->findSharedRegistry($slug);
+        }
+
+        return $this->render('admin/manager/hub.html.twig', [
+            'cards' => $cards,
+        ]);
+    }
+
     #[Route('/health', name: 'admin_health_hub', methods: ['GET'])]
+    #[IsGranted(User::ROLE_ADMIN)]
     public function healthHub(): Response
     {
         return $this->renderHub(
@@ -92,6 +115,7 @@ final class RegistryController extends AbstractController
      * Renders the management page for a single education registry.
      */
     #[Route('/education/{slug}', name: 'admin_education_registry', methods: ['GET'])]
+    #[IsGranted(User::ROLE_ADMIN)]
     public function educationRegistry(
         Request $request,
         EntityManagerInterface $entityManager,
@@ -124,6 +148,7 @@ final class RegistryController extends AbstractController
     }
 
     #[Route('/education/{slug}/new', name: 'admin_education_registry_new', methods: ['GET', 'POST'])]
+    #[IsGranted(User::ROLE_ADMIN)]
     public function educationNew(
         Request $request,
         EntityManagerInterface $entityManager,
@@ -136,12 +161,14 @@ final class RegistryController extends AbstractController
     }
 
     #[Route('/education/{slug}/{id}', name: 'admin_education_registry_show', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET'])]
+    #[IsGranted(User::ROLE_ADMIN)]
     public function educationShow(EntityManagerInterface $entityManager, string $slug, int $id): Response
     {
         return $this->renderRegistryDetails($entityManager, $this->findEducationRegistry($slug), $id, 'admin_education_registry', 'admin_education_registry_edit');
     }
 
     #[Route('/education/{slug}/{id}/edit', name: 'admin_education_registry_edit', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET', 'POST'])]
+    #[IsGranted(User::ROLE_ADMIN)]
     public function educationEdit(
         Request $request,
         EntityManagerInterface $entityManager,
@@ -155,6 +182,7 @@ final class RegistryController extends AbstractController
     }
 
     #[Route('/education/{slug}/{id}/inactivate', name: 'admin_education_registry_inactivate', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['POST'])]
+    #[IsGranted(User::ROLE_ADMIN)]
     public function educationInactivate(
         Request $request,
         EntityManagerInterface $entityManager,
@@ -186,6 +214,7 @@ final class RegistryController extends AbstractController
         EntityManagerInterface $entityManager,
         string $slug,
     ): Response {
+        $this->assertOperationsAccess($slug);
         $registry = $this->findSharedRegistry($slug);
 
         if (!isset($registry['entity'])) {
@@ -216,7 +245,7 @@ final class RegistryController extends AbstractController
             'showRoute' => 'admin_operations_registry_show',
             'editRoute' => 'admin_operations_registry_edit',
             'inactivateRoute' => 'admin_operations_registry_inactivate',
-            'hubRoute' => 'admin_operations_hub',
+            'hubRoute' => $this->isGranted(User::ROLE_ADMIN) ? 'admin_operations_hub' : 'admin_manager_hub',
             'inactivateTokenPrefix' => 'operations_inactivate',
         ]);
     }
@@ -227,6 +256,7 @@ final class RegistryController extends AbstractController
         EntityManagerInterface $entityManager,
         string $slug,
     ): Response {
+        $this->assertOperationsAccess($slug);
         $registry = $this->findSharedRegistry($slug);
         $record = $this->instantiateRegistryEntity($registry);
 
@@ -236,6 +266,8 @@ final class RegistryController extends AbstractController
     #[Route('/base-operacional/{slug}/{id}', name: 'admin_operations_registry_show', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET'])]
     public function operationsShow(EntityManagerInterface $entityManager, string $slug, int $id): Response
     {
+        $this->assertOperationsAccess($slug);
+
         return $this->renderRegistryDetails($entityManager, $this->findSharedRegistry($slug), $id, 'admin_operations_registry', 'admin_operations_registry_edit');
     }
 
@@ -246,6 +278,7 @@ final class RegistryController extends AbstractController
         string $slug,
         int $id,
     ): Response {
+        $this->assertOperationsAccess($slug);
         $registry = $this->findSharedRegistry($slug);
         $record = $this->findRegistryEntity($entityManager, $registry, $id);
 
@@ -259,6 +292,7 @@ final class RegistryController extends AbstractController
         string $slug,
         int $id,
     ): Response {
+        $this->assertOperationsAccess($slug);
         $registry = $this->findSharedRegistry($slug);
         $record = $this->findRegistryEntity($entityManager, $registry, $id);
 
@@ -279,6 +313,7 @@ final class RegistryController extends AbstractController
      * Renders the management page for a single health registry.
      */
     #[Route('/health/{slug}', name: 'admin_health_registry', methods: ['GET'])]
+    #[IsGranted(User::ROLE_ADMIN)]
     public function healthRegistry(
         Request $request,
         EntityManagerInterface $entityManager,
@@ -311,6 +346,7 @@ final class RegistryController extends AbstractController
     }
 
     #[Route('/health/{slug}/new', name: 'admin_health_registry_new', methods: ['GET', 'POST'])]
+    #[IsGranted(User::ROLE_ADMIN)]
     public function healthNew(
         Request $request,
         EntityManagerInterface $entityManager,
@@ -323,12 +359,14 @@ final class RegistryController extends AbstractController
     }
 
     #[Route('/health/{slug}/{id}', name: 'admin_health_registry_show', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET'])]
+    #[IsGranted(User::ROLE_ADMIN)]
     public function healthShow(EntityManagerInterface $entityManager, string $slug, int $id): Response
     {
         return $this->renderRegistryDetails($entityManager, $this->findHealthRegistry($slug), $id, 'admin_health_registry', 'admin_health_registry_edit');
     }
 
     #[Route('/health/{slug}/{id}/edit', name: 'admin_health_registry_edit', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET', 'POST'])]
+    #[IsGranted(User::ROLE_ADMIN)]
     public function healthEdit(
         Request $request,
         EntityManagerInterface $entityManager,
@@ -342,6 +380,7 @@ final class RegistryController extends AbstractController
     }
 
     #[Route('/health/{slug}/{id}/inactivate', name: 'admin_health_registry_inactivate', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['POST'])]
+    #[IsGranted(User::ROLE_ADMIN)]
     public function healthInactivate(
         Request $request,
         EntityManagerInterface $entityManager,
@@ -446,6 +485,11 @@ final class RegistryController extends AbstractController
         string $inactivateRoute,
         string $inactivateTokenPrefix = 'education_inactivate',
     ): Response {
+        if (!$isNew && $record instanceof Supervisor && null !== $record->getUser()) {
+            $record->setUsername((string) $record->getUser()->getUsername());
+            $record->setEmail((string) $record->getUser()->getEmail());
+        }
+
         $form = $this->createForm(EducationEntityType::class, $record, [
             'registry' => $registry,
         ]);
@@ -549,18 +593,26 @@ final class RegistryController extends AbstractController
             if ($record instanceof Supervisor) {
                 $plainPassword = trim((string) $record->getPlainPassword());
                 $user = $record->getUser();
+                $targetRole = \is_string($registry['roleFilter'] ?? null) ? $registry['roleFilter'] : User::ROLE_SUPERVISOR;
 
                 if ($isNew) {
                     $user = new User();
                     $user->setFullName($record->getFullName());
                     $user->setUsername($record->getUsername());
                     $user->setEmail($record->getEmail());
-                    $user->setRoles([User::ROLE_SUPERVISOR]);
+                    $user->setRoles([$targetRole]);
                     $user->setPassword($this->passwordHasher->hashPassword($user, $plainPassword));
+                    $user->setIsActive('Ativo' === $record->getStatus());
                     $record->setUser($user);
                     $entityManager->persist($user);
-                } elseif ('' !== $plainPassword && null !== $user) {
-                    $user->setPassword($this->passwordHasher->hashPassword($user, $plainPassword));
+                } elseif (null !== $user) {
+                    $user->setFullName($record->getFullName());
+                    $user->setUsername($record->getUsername());
+                    $user->setEmail($record->getEmail());
+                    $user->setIsActive('Ativo' === $record->getStatus());
+                    if ('' !== $plainPassword) {
+                        $user->setPassword($this->passwordHasher->hashPassword($user, $plainPassword));
+                    }
                 }
 
                 $record->eraseCredentials();
@@ -602,6 +654,19 @@ final class RegistryController extends AbstractController
     /**
      * @return array<string, mixed>
      */
+    private function assertOperationsAccess(string $slug): void
+    {
+        if ($this->isGranted(User::ROLE_ADMIN)) {
+            return;
+        }
+
+        if ($this->isGranted(User::ROLE_MANAGER) && \in_array($slug, self::MANAGER_ALLOWED_SLUGS, true)) {
+            return;
+        }
+
+        throw $this->createAccessDeniedException('Perfil sem permissao para acessar este cadastro operacional.');
+    }
+
     private function findEducationRegistry(string $slug): array
     {
         try {
@@ -659,6 +724,12 @@ final class RegistryController extends AbstractController
         }
         $record = $entityManager->find($class, $id);
 
+        $roleFilter = $registry['roleFilter'] ?? null;
+        if ($record instanceof Supervisor && \is_string($roleFilter)
+            && !\in_array($roleFilter, $record->getUser()?->getRoles() ?? [], true)) {
+            throw $this->createNotFoundException('Registro de educacao nao encontrado.');
+        }
+
         if (!$record instanceof AbstractEducationEntity) {
             throw $this->createNotFoundException('Registro de educacao nao encontrado.');
         }
@@ -688,6 +759,18 @@ final class RegistryController extends AbstractController
             $qb->andWhere('item.isActive = :isActive')->setParameter('isActive', false);
         } elseif ('all' !== $filters['status']) {
             $qb->andWhere('item.isActive = :isActive')->setParameter('isActive', true);
+        }
+
+        if (\is_string($registry['roleFilter'] ?? null) && Supervisor::class === $class) {
+            $roleFilter = $registry['roleFilter'];
+            $matchingUserIds = [];
+            foreach ($entityManager->getRepository(User::class)->findAll() as $candidateUser) {
+                if (\in_array($roleFilter, $candidateUser->getRoles(), true) && null !== $candidateUser->getId()) {
+                    $matchingUserIds[] = $candidateUser->getId();
+                }
+            }
+            $qb->andWhere('IDENTITY(item.user) IN (:roleUserIds)')
+                ->setParameter('roleUserIds', [] !== $matchingUserIds ? $matchingUserIds : [0]);
         }
 
         /** @var array<int, string> $searchFields */

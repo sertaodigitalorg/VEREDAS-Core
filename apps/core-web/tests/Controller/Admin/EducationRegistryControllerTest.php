@@ -58,7 +58,7 @@ final class EducationRegistryControllerTest extends WebTestCase
         foreach (['Dashboard', 'Módulos', 'Comunicados', 'IA', 'Configurações'] as $label) {
             self::assertContains($label, $menu);
         }
-        self::assertNotContains('Gestor', $menu);
+        self::assertContains('Gestor', $menu);
         self::assertNotContains('Base', $menu);
         self::assertNotContains('Cadastros', $menu);
         foreach ([
@@ -99,7 +99,7 @@ final class EducationRegistryControllerTest extends WebTestCase
         foreach ([
             '/pt_BR/admin/base-operacional' => [
                 'veiculos', 'motoristas', 'monitores', 'dispositivos-edge', 'garagens-patios',
-                'operadores-prestadores', 'usuarios-internos', 'perfis-permissoes', 'motivos-ocorrencia', 'enderecos-operacionais',
+                'operadores-prestadores', 'usuarios-internos', 'perfis-permissoes', 'motivos-ocorrencia', 'enderecos-operacionais', 'gestores',
             ],
             '/pt_BR/admin/education' => [
                 'alunos', 'responsaveis', 'matriculas', 'escolas', 'turmas', 'turnos', 'calendario-letivo',
@@ -170,6 +170,7 @@ final class EducationRegistryControllerTest extends WebTestCase
         $entityManager->flush();
         $this->client->loginUser($user);
 
+        $managerAllowedSlugs = ['motoristas', 'monitores', 'veiculos', 'gestores'];
         $catalog = new RegistryCatalog();
         foreach ([
             '/pt_BR/admin/base-operacional' => $catalog->shared(),
@@ -180,14 +181,22 @@ final class EducationRegistryControllerTest extends WebTestCase
             self::assertResponseStatusCodeSame(403);
             foreach ($registries as $registry) {
                 $this->client->request('GET', $hub.'/'.$registry['slug']);
-                self::assertResponseStatusCodeSame(403);
+                if (User::ROLE_MANAGER === $role && '/pt_BR/admin/base-operacional' === $hub && \in_array($registry['slug'], $managerAllowedSlugs, true)) {
+                    self::assertResponseIsSuccessful();
+                } else {
+                    self::assertResponseStatusCodeSame(403);
+                }
             }
         }
         foreach (['/pt_BR/admin/supervisor-registrations', '/pt_BR/admin/supervisor-registrations/gestor'] as $url) {
             $this->client->request('GET', $url);
-            self::assertResponseStatusCodeSame(403);
-            $this->client->request('POST', $url.'/1/approve');
-            self::assertResponseStatusCodeSame(403);
+            if (User::ROLE_MANAGER === $role) {
+                self::assertResponseIsSuccessful();
+            } else {
+                self::assertResponseStatusCodeSame(403);
+                $this->client->request('POST', $url.'/1/approve');
+                self::assertResponseStatusCodeSame(403);
+            }
         }
         foreach ([
             '/pt_BR/admin/base-operacional/motoristas',
@@ -195,6 +204,10 @@ final class EducationRegistryControllerTest extends WebTestCase
             '/pt_BR/admin/health/pacientes',
         ] as $url) {
             $this->client->request('GET', $url.'/new');
+            if (User::ROLE_MANAGER === $role && '/pt_BR/admin/base-operacional/motoristas' === $url) {
+                self::assertResponseIsSuccessful();
+                continue;
+            }
             self::assertResponseStatusCodeSame(403);
             $this->client->request('POST', $url.'/1/inactivate');
             self::assertResponseStatusCodeSame(403);
@@ -463,6 +476,76 @@ final class EducationRegistryControllerTest extends WebTestCase
         $this->assertSame(1, $this->getEntityManager()->getRepository(Driver::class)->count(['cpf' => '12345678901']));
     }
 
+    public static function duplicateDriverIdentifiers(): iterable
+    {
+        yield 'new driver with duplicate CPF' => [false, 'cpf'];
+        yield 'new driver with duplicate CNH' => [false, 'cnh'];
+        yield 'existing driver with duplicate CPF' => [true, 'cpf'];
+        yield 'existing driver with duplicate CNH' => [true, 'cnh'];
+    }
+
+    #[DataProvider('duplicateDriverIdentifiers')]
+    public function testAdminCannotSaveDuplicateDriverIdentifiers(bool $editing, string $field): void
+    {
+        $organization = $this->grantAdminDriverCreation('education');
+        $existing = $this->createDriverForIdentifierTest($organization);
+        $target = $editing ? $this->createDriverForIdentifierTest($organization) : null;
+        $cpf = $target?->getCpf() ?? (string) random_int(10000000000, 99999999999);
+        $cnh = $target?->getCnh() ?? 'CNH-'.bin2hex(random_bytes(6));
+        if ('cpf' === $field) {
+            $cpf = $existing->getCpf();
+            $cpf = substr($cpf, 0, 3).'.'.substr($cpf, 3, 3).'.'.substr($cpf, 6, 3).'-'.substr($cpf, 9);
+        } else {
+            $cnh = $existing->getCnh();
+        }
+
+        $path = '/pt_BR/admin/base-operacional/motoristas/';
+        $this->client->request('GET', $path.($editing ? $target->getId().'/edit' : 'new'));
+        $this->client->submitForm($editing ? 'Salvar alteracoes' : 'Salvar registro', [
+            'education_entity[fullName]' => 'Motorista de teste',
+            'education_entity[cpf]' => $cpf,
+            'education_entity[cnh]' => $cnh,
+            'education_entity[cnhExpiryDate]' => '2030-12-31',
+            'education_entity[cnhCategory]' => 'B',
+            'education_entity[organization]' => $organization->getId(),
+            'education_entity[administrativeModule]' => 'education',
+            'education_entity[status]' => 'Ativo',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('form', 'cpf' === $field ? 'Este CPF ja esta cadastrado.' : 'Esta CNH ja esta cadastrada.');
+        $this->getEntityManager()->clear();
+        $repository = $this->getEntityManager()->getRepository(Driver::class);
+        self::assertSame(1, $repository->count([$field => 'cpf' === $field ? $existing->getCpf() : $existing->getCnh()]));
+    }
+
+    public function testAdminCanEditDriverWithoutChangingIdentifiers(): void
+    {
+        $organization = $this->grantAdminDriverCreation('education');
+        $driver = $this->createDriverForIdentifierTest($organization);
+        $this->client->request('GET', '/pt_BR/admin/base-operacional/motoristas/'.$driver->getId().'/edit');
+        $this->client->submitForm('Salvar alteracoes', [
+            'education_entity[fullName]' => 'Motorista atualizado',
+        ]);
+        self::assertResponseRedirects('/pt_BR/admin/base-operacional/motoristas', Response::HTTP_SEE_OTHER);
+    }
+
+    private function createDriverForIdentifierTest(\App\Entity\Organization\Organization $organization): Driver
+    {
+        $driver = new Driver();
+        $driver->setFullName('Motorista sintetico');
+        $driver->setCpf((string) random_int(10000000000, 99999999999));
+        $driver->setCnh('CNH-'.bin2hex(random_bytes(6)));
+        $driver->setCnhExpiryDate(new \DateTimeImmutable('2030-12-31'));
+        $driver->setCnhCategory('B');
+        $driver->setOrganization($organization);
+        $driver->setAdministrativeModule('education');
+        $this->getEntityManager()->persist($driver);
+        $this->getEntityManager()->flush();
+
+        return $driver;
+    }
+
     public function testAdminCreateInternalUser(): void
     {
         $username = 'usuario_'.mt_rand(1000, 9999);
@@ -585,6 +668,11 @@ final class EducationRegistryControllerTest extends WebTestCase
         /** @var UserPasswordHasherInterface $passwordHasher */
         $passwordHasher = $this->client->getContainer()->get(UserPasswordHasherInterface::class);
         $this->assertTrue($passwordHasher->isPasswordValid($supervisor->getUser(), $password));
+        foreach (['', '/edit'] as $suffix) {
+            $this->client->request('GET', '/pt_BR/admin/base-operacional/gestores/'.$supervisor->getId().$suffix);
+            self::assertResponseStatusCodeSame(404);
+        }
+
         $this->client->request('GET', '/pt_BR/admin/base-operacional/monitores/'.$supervisor->getId());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('dl', $username);

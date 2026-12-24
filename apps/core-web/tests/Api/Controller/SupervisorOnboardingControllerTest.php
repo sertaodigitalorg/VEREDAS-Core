@@ -80,7 +80,7 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         self::assertCount(1, $row);
         self::assertStringContainsString('Coordenador de transporte', $row->text());
         $this->client->submit($row->selectButton('Aprovar')->form());
-        self::assertResponseRedirects($page, 303);
+        self::assertResponseRedirects('/pt_BR/admin/base-operacional/gestores', 303);
 
         $this->jsonRequest('POST', '/api/v1/supervisor/auth/login', $credentials, self::MANAGER_ORIGIN);
         self::assertResponseIsSuccessful();
