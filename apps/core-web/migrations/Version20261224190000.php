@@ -17,7 +17,7 @@ final class Version20261224190000 extends AbstractMigration
     public function up(Schema $schema): void
     {
         $this->addSql(
-            'CREATE TABLE core_institutional_configuration ('
+            'CREATE TABLE IF NOT EXISTS core_institutional_configuration ('
             .'id INT NOT NULL CHECK (id = 1), '
             .'singleton_key VARCHAR(32) NOT NULL, '
             .'municipality_name VARCHAR(160) NOT NULL, '
