@@ -46,7 +46,7 @@ final class EducationRegistryControllerTest extends WebTestCase
         foreach (['Dashboard', 'Módulos', 'Comunicados', 'IA', 'Configurações'] as $label) {
             self::assertContains($label, $menu);
         }
-        self::assertNotContains('Gestor', $menu);
+        self::assertContains('Gestor', $menu);
         self::assertNotContains('Base', $menu);
         self::assertNotContains('Cadastros', $menu);
         foreach ([
@@ -87,7 +87,7 @@ final class EducationRegistryControllerTest extends WebTestCase
         foreach ([
             '/pt_BR/admin/base-operacional' => [
                 'veiculos', 'motoristas', 'monitores', 'dispositivos-edge', 'garagens-patios',
-                'operadores-prestadores', 'usuarios-internos', 'perfis-permissoes', 'motivos-ocorrencia', 'enderecos-operacionais',
+                'operadores-prestadores', 'usuarios-internos', 'perfis-permissoes', 'motivos-ocorrencia', 'enderecos-operacionais', 'gestores',
             ],
             '/pt_BR/admin/education' => [
                 'alunos', 'responsaveis', 'matriculas', 'escolas', 'turmas', 'turnos', 'calendario-letivo',
@@ -158,6 +158,7 @@ final class EducationRegistryControllerTest extends WebTestCase
         $entityManager->flush();
         $this->client->loginUser($user);
 
+        $managerAllowedSlugs = ['motoristas', 'monitores', 'veiculos', 'gestores'];
         $catalog = new RegistryCatalog();
         foreach ([
             '/pt_BR/admin/base-operacional' => $catalog->shared(),
@@ -168,14 +169,22 @@ final class EducationRegistryControllerTest extends WebTestCase
             self::assertResponseStatusCodeSame(403);
             foreach ($registries as $registry) {
                 $this->client->request('GET', $hub.'/'.$registry['slug']);
-                self::assertResponseStatusCodeSame(403);
+                if (User::ROLE_MANAGER === $role && '/pt_BR/admin/base-operacional' === $hub && \in_array($registry['slug'], $managerAllowedSlugs, true)) {
+                    self::assertResponseIsSuccessful();
+                } else {
+                    self::assertResponseStatusCodeSame(403);
+                }
             }
         }
         foreach (['/pt_BR/admin/supervisor-registrations', '/pt_BR/admin/supervisor-registrations/gestor'] as $url) {
             $this->client->request('GET', $url);
-            self::assertResponseStatusCodeSame(403);
-            $this->client->request('POST', $url.'/1/approve');
-            self::assertResponseStatusCodeSame(403);
+            if (User::ROLE_MANAGER === $role) {
+                self::assertResponseIsSuccessful();
+            } else {
+                self::assertResponseStatusCodeSame(403);
+                $this->client->request('POST', $url.'/1/approve');
+                self::assertResponseStatusCodeSame(403);
+            }
         }
         foreach ([
             '/pt_BR/admin/base-operacional/motoristas',
@@ -183,6 +192,10 @@ final class EducationRegistryControllerTest extends WebTestCase
             '/pt_BR/admin/health/pacientes',
         ] as $url) {
             $this->client->request('GET', $url.'/new');
+            if (User::ROLE_MANAGER === $role && '/pt_BR/admin/base-operacional/motoristas' === $url) {
+                self::assertResponseIsSuccessful();
+                continue;
+            }
             self::assertResponseStatusCodeSame(403);
             $this->client->request('POST', $url.'/1/inactivate');
             self::assertResponseStatusCodeSame(403);
@@ -512,6 +525,11 @@ final class EducationRegistryControllerTest extends WebTestCase
         /** @var UserPasswordHasherInterface $passwordHasher */
         $passwordHasher = $this->client->getContainer()->get(UserPasswordHasherInterface::class);
         $this->assertTrue($passwordHasher->isPasswordValid($supervisor->getUser(), $password));
+        foreach (['', '/edit'] as $suffix) {
+            $this->client->request('GET', '/pt_BR/admin/base-operacional/gestores/'.$supervisor->getId().$suffix);
+            self::assertResponseStatusCodeSame(404);
+        }
+
         $this->client->request('GET', '/pt_BR/admin/base-operacional/monitores/'.$supervisor->getId());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('dl', $username);

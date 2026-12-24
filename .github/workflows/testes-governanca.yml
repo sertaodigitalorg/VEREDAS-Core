@@ -1,0 +1,26 @@
+name: Testes da governança
+
+on:
+  pull_request:
+    branches: [community]
+    paths:
+      - .github/scripts/governanca_promocoes.py
+      - .github/tests/test_governanca_promocoes.py
+      - .github/workflows/governanca-promocoes.yml
+      - .github/workflows/testes-governanca.yml
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Testar política de promoções
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Executar testes unitários
+        run: python3 -m unittest discover -s .github/tests -p 'test_governanca_promocoes.py' -v

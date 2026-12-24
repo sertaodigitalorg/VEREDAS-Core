@@ -25,6 +25,9 @@ parameters:
     env(PUBLIC_PWA_SUPERVISOR_URL): ''
     env(PUBLIC_PWA_MANAGER_URL): ''
     env(PUBLIC_PWA_ALLOW_LOCAL): '0'
+    env(API_ALLOWED_ORIGINS): ''
+    env(EDGE_SYNC_TOKENS): ''
+    env(EDGE_SYNC_TOKEN): ''
     app.driver_checklist_upload_dir: '%kernel.project_dir%/var/private/driver-checklists'
 
 services:
@@ -62,3 +65,15 @@ services:
                 supervisor: '%env(string:PUBLIC_PWA_SUPERVISOR_URL)%'
                 manager: '%env(string:PUBLIC_PWA_MANAGER_URL)%'
             $allowLocal: '%env(bool:PUBLIC_PWA_ALLOW_LOCAL)%'
+
+    App\Api\Security\ApiCorsPolicy:
+        arguments:
+            $apiAllowedOrigins: '%env(string:API_ALLOWED_ORIGINS)%'
+            $motoristaPwaOrigin: '%app.motorista_pwa_origin%'
+            $supervisorPwaOrigin: '%app.supervisor_pwa_origin%'
+            $managerPwaOrigin: '%app.manager_pwa_origin%'
+
+    App\Api\Security\EdgeDeviceAuthenticator:
+        arguments:
+            $edgeSyncTokens: '%env(string:EDGE_SYNC_TOKENS)%'
+            $edgeSyncToken: '%env(string:EDGE_SYNC_TOKEN)%'
