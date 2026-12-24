@@ -11,6 +11,8 @@ Para documentacao geral do workspace, manual do usuario e cenarios integrados en
 - [Conteúdo institucional do mural](arquitetura/conteudo-institucional.md)
 - [ADR-0002 — Revisões de conteúdo institucional](arquitetura/0002-revisoes-conteudo-institucional.md)
 - [Gestão de layout do mural público](modulos/gestao-layout-mural.md)
+- [Gestão de layout do Hub de Módulos](modulos/gestao-layout-hub.md)
+- [Arquitetura e implantação do Hub público](arquitetura/hub-publico-configuravel.md)
 - `arquitetura/canais-externos.md`: fronteira entre o Core e os canais web/PWA publicados no repositorio VEREDAS-PWA.
 - `integracoes`: referencias das integracoes institucionais.
 - `modulos`: organizacao funcional dos modulos de negocio.

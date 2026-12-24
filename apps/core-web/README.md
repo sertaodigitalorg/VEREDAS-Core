@@ -6,9 +6,14 @@ Aplicacao Symfony principal do VEREDAS Core.
 
 O frontend do `core-web` usa Twig com Bootstrap como base visual. A interface foi ajustada para uma linguagem mais moderna de painel administrativo, inspirada em produtos como o Tabler, sem trocar a stack principal do Symfony.
 
+Todos os ícones Tabler usados pelos templates ficam versionados em
+`assets/icons/tabler`, com a licença correspondente no mesmo diretório. Novos
+ícones devem ser adicionados localmente e cobertos por `LocalIconCoverageTest`;
+a renderização da aplicação não pode depender do serviço remoto Iconify.
+
 ## O que esta pronto
 
-- autenticacao por formulario e usuarios demo;
+- autenticacao por formulario;
 - blog interno reutilizado como mural de avisos e atualizacoes;
 - backoffice interno em `/pt_BR/admin`;
 - endpoints JSON do Core para metadados, avisos e sincronizacao Edge;
@@ -35,6 +40,8 @@ Consulte o [guia técnico do conteúdo institucional](../../docs/arquitetura/con
 
 ## Endpoints relevantes
 
+O Hub de Módulos usa endereços públicos configuráveis para os PWAs. Consulte o [guia técnico do Hub](../../docs/arquitetura/hub-publico-configuravel.md) para configurar os destinos em cada ambiente.
+
 - `GET /health`
 - `GET /pt_BR/admin/post/`
 - `GET /api/v1/meta`
@@ -49,7 +56,7 @@ Consulte o [guia técnico do conteúdo institucional](../../docs/arquitetura/con
 1. No WSL, copiar `.env.example` da raiz do repositório para `.env` se ainda nao existir.
 2. Subir a stack a partir da raiz com `docker compose up --build`.
 3. O servico `db` cria automaticamente o banco `veredas_core` e o usuario `veredas` com a senha definida em `.env`.
-4. O servico `core-web` recebe `DATABASE_URL` via `docker-compose.yml`, espera o banco ficar saudavel e executa `doctrine:database:create`, `doctrine:schema:update` e `doctrine:fixtures:load` dentro do container.
+4. O servico `core-web` recebe `DATABASE_URL` via `docker-compose.yml` e espera o banco ficar saudavel. Banco, migrações e fixtures não são alterados automaticamente: execute os alvos `db-create`, `migrations-*`, `schema-check` e `fixtures-load` somente no ambiente autorizado.
 5. A aplicacao fica disponivel em `http://localhost:8000`, o `portal-aluno` em `http://localhost:4200`, o pgAdmin em `http://localhost:5050` e o PostgreSQL publicado no host em `localhost:55432` por padrao para evitar conflito com outras stacks.
 
 ## Execucao fora do Docker
@@ -58,8 +65,9 @@ Esse modo passa a ser secundario. Se precisar rodar a API fora do container, def
 
 O Symfony carrega os padroes compartilhados de `.env.dist` quando nao existe um `.env` nesta pasta. Copie `.env.local.example` para `.env.local` e preencha seus valores para executar fora do Docker. Use o `.env` da raiz do Core para configurar o Compose. Os arquivos locais sao ignorados pelo Git.
 
-## Credenciais demo
+## Dados sintéticos locais
 
-- `jane_admin / kitten`
-- `tom_admin / kitten`
-- `john_user / kitten`
+As fixtures de desenvolvimento e teste só são carregadas nos ambientes `dev` e
+`test`. A tela pública de login não publica contas, senhas, atalhos de
+preenchimento ou comandos internos. Contas de ambientes compartilhados devem
+ser provisionadas pelo procedimento operacional autorizado.

@@ -9,6 +9,8 @@ use App\Entity\Operations\Vehicle;
 use App\Service\DriverSessionAuthenticator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,6 +39,8 @@ final class DriverVehicleChecklistController extends AbstractController
     public function __construct(
         private readonly string $motoristaPwaOrigin,
         private readonly string $driverChecklistUploadDir,
+        #[Autowire(env: 'APP_OPERATION_TIMEZONE')]
+        private readonly string $operationTimezone,
     ) {
     }
 
@@ -103,6 +107,12 @@ final class DriverVehicleChecklistController extends AbstractController
         ]);
         if ($openChecklist instanceof DriverVehicleChecklist) {
             return $this->response($request, ['message' => 'Existe uma saida em aberto. Conclua o checklist de retorno.'], 409);
+        }
+
+        $cnhExpiryDate = $driver->getCnhExpiryDate();
+        $operationDate = Clock::get()->now()->setTimezone(new \DateTimeZone($this->operationTimezone));
+        if (null === $cnhExpiryDate || $cnhExpiryDate->format('Y-m-d') < $operationDate->format('Y-m-d')) {
+            return $this->response($request, ['message' => 'A CNH está vencida ou sem validade cadastrada. Atualize a habilitação antes de registrar a saída.'], 422);
         }
 
         $odometerKm = $this->parseOdometerKm($request);

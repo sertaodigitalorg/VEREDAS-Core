@@ -4,6 +4,7 @@ namespace App\Tests\Service;
 
 use App\Entity\PublicContentRevision;
 use App\Service\BlogPublicContent;
+use App\Service\PublicContentStore;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -29,7 +30,7 @@ final class BlogPublicContentTest extends TestCase
         $manager->expects(self::once())->method('getRepository')
             ->with(PublicContentRevision::class)->willReturn($repository);
 
-        $content = (new BlogPublicContent($manager))->resolve('pt_BR');
+        $content = (new BlogPublicContent(new PublicContentStore($manager)))->resolve('pt_BR');
 
         self::assertCount(7, $content);
         self::assertSame($title, $content['title']);
@@ -44,6 +45,6 @@ final class BlogPublicContentTest extends TestCase
                 null === $revision->getContent() && 'gestor-teste' === $revision->getAuthor()));
         $manager->expects(self::once())->method('flush');
 
-        (new BlogPublicContent($manager))->record(null, 'gestor-teste');
+        (new BlogPublicContent(new PublicContentStore($manager)))->record(null, 'gestor-teste');
     }
 }
