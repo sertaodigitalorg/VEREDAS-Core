@@ -62,14 +62,14 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         self::assertStringNotContainsString($username, $legacy->text());
 
         $page = '/pt_BR/admin/supervisor-registrations/gestor';
-        $requests = $this->client->request('GET', $page);
+        $requests = $this->client->click($legacy->filter('[aria-labelledby="admin-management-menu"] a[href="'.$page.'"]')->link());
         $row = $requests->filter('tbody tr')->reduce(
             static fn ($row) => str_contains($row->text(), $username),
         );
         self::assertCount(1, $row);
         self::assertStringContainsString('Coordenador de transporte', $row->text());
         $this->client->submit($row->selectButton('Aprovar')->form());
-        self::assertResponseRedirects($page, 303);
+        self::assertResponseRedirects('/pt_BR/admin/base-operacional/gestores', 303);
 
         $this->jsonRequest('POST', '/api/v1/supervisor/auth/login', $credentials, self::MANAGER_ORIGIN);
         self::assertResponseIsSuccessful();
@@ -129,12 +129,12 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         self::assertInstanceOf(User::class, $admin);
         $this->client->loginUser($admin);
 
-        $this->client->request('GET', '/pt_BR/admin/dashboard');
+        $dashboard = $this->client->request('GET', '/pt_BR/admin/dashboard');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h2', 'Solicitações de gestores');
         self::assertSelectorTextContains('.section-heading-subtitle', 'cadastro(s) aguardando aprovacao central.');
 
-        $crawler = $this->client->request('GET', '/pt_BR/admin/supervisor-registrations');
+        $crawler = $this->client->click($dashboard->filter('[aria-labelledby="admin-management-menu"] a[href="/pt_BR/admin/supervisor-registrations"]')->link());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Solicitações de supervisores');
         $approveForm = $crawler->filter(sprintf(

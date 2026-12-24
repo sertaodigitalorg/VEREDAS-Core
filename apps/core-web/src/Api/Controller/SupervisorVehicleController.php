@@ -69,9 +69,12 @@ final class SupervisorVehicleController extends ApiController
             return $this->response($request, ['message' => 'Origem nao autorizada.'], 403);
         }
 
-        if (null === $authenticator->findValidSession($request, $entityManager)) {
+        $session = $authenticator->findValidSession($request, $entityManager);
+        if (null === $session) {
             return $this->response($request, ['message' => 'Sessao de supervisor invalida ou expirada.'], 401);
         }
+
+        $isManager = $session->getSupervisor()->canManageOperations();
 
         $payload = json_decode($request->getContent(), true);
         if (!is_array($payload)
@@ -114,7 +117,8 @@ final class SupervisorVehicleController extends ApiController
         $vehicle->setModel($model);
         $vehicle->setCapacity($capacity);
         $vehicle->setAccessible($accessible);
-        $vehicle->setOperationalStatus($operationalStatus);
+        $vehicle->setOperationalStatus($isManager ? $operationalStatus : 'Pendente de validacao');
+        $vehicle->setIsActive($isManager);
 
         $entityManager->persist($vehicle);
         try {
@@ -124,7 +128,8 @@ final class SupervisorVehicleController extends ApiController
         }
 
         return $this->response($request, [
-            'message' => 'Veiculo cadastrado com sucesso.',
+            'message' => $isManager ? 'Veiculo cadastrado com sucesso.' : 'Veiculo cadastrado e enviado para validacao do gestor.',
+            'pendingApproval' => !$isManager,
             'vehicle' => [
                 'id' => $vehicle->getId(),
                 'plate' => $vehicle->getPlate(),

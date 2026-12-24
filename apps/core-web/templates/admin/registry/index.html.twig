@@ -98,6 +98,9 @@
                         <td>{{ row.updatedAt|format_datetime('short', 'short', '', 'UTC') }}</td>
                         <td class="text-end">
                             <div class="item-actions justify-content-end">
+                                <a href="{{ path(showRoute, {slug: registry.slug, id: row.id}) }}" class="btn btn-sm btn-outline-secondary">
+                                    <twig:ux:icon name="tabler:eye"/> Visualizar
+                                </a>
                                 <a href="{{ path(editRoute, {slug: registry.slug, id: row.id}) }}" class="btn btn-sm btn-primary">
                                     <twig:ux:icon name="tabler:pencil"/> Editar
                                 </a>

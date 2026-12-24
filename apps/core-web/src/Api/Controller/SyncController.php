@@ -4,8 +4,12 @@
 
 namespace App\Api\Controller;
 
+use App\Api\Security\EdgeDeviceAuthenticator;
+use App\Api\Sync\SyncEnvelopeValidator;
 use App\Entity\SyncEvent;
 use App\Repository\SyncEventRepository;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -14,96 +18,155 @@ use Symfony\Component\Routing\Attribute\Route;
 final class SyncController extends ApiController
 {
     /**
-     * Accepts an initial Edge sync envelope with minimal validation to protect the Core boundary.
+     * Accepts a versioned, authenticated Edge sync envelope with content-based idempotency
+     * and concurrency-safe duplicate/conflict resolution.
      */
     #[Route('/api/v1/sync', name: 'api_sync', methods: ['POST'])]
-    public function ingest(Request $request, SyncEventRepository $syncEvents, EntityManagerInterface $entityManager): JsonResponse
-    {
+    public function ingest(
+        Request $request,
+        EdgeDeviceAuthenticator $authenticator,
+        SyncEnvelopeValidator $validator,
+        SyncEventRepository $syncEvents,
+        EntityManagerInterface $entityManager,
+        Connection $connection,
+    ): JsonResponse {
+        $auth = $authenticator->authenticate($request);
+        if ('authenticated' !== $auth['status']) {
+            return $this->apiResponse([
+                'error' => 'unauthorized',
+                'message' => 'Credencial de dispositivo Edge ausente ou invalida.',
+            ], 401, $request);
+        }
+
         try {
             $payload = $request->toArray();
         } catch (\JsonException) {
             return $this->apiResponse([
                 'error' => 'invalid_json',
                 'message' => 'Payload JSON invalido.',
-            ], 400);
+            ], 400, $request);
         }
 
-        foreach (['eventId', 'event', 'edgeId', 'occurredAt', 'payload'] as $requiredField) {
-            if (!\array_key_exists($requiredField, $payload)) {
-                return $this->apiResponse([
-                    'error' => 'validation_error',
-                    'message' => sprintf('Campo obrigatorio ausente: %s.', $requiredField),
-                ], 422);
-            }
-        }
-
-        if (!\is_string($payload['eventId']) || !\is_string($payload['event']) || !\is_string($payload['edgeId']) || !\is_string($payload['occurredAt']) || !\is_array($payload['payload'])) {
+        $validated = $validator->validate($payload);
+        if (isset($validated['error'])) {
             return $this->apiResponse([
                 'error' => 'validation_error',
-                'message' => 'Campos do envelope de sincronizacao possuem formato invalido.',
-            ], 422);
+                'message' => $validated['error'],
+                'contractVersion' => SyncEnvelopeValidator::CONTRACT_VERSION,
+            ], 422, $request);
         }
 
-        if (isset($payload['context']) && !\is_array($payload['context'])) {
+        if (!$authenticator->isAuthorizedForEdge($auth['boundEdgeId'], $validated['edgeId'])) {
             return $this->apiResponse([
-                'error' => 'validation_error',
-                'message' => 'O campo context deve ser um objeto JSON.',
-            ], 422);
+                'error' => 'forbidden_edge_identity',
+                'message' => 'A credencial informada nao tem permissao para sincronizar eventos deste edgeId.',
+            ], 403, $request);
         }
 
-        try {
-            $occurredAt = new \DateTimeImmutable($payload['occurredAt']);
-        } catch (\Exception) {
-            return $this->apiResponse([
-                'error' => 'validation_error',
-                'message' => 'Campo occurredAt invalido. Utilize um valor date-time ISO 8601.',
-            ], 422);
-        }
-
-        $existingEvent = $syncEvents->findOneBy(['eventId' => $payload['eventId']]);
-
+        $existingEvent = $syncEvents->findOneBy(['eventId' => $validated['eventId']]);
         if ($existingEvent instanceof SyncEvent) {
-            return $this->apiResponse([
-                'status' => 'duplicate',
-                'receivedAt' => $existingEvent->getReceivedAt()->format(DATE_ATOM),
-                'eventId' => $existingEvent->getEventId(),
-                'event' => $existingEvent->getEventName(),
-                'edgeId' => $existingEvent->getEdgeId(),
-            ], 200);
+            return $this->resolveExistingConflictOrDuplicate(
+                $request,
+                $validated['contentHash'],
+                $validator->fingerprintEntity($existingEvent),
+                $existingEvent->getEventId(),
+                $existingEvent->getEventName(),
+                $existingEvent->getEdgeId(),
+                $existingEvent->getReceivedAt()->format(\DATE_ATOM),
+                $validated['contractVersion'],
+            );
         }
 
         $syncEvent = new SyncEvent();
-        $syncEvent->setEventId($payload['eventId']);
-        $syncEvent->setEventName($payload['event']);
-        $syncEvent->setEdgeId($payload['edgeId']);
-        $syncEvent->setAggregateType(isset($payload['aggregateType']) && \is_string($payload['aggregateType']) ? $payload['aggregateType'] : null);
-        $syncEvent->setAggregateId(isset($payload['aggregateId']) ? (string) $payload['aggregateId'] : null);
-        $syncEvent->setTraceId(isset($payload['traceId']) && \is_string($payload['traceId']) ? $payload['traceId'] : null);
-        $syncEvent->setPayload($payload['payload']);
-        $syncEvent->setContext(isset($payload['context']) && \is_array($payload['context']) ? $payload['context'] : null);
-        $syncEvent->setOccurredAt($occurredAt);
+        $syncEvent->setEventId($validated['eventId']);
+        $syncEvent->setEventName($validated['event']);
+        $syncEvent->setEdgeId($validated['edgeId']);
+        $syncEvent->setAggregateType($validated['aggregateType']);
+        $syncEvent->setAggregateId($validated['aggregateId']);
+        $syncEvent->setTraceId($validated['traceId']);
+        $syncEvent->setPayload($validated['payload']);
+        $syncEvent->setContext($validated['context']);
+        $syncEvent->setOccurredAt($validated['occurredAt']);
         $syncEvent->setReceivedAt(new \DateTimeImmutable());
         $syncEvent->setStatus('accepted');
 
-        $entityManager->persist($syncEvent);
-        $entityManager->flush();
+        try {
+            $entityManager->persist($syncEvent);
+            $entityManager->flush();
+        } catch (UniqueConstraintViolationException) {
+            // Concurrent insert race on event_id: resolve via DBAL without throwing HTTP 500.
+            $row = $connection->fetchAssociative(
+                'SELECT event_id, event_name, edge_id, aggregate_type, aggregate_id, trace_id, payload, context, occurred_at, received_at FROM sync_event WHERE event_id = :eventId',
+                ['eventId' => $validated['eventId']],
+            );
+
+            if (\is_array($row)) {
+                return $this->resolveExistingConflictOrDuplicate(
+                    $request,
+                    $validated['contentHash'],
+                    $validator->fingerprintRow($row),
+                    (string) $row['event_id'],
+                    (string) $row['event_name'],
+                    (string) $row['edge_id'],
+                    (new \DateTimeImmutable((string) $row['received_at']))->format(\DATE_ATOM),
+                    $validated['contractVersion'],
+                );
+            }
+
+            return $this->apiResponse([
+                'error' => 'concurrency_conflict',
+                'message' => 'Conflito concorrente ao registrar o evento de sincronizacao.',
+            ], 409, $request);
+        }
 
         return $this->apiResponse([
             'status' => 'accepted',
+            'contractVersion' => $validated['contractVersion'],
             'recordId' => $syncEvent->getId(),
-            'receivedAt' => $syncEvent->getReceivedAt()->format(DATE_ATOM),
-            'eventId' => $payload['eventId'],
-            'event' => $payload['event'],
-            'edgeId' => $payload['edgeId'],
-        ], 202);
+            'receivedAt' => $syncEvent->getReceivedAt()->format(\DATE_ATOM),
+            'eventId' => $validated['eventId'],
+            'event' => $validated['event'],
+            'edgeId' => $validated['edgeId'],
+            'contentHash' => $validated['contentHash'],
+        ], 202, $request);
     }
 
     /**
-     * Responds to preflight requests needed by browser-based Edge tools.
+     * Responds to preflight requests using the restrictive CORS allowlist.
      */
     #[Route('/api/v1/sync', name: 'api_sync_options', methods: ['OPTIONS'])]
-    public function options(): JsonResponse
+    public function options(Request $request): JsonResponse
     {
-        return $this->apiResponse([], 204);
+        return $this->apiResponse([], 204, $request);
+    }
+
+    private function resolveExistingConflictOrDuplicate(
+        Request $request,
+        string $incomingHash,
+        string $existingHash,
+        string $eventId,
+        string $eventName,
+        string $edgeId,
+        string $receivedAt,
+        string $contractVersion,
+    ): JsonResponse {
+        if (!hash_equals($existingHash, $incomingHash)) {
+            return $this->apiResponse([
+                'error' => 'payload_conflict',
+                'message' => 'Colisao de eventId detectada com conteudo divergente.',
+                'contractVersion' => $contractVersion,
+                'eventId' => $eventId,
+            ], 409, $request);
+        }
+
+        return $this->apiResponse([
+            'status' => 'duplicate',
+            'contractVersion' => $contractVersion,
+            'receivedAt' => $receivedAt,
+            'eventId' => $eventId,
+            'event' => $eventName,
+            'edgeId' => $edgeId,
+            'contentHash' => $existingHash,
+        ], 200, $request);
     }
 }

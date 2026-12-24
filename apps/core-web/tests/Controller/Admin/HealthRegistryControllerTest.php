@@ -125,6 +125,18 @@ final class HealthRegistryControllerTest extends WebTestCase
         $this->assertSame($unit->getId(), $patient->getReferenceUnit()?->getId());
     }
 
+    public function testAdminCanViewPatientAndRelatedUnit(): void
+    {
+        $unit = $this->createHealthUnitFixture();
+        $patient = $this->createPatientFixture($unit);
+        $this->client->request('GET', '/pt_BR/admin/health/pacientes/'.$patient->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('dl', $patient->getFullName());
+        self::assertSelectorTextContains('dl', $unit->getUnitName());
+        self::assertSelectorExists('a[href="/pt_BR/admin/health/pacientes/'.$patient->getId().'/edit"]');
+    }
+
     public function testAdminAppointmentIndexVisual(): void
     {
         $this->assertRegistryVisualShell('/pt_BR/admin/health/agendamentos', 'Agendamentos');
@@ -155,6 +167,10 @@ final class HealthRegistryControllerTest extends WebTestCase
         $this->assertNotNull($appointment);
         $this->assertSame('Consulta', $appointment->getAppointmentType());
         $this->assertSame('Agendado', $appointment->getStatus());
+        $this->client->request('GET', '/pt_BR/admin/health/agendamentos/'.$appointment->getId());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('dl', '02/06/2026 09:30');
+        self::assertSelectorTextContains('dl', $patient->getFullName());
     }
 
     public function testAdminSanitaryTransportIndexVisual(): void
