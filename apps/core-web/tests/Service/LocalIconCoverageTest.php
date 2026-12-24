@@ -7,10 +7,10 @@ use Symfony\Component\Finder\Finder;
 
 final class LocalIconCoverageTest extends TestCase
 {
-    public function testEveryTablerIconUsedByTwigIsAvailableLocally(): void
+    public function testEveryTablerIconUsedByTwigOrPhpIsAvailableLocally(): void
     {
         $projectDir = dirname(__DIR__, 2);
-        $templates = (new Finder())->files()->in($projectDir.'/templates')->name('*.twig');
+        $templates = (new Finder())->files()->in([$projectDir.'/templates', $projectDir.'/src'])->name(['*.twig', '*.php']);
         $icons = [];
 
         foreach ($templates as $template) {

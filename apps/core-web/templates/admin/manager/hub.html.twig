@@ -1,0 +1,51 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block body_id 'admin_manager_hub' %}
+
+{% block main %}
+    <div class="page-hero">
+        <p class="section-heading-eyebrow">Autonomia operacional</p>
+        <h1>Painel do Gestor</h1>
+        <p class="page-intro mb-0">Cadastre e gerencie motoristas, supervisores, veículos e outros gestores, além de validar solicitações pendentes.</p>
+    </div>
+
+    <div class="hub-grid">
+        {% for slug, item in cards %}
+            <article class="hub-card">
+                <div class="hub-card-icon">
+                    <twig:ux:icon name="{{ item.icon }}"/>
+                </div>
+                <p class="section-heading-eyebrow mb-1">Cadastro operacional</p>
+                <h2>{{ item.title }}</h2>
+                <p>{{ item.description }}</p>
+                <a class="hub-card-link" href="{{ path('admin_operations_registry', {slug: slug}) }}">
+                    Abrir cadastro →
+                </a>
+            </article>
+        {% endfor %}
+
+        <article class="hub-card">
+            <div class="hub-card-icon">
+                <twig:ux:icon name="tabler:user-check"/>
+            </div>
+            <p class="section-heading-eyebrow mb-1">Validação</p>
+            <h2>Solicitações de gestores</h2>
+            <p>Revise, edite, aprove, recuse ou remova pedidos de acesso para novos gestores.</p>
+            <a class="hub-card-link" href="{{ path('admin_manager_portal') }}">
+                Abrir solicitações →
+            </a>
+        </article>
+
+        <article class="hub-card">
+            <div class="hub-card-icon">
+                <twig:ux:icon name="tabler:user-heart"/>
+            </div>
+            <p class="section-heading-eyebrow mb-1">Validação</p>
+            <h2>Solicitações de supervisores</h2>
+            <p>Valide pedidos de cadastro de supervisores para liberar o acesso operacional.</p>
+            <a class="hub-card-link" href="{{ path('admin_supervisor_registration_index') }}">
+                Abrir solicitações →
+            </a>
+        </article>
+    </div>
+{% endblock %}

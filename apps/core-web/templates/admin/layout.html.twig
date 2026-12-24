@@ -15,6 +15,24 @@
 {% endblock %}
 
 {% block header_navigation_links %}
+    {% if is_granted('ROLE_ADMIN') or is_granted('ROLE_MANAGER') %}
+    <li class="nav-item dropdown">
+        <button id="admin-manager-menu" class="nav-link dropdown-toggle{{ _route == 'admin_manager_hub' or (_route starts with 'admin_operations_registry' and app.request.attributes.get('slug') in ['motoristas', 'monitores', 'veiculos', 'gestores']) ? ' active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <twig:ux:icon name="tabler:user-shield"/> Gestor
+        </button>
+        <ul class="dropdown-menu" aria-labelledby="admin-manager-menu">
+            <li><a class="dropdown-item" href="{{ path('admin_manager_hub') }}">Painel do Gestor</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'motoristas'}) }}">Motoristas</a></li>
+            <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'monitores'}) }}">Supervisores</a></li>
+            <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'veiculos'}) }}">Veículos</a></li>
+            <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'gestores'}) }}">Gestores</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{{ path('admin_manager_portal') }}">Solicitações de gestores</a></li>
+            <li><a class="dropdown-item" href="{{ path('admin_supervisor_registration_index') }}">Solicitações de supervisores</a></li>
+        </ul>
+    </li>
+    {% endif %}
     {% if is_granted('ROLE_ADMIN') %}
     <li class="nav-item">
         <a class="nav-link {{ _route in ['admin_index', 'admin_dashboard'] ? 'active' }}" href="{{ path('admin_dashboard') }}">
@@ -27,6 +45,7 @@
         </button>
         <ul class="dropdown-menu" aria-labelledby="admin-management-menu">
             <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'usuarios-internos'}) }}">Usuários internos</a></li>
+            <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'gestores'}) }}">Gestores</a></li>
             <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'monitores'}) }}">Supervisores</a></li>
             <li><a class="dropdown-item" href="{{ path('admin_manager_portal') }}">Solicitações de gestores</a></li>
             <li><a class="dropdown-item" href="{{ path('admin_supervisor_registration_index') }}">Solicitações de supervisores</a></li>
