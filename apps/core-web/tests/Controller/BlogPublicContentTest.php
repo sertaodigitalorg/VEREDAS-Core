@@ -98,7 +98,8 @@ final class BlogPublicContentTest extends WebTestCase
             self::assertSelectorNotExists('#admin-management-menu, #admin-modules-menu, a.nav-link[href="/pt_BR/admin/base-operacional"], a.nav-link[href="/pt_BR/admin/post/"], a.nav-link[href="/pt_BR/admin/ai/"]');
             foreach (['/pt_BR/admin/base-operacional', '/pt_BR/admin/supervisor-registrations/gestor'] as $url) {
                 $client->request('GET', $url);
-                self::assertResponseStatusCodeSame(403);
+                $managerPortal = User::ROLE_MANAGER === $role && '/pt_BR/admin/supervisor-registrations/gestor' === $url;
+                self::assertResponseStatusCodeSame($managerPortal ? 200 : 403);
             }
             $client->request('GET', '/pt_BR/admin/layout/mural');
         }
