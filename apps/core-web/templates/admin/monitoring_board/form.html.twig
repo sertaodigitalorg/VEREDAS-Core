@@ -31,6 +31,7 @@
                         <div class="metric-value">{{ widget.value }}</div>
                         <p class="metric-label">{{ widget.title }}</p>
                         <p class="table-meta mb-0">{{ widget.category }}{% if widget.scopeFilter %} · {{ widget.scopeFilter }}{% endif %}</p>
+                        {% if not widget.available %}<p class="table-meta mb-0">{{ widget.description }}</p>{% endif %}
                     </div>
                 {% endfor %}
             </div>
