@@ -1,0 +1,71 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block body_id 'admin_institutional_settings' %}
+
+{% block main %}
+    <div class="page-hero">
+        <p class="section-heading-eyebrow">Configurações · Instância única</p>
+        <h1>Configuração institucional municipal</h1>
+        <p class="page-intro mb-0">Defina a identificação oficial do município e o fuso horário IANA da instância (registro único, sem multi-tenant).</p>
+    </div>
+
+    {% if errors is not empty %}
+        <div class="alert alert-danger" role="alert">
+            <ul class="mb-0">
+                {% for error in errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <form method="post" class="card p-4">
+        <input type="hidden" name="token" value="{{ csrf_token('institutional_settings') }}"/>
+
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label class="form-label" for="institutional-municipality-name">Nome institucional do município</label>
+                <input id="institutional-municipality-name" name="municipalityName" type="text" class="form-control" maxlength="160" required value="{{ formData.municipalityName }}"/>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="institutional-state-code">UF</label>
+                <input id="institutional-state-code" name="stateCode" type="text" class="form-control" maxlength="2" required value="{{ formData.stateCode }}"/>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="institutional-ibge-code">Código IBGE (7 dígitos)</label>
+                <input id="institutional-ibge-code" name="ibgeCode" type="text" class="form-control" maxlength="7" value="{{ formData.ibgeCode }}"/>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="institutional-cnpj">CNPJ</label>
+                <input id="institutional-cnpj" name="cnpj" type="text" class="form-control" maxlength="18" value="{{ formData.cnpj }}"/>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="institutional-timezone">Fuso horário municipal (IANA)</label>
+                <input id="institutional-timezone" name="timezone" type="text" list="brazil-timezones" class="form-control" maxlength="64" required value="{{ formData.timezone }}"/>
+                <datalist id="brazil-timezones">
+                    {% for tz in timezones %}
+                        <option value="{{ tz }}"></option>
+                    {% endfor %}
+                </datalist>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label" for="institutional-support-email">E-mail de suporte</label>
+                <input id="institutional-support-email" name="supportEmail" type="email" class="form-control" maxlength="180" value="{{ formData.supportEmail }}"/>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label" for="institutional-support-phone">Telefone de suporte</label>
+                <input id="institutional-support-phone" name="supportPhone" type="text" class="form-control" maxlength="30" value="{{ formData.supportPhone }}"/>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary">Salvar configuração institucional</button>
+        </div>
+    </form>
+{% endblock %}

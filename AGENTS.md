@@ -17,3 +17,26 @@ Core: Symfony/Doctrine/PostgreSQL; leia README, Makefile, migrações, entidades
 - Inspecione código e testes atuais; trabalhe em branch e abra PR. Não faça merge, deploy ou migração destrutiva sem autorização. Use Makefile e comandos documentados; relate testes realmente executados e lacunas.
 - Não exponha credenciais, fotos, GPS ou dados pessoais reais; use fixtures sintéticas. Identificadores físicos não são autenticação.
 - Execute Cross-Layer Impact Check; sincronize fontes autorizadas ou registre Prompt Handoff/PENDING_SYNC. Preserve contratos e documente mudanças.
+
+## DoD e gate local — VEREDAS#83
+
+Siga a [política institucional aprovada em VEREDAS#83](https://github.com/sertaodigitalorg/VEREDAS/issues/83), cujo caminho canônico é
+`sertaodigitalorg/VEREDAS/docs/definition-of-done-gate-local.md`. Aplique-a às novas
+issues e entregas em desenvolvimento, sem reabrir automaticamente entregas
+concluídas. Antes do encaminhamento para homologação:
+
+- para software, valide localmente testes unitários e funcionais, regressão e os
+  itens de integração, segurança, migração, build, offline e hardware conforme o
+  impacto;
+- registre o SHA exato, ambiente, comandos, resultados e evidências sanitizadas;
+- cubra casos positivos e negativos; falha, skip ou teste não executado não é
+  PASS;
+- para documentação pura, justifique N/A dos testes de software e execute a
+  validação documental;
+- atualize documentação técnica/funcional, manuais, ADRs, notas de versão e base
+  de conhecimento, com links e versões ou N/A por classe; registre PENDING_SYNC
+  para Acervo, GPT_SOURCE ou Source Pack quando a fonte MASTER não for acessível.
+
+Use branch `<tipo>/issue-<numero>-<descricao>` e PR para `community`; preserve
+as regras de promoção da VEREDAS#45. CI, revisão, homologação, merge e deploy
+continuam sendo aprovações distintas. A validação HTTPS é pós-publicação.
