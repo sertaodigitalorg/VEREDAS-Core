@@ -19,7 +19,15 @@ Especializar o Core para frota administrativa, viagens institucionais e uso inte
 - Em **Configurações → Layout**, abra o **Mural** ou o **Hub de Módulos**. Gestores e Time Técnico Operacional têm acesso a esses editores. Administradores também podem abrir os editores de logo do motorista e do supervisor.
 - Nas listagens de cadastros disponíveis, use os filtros, a paginação e a visualização do registro antes de editar ou inativar. Os campos de senha ficam fora da visualização.
 
-O [inventário e a matriz de acesso](../../README.md#navegacao-administrativa) detalham os destinos existentes. O escopo por órgão depende da [issue #17](https://github.com/sertaodigitalorg/VEREDAS/issues/17). Os editores das páginas públicas de Saúde/Educação e do Login dependem das issues [#84](https://github.com/sertaodigitalorg/VEREDAS/issues/84) e [#87](https://github.com/sertaodigitalorg/VEREDAS/issues/87).
+O [inventário e a matriz de acesso](../../README.md#navegacao-administrativa) detalham os destinos existentes. O escopo por órgão depende da [issue #17](https://github.com/sertaodigitalorg/VEREDAS/issues/17). Os editores de Saúde e Educação também ficam em Configurações → Layout.
+
+## Personalizar o login público
+
+Em **Configurações → Layout**, abra **Login público** com um perfil autorizado. Selecione o idioma, escolha o logo padrão ou envie uma imagem municipal e informe o texto alternativo. Edite ou oculte o bloco lateral. Use **Prévia** para conferir a página, publique quando estiver pronta ou restaure os padrões. Consulte o histórico do editor para identificar alterações.
+
+O login público mantém o formulário de autenticação e o manifesto administrativo. Use uma conta individual autorizada para acessar o painel. Em homologação e produção, o responsável pelo ambiente deve inventariar as contas de demonstração que possam ter sido provisionadas em versões anteriores, revisar a necessidade de cada conta e registrar a desativação ou rotação aplicável sem divulgar credenciais.
+
+[Segurança do login #86](https://github.com/sertaodigitalorg/VEREDAS/issues/86) · [Personalização #87](https://github.com/sertaodigitalorg/VEREDAS/issues/87)
 
 ## Dashboard e painéis de monitoramento
 
