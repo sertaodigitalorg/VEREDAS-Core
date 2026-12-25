@@ -196,7 +196,7 @@ final class DashboardCatalog
      *   available: bool
      * }>
      */
-    public function resolveLayout(string $modality, array $layoutConfig): array
+    public function resolveLayout(string $modality, array $layoutConfig, string $scopeType = MonitoringBoard::SCOPE_MUNICIPAL): array
     {
         $definitions = $this->allDefinitions();
         usort(
@@ -229,18 +229,20 @@ final class DashboardCatalog
             }
 
             $def = $definitions[$widgetId];
+            // Until organizational RBAC can resolve these scopes, never substitute municipal totals.
+            $scopeAvailable = MonitoringBoard::SCOPE_MUNICIPAL === $scopeType;
             $customTitle = trim((string) ($item['title'] ?? ''));
 
             $resolved[] = [
                 'widgetId' => $widgetId,
                 'title' => '' !== $customTitle ? $customTitle : (string) $def['title'],
-                'description' => (string) $def['description'],
+                'description' => $scopeAvailable ? (string) $def['description'] : 'Dados indisponíveis para este escopo.',
                 'category' => (string) $def['category'],
                 'span' => $span,
                 'position' => $position,
                 'scopeFilter' => $scopeFilter,
-                'value' => $this->computeValue($widgetId, $def, $item),
-                'available' => true,
+                'value' => $scopeAvailable ? $this->computeValue($widgetId, $def, $item) : '—',
+                'available' => $scopeAvailable,
             ];
         }
 
