@@ -37,17 +37,17 @@ final class Version20261224193000 extends AbstractMigration
             .'CONSTRAINT fk_operations_vehicle_history_vehicle FOREIGN KEY (vehicle_id) REFERENCES operations_vehicle (id) ON DELETE CASCADE'
             .')'
         );
-        $this->addSql('CREATE INDEX IF NOT EXISTS idx_operations_vehicle_history_vehicle ON operations_vehicle_history (vehicle_id)');
+        $this->addSql('CREATE INDEX IF NOT EXISTS IDX_11F806D9545317D1 ON operations_vehicle_history (vehicle_id)');
     }
 
     public function down(Schema $schema): void
     {
-        $this->addSql('DROP TABLE operations_vehicle_history');
-        $this->addSql('DROP INDEX uniq_operations_vehicle_renavam');
-        $this->addSql('ALTER TABLE operations_vehicle DROP vehicle_type');
-        $this->addSql('ALTER TABLE operations_vehicle DROP assigned_department');
-        $this->addSql('ALTER TABLE operations_vehicle DROP garage_location');
-        $this->addSql('ALTER TABLE operations_vehicle DROP renavam');
-        $this->addSql('ALTER TABLE operations_vehicle DROP crlv_expiry_date');
+        $this->addSql('DROP TABLE IF EXISTS operations_vehicle_history');
+        $this->addSql('DROP INDEX IF EXISTS uniq_operations_vehicle_renavam');
+        $this->addSql('ALTER TABLE operations_vehicle DROP COLUMN IF EXISTS vehicle_type');
+        $this->addSql('ALTER TABLE operations_vehicle DROP COLUMN IF EXISTS assigned_department');
+        $this->addSql('ALTER TABLE operations_vehicle DROP COLUMN IF EXISTS garage_location');
+        $this->addSql('ALTER TABLE operations_vehicle DROP COLUMN IF EXISTS renavam');
+        $this->addSql('ALTER TABLE operations_vehicle DROP COLUMN IF EXISTS crlv_expiry_date');
     }
 }
