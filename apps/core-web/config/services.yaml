@@ -25,6 +25,7 @@ parameters:
     env(PUBLIC_PWA_SUPERVISOR_URL): ''
     env(PUBLIC_PWA_MANAGER_URL): ''
     env(PUBLIC_PWA_ALLOW_LOCAL): '0'
+    env(PUBLIC_MANAGER_REGISTRATION_ENABLED): '0'
     env(API_ALLOWED_ORIGINS): ''
     env(EDGE_SYNC_TOKENS): ''
     env(EDGE_SYNC_TOKEN): ''
@@ -47,6 +48,7 @@ services:
             string $motoristaPwaOrigin: '%app.motorista_pwa_origin%'
             string $supervisorPwaOrigin: '%app.supervisor_pwa_origin%'
             string $managerPwaOrigin: '%app.manager_pwa_origin%'
+            bool $publicManagerRegistrationEnabled: '%env(bool:PUBLIC_MANAGER_REGISTRATION_ENABLED)%'
             string $driverChecklistUploadDir: '%app.driver_checklist_upload_dir%'
             bool $aiAllowExternal: '%app.ai.allow_external%'
 
