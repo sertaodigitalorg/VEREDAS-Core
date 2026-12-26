@@ -14,6 +14,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 #[ORM\Table(name: 'operations_operational_identifier')]
 #[ORM\UniqueConstraint(name: 'uniq_operations_operational_identifier_code', columns: ['code'])]
+#[ORM\Index(name: 'idx_operations_identifier_vehicle', columns: ['vehicle_id'])]
+#[ORM\Index(name: 'idx_operations_identifier_driver', columns: ['driver_id'])]
 class OperationalIdentifier
 {
     public const TYPE_QR = 'QR';
