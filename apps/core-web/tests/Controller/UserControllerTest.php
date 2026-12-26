@@ -54,8 +54,13 @@ final class UserControllerTest extends WebTestCase
         $client->submit($form, serverParameters: ['HTTP_ORIGIN' => 'http://localhost']);
 
         $this->assertResponseRedirects('/pt_BR/admin/dashboard');
-        $client->followRedirect();
+        $dashboard = $client->followRedirect();
         $this->assertResponseIsSuccessful();
+
+        $client->click($dashboard->filter('a[href*="/logout"]')->link());
+        $this->assertResponseRedirects();
+        $client->request('GET', '/pt_BR/admin/dashboard');
+        $this->assertResponseRedirects('http://localhost/pt_BR/login');
     }
 
     #[DataProvider('getUrlsForAnonymousUsers')]

@@ -40,10 +40,21 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 6. Acessar o backoffice interno em `http://localhost:8000/pt_BR/admin/post/`.
 7. Acessar o primeiro modulo funcional em `http://localhost:8000/pt_BR/modules/education`.
 
+### Bancos locais e configuração
+
+Os arquivos SQLite locais não fazem parte do código nem do contexto de build. Antes de atualizar uma cópia existente para uma revisão que retire os bancos do Git, preserve-os em local privado fora do checkout e confirme o backup: a troca de revisão pode remover arquivos anteriormente rastreados. Não substitua um banco existente por fixtures.
+
+O diretório `apps/core-web/data` permanece disponível para um banco local novo. A criação do esquema e a carga de fixtures devem usar exclusivamente banco descartável e dados sintéticos; não execute esses comandos em bancos existentes. A validação de inicialização em ambiente isolado e a estratégia de migração dependem da issue VEREDAS #10.
+
+As configurações de exemplo não são credenciais de produção. Mantenha valores reais em arquivos locais ignorados ou no mecanismo de segredos do ambiente. A retirada dos bancos da árvore não apaga o histórico Git nem comprova a ausência de dados pessoais ou segredos nas revisões anteriores. A proveniência e eventual rotação exigem revisão privada; não reescreva o histórico sem autorização.
+
+Na auditoria estática da issue VEREDAS #7, os três SQLite rastreados foram introduzidos no commit `2b264800`; os arquivos `.env` da raiz e da aplicação foram retirados da árvore no commit `b42be805`. O `APP_SECRET` histórico da aplicação coincide com o exemplo atual. O responsável deve verificar em privado se esse valor foi usado em algum ambiente e rotacioná-lo se necessário, sem divulgá-lo. A análise não examinou o conteúdo dos bancos nem determina a origem dos dados. Os ignores evitam inclusões comuns, mas não impedem `git add -f` nem substituem uma revisão de segredos.
+
 ### Login do motorista
 
 - o motorista acessa o PWA em `http://localhost:4402`;
 - a conta pode ser criada por um administrador em `/pt_BR/admin/base-operacional/motoristas` ou por um supervisor aprovado na PWA Supervisor;
+- no cadastro administrativo, CPF duplicado (apos remover a pontuacao) ou CNH igual a uma existente gera erro no formulario; as restricoes de unicidade no banco continuam necessarias. Lotacao, delegacao de cadastro e compatibilidade da CNH permanecem pendentes nas [issues #20](https://github.com/sertaodigitalorg/VEREDAS/issues/20) e [#17](https://github.com/sertaodigitalorg/VEREDAS/issues/17);
 - o endpoint de autenticacao aceita CPF ou nome de usuario e requer conexao com o Core;
 - a sessao registra atividade a cada 30 segundos; o painel do supervisor considera online quem sinalizou nos ultimos 2 minutos;
 - apos autenticar, a lista mostra todos os veiculos cadastrados com situacao e disponibilidade; veiculos reservados nao podem ser escolhidos por outro motorista;
@@ -192,6 +203,50 @@ Na criação interativa de contas com `app:add-user`, o nome de usuário aceita 
 - `core_user` para usuarios autenticados;
 - `blog_post`, `blog_comment`, `blog_tag` e `blog_post_tag` para o mural interno;
 - `sync_event` para eventos persistidos vindos do Edge.
+
+## Fundaçao de organizações e autorização
+
+A fundação de backend permite tipos organizacionais configuráveis, uma hierarquia com no máximo
+um superior ativo, períodos históricos com autor e concessões por escopo exato
+`ação + organização + módulo + recurso`. Grants ativos são avaliados individualmente; permissões
+fragmentadas nunca são combinadas.
+
+Os pontos de entrada sem interface estão nos serviços `OrganizationManager` e
+`AuthorizationGrantManager` e nos comandos `app:organization:*` e `app:authorization:grant`.
+Vínculos `Supervisor` usam o `User` associado. A alteração e a inativação organizacional são
+serializadas no PostgreSQL para impedir ciclos concorrentes e manter coerência histórica.
+
+### Motoristas
+
+O motorista passa a registrar categoria de CNH, organização administrativa atual e módulo
+(`education` ou `health`). As mudanças de organização geram períodos com autor e vigência; os
+períodos não são apagados. A criação no admin e na API de supervisão exige uma concessão ativa e
+não revogada de `driver_create` para exatamente a organização, o módulo e o recurso `driver`.
+
+Categorias de veículo são opcionais para compatibilidade com cadastros legados. Quando informada,
+uma categoria mínima é comparada de forma conservadora: E cobre B/C/D/E; D cobre B/C/D; C cobre
+B/C; A permanece exclusiva. A retirada continua bloqueada com CNH vencida ou sem validade, e esse
+bloqueio também impede a criação de checklist sem alterar sessão de motorista ou checklist aberto.
+
+### Alocação temporária de motoristas
+
+Motoristas conservam sua organização de origem e podem receber empréstimos aprovados, com período
+semiaberto `[início, fim)`, motivo, aprovador e histórico de recusa/revogação. Solicitação e decisões
+exigem concessões ativas e exatas na organização de destino (`driver_allocation_request`,
+`driver_allocation_approve` e `driver_allocation_revoke`). A criação serializa as escritas e rejeita
+sobreposição para o mesmo motorista ou veículo.
+
+A expiração e a revogação impedem o início de novas atribuições/sessões que consumam a alocação. Não
+há entidade de sessão operacional nesta fundação; a revogação não altera checklists ou sessões já
+iniciadas, conforme a delimitação da issue #24.
+
+### Sessões operacionais
+
+A sessão operacional é independente da autenticação do motorista e do checklist de evidências. A
+retirada abre uma ocorrência para motorista, veículo e escopo organizacional; a devolução encerra e
+preserva a ocorrência. Aberturas usam concessão/lotação vigente, validam CNH e categoria, e bloqueiam
+concorrência por motorista e veículo com ordem determinística de bloqueios no PostgreSQL e índices
+parciais exclusivos. Revogação ou expiração bloqueia novas aberturas sem encerrar sessões históricas.
 
 ## Documentacao
 

@@ -163,7 +163,7 @@ final class MonitoringBoardController extends AbstractController
             $theme = $board instanceof MonitoringBoard ? $board->getTheme() : MonitoringBoard::THEME_LIGHT;
         }
 
-        $widgets = $catalog->resolveLayout(MonitoringBoard::MODALITY_TV_PANEL, $layout);
+        $widgets = $catalog->resolveLayout(MonitoringBoard::MODALITY_TV_PANEL, $layout, $board?->getScopeType() ?? MonitoringBoard::SCOPE_MUNICIPAL);
 
         $response = $this->render('admin/monitoring_board/tv.html.twig', [
             'board' => $board,
@@ -227,7 +227,7 @@ final class MonitoringBoardController extends AbstractController
                 $values = $normalized + ['description' => $normalized['description'] ?? '', 'scopeLabel' => $normalized['scopeLabel'] ?? ''];
 
                 if ([] === $errors && 'preview' === $action) {
-                    $previewWidgets = $catalog->resolveLayout($normalized['modality'], $normalized['layoutConfig']);
+                    $previewWidgets = $catalog->resolveLayout($normalized['modality'], $normalized['layoutConfig'], $normalized['scopeType']);
                 } elseif ([] === $errors && 'save' === $action) {
                     $board->setName($normalized['name']);
                     $board->setSlug($normalized['slug']);
