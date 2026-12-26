@@ -86,6 +86,7 @@ final class OrganizationManager
             $changedAt = new \DateTimeImmutable();
             $current->close($changedAt);
             $organization->setParent($parent);
+            $this->entityManager->flush();
             $this->entityManager->persist(new OrganizationParentPeriod($organization, $parent, $author, $changedAt));
             $this->entityManager->flush();
         });

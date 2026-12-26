@@ -22,6 +22,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_operational_driver_session_org', columns: ['organization_id', 'status'])]
 #[ORM\Index(name: 'idx_operational_driver_session_history', columns: ['driver_id', 'started_at'])]
 #[ORM\Index(name: 'idx_operational_driver_session_vehicle_history', columns: ['vehicle_id', 'started_at'])]
+#[ORM\UniqueConstraint(name: 'uniq_operational_session_occurrence', columns: ['occurrence'])]
+#[ORM\UniqueConstraint(name: 'uniq_operational_session_active_driver', columns: ['driver_id'], options: ['where' => '(((status)::text = \'active\'::text) AND (ended_at IS NULL))'])]
+#[ORM\UniqueConstraint(name: 'uniq_operational_session_active_vehicle', columns: ['vehicle_id'], options: ['where' => '(((status)::text = \'active\'::text) AND (ended_at IS NULL))'])]
 class OperationalDriverSession
 {
     final public const STATUS_ACTIVE = 'active';

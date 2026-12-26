@@ -20,6 +20,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: DriverOrganizationPeriodRepository::class)]
 #[ORM\Table(name: 'operations_driver_organization_period')]
 #[ORM\Index(name: 'idx_driver_org_period_driver', columns: ['driver_id'])]
+#[ORM\UniqueConstraint(name: 'uniq_driver_open_org_period', columns: ['driver_id'], options: ['where' => '(valid_until IS NULL)'])]
 class DriverOrganizationPeriod
 {
     #[ORM\Id]

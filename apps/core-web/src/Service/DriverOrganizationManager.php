@@ -51,6 +51,7 @@ final class DriverOrganizationManager
                 $current->close($now);
             }
             $driver->setOrganization($organization);
+            $this->entityManager->flush();
             $this->entityManager->persist(new DriverOrganizationPeriod($driver, $organization, $author, $now));
             $driver->touch();
             $this->entityManager->flush();

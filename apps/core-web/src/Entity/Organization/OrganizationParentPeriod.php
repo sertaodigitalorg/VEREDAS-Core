@@ -19,6 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: OrganizationParentPeriodRepository::class)]
 #[ORM\Table(name: 'organization_parent_period')]
 #[ORM\Index(name: 'idx_organization_parent_period_org', columns: ['organization_id'])]
+#[ORM\UniqueConstraint(name: 'uniq_organization_open_parent_period', columns: ['organization_id'], options: ['where' => '(valid_until IS NULL)'])]
 class OrganizationParentPeriod
 {
     #[ORM\Id]

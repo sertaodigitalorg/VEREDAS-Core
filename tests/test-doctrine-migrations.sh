@@ -72,7 +72,7 @@ console_baseline baseline_test doctrine:schema:validate
 docker exec -i "$database" psql -w -U postgres -d baseline_test -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
 BEGIN
-    IF (SELECT count(*) FROM doctrine_migration_versions) < 5
+    IF (SELECT count(*) FROM doctrine_migration_versions) <> 9
        OR to_regclass('public.core_user') IS NULL
        OR to_regclass('public.core_institutional_configuration') IS NULL
        OR to_regclass('public.operations_vehicle') IS NULL
@@ -99,7 +99,7 @@ fi
 docker exec -i "$database" psql -w -U postgres -d baseline_test -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
 BEGIN
-    IF (SELECT count(*) FROM doctrine_migration_versions) < 5
+    IF (SELECT count(*) FROM doctrine_migration_versions) <> 9
        OR (SELECT count(*) FROM core_user WHERE username = 'upgrade-test') <> 1
        OR (SELECT count(*) FROM public_content_revision WHERE page_key = 'home') <> 1 THEN
         RAISE EXCEPTION 'Uma tentativa de down removeu dados do upgrade';
@@ -126,7 +126,7 @@ console_baseline adoption_test doctrine:schema:validate
 docker exec -i "$database" psql -w -U postgres -d adoption_test -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
 BEGIN
-    IF (SELECT count(*) FROM doctrine_migration_versions) < 5
+    IF (SELECT count(*) FROM doctrine_migration_versions) <> 9
        OR to_regclass('public.operations_vehicle_history') IS NULL
        OR to_regclass('public.core_institutional_configuration') IS NULL
        OR (SELECT count(*) FROM core_user WHERE username = 'baseline-test') <> 1
