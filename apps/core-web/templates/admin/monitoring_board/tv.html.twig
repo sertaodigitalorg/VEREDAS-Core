@@ -3,16 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="refresh" content="{{ refreshSeconds }}">
+    <noscript><meta http-equiv="refresh" content="{{ refreshSeconds }}"></noscript>
+    <script type="module" src="{{ asset('js/monitoring-tv.js') }}"></script>
     <title>{{ title }} · VEREDAS</title>
     <style>
         :root {
-            --tv-bg: {{ theme == 'dark' ? '#0f172a' : '#f8fafc' }};
-            --tv-card: {{ theme == 'dark' ? '#1e293b' : '#ffffff' }};
-            --tv-text: {{ theme == 'dark' ? '#f8fafc' : '#0f172a' }};
-            --tv-muted: {{ theme == 'dark' ? '#94a3b8' : '#475569' }};
-            --tv-border: {{ theme == 'dark' ? '#334155' : '#cbd5e1' }};
+            --tv-bg: #f8fafc;
+            --tv-card: #ffffff;
+            --tv-text: #0f172a;
+            --tv-muted: #475569;
+            --tv-border: #cbd5e1;
             --tv-accent: #2563eb;
+        }
+        body[data-theme="dark"] {
+            --tv-bg: #0f172a;
+            --tv-card: #1e293b;
+            --tv-text: #f8fafc;
+            --tv-muted: #94a3b8;
+            --tv-border: #334155;
+            --tv-accent: #93c5fd;
         }
         * { box-sizing: border-box; }
         body {
@@ -54,6 +63,7 @@
             flex: 1;
         }
         .tv-card {
+            grid-column: span var(--tv-span);
             background: var(--tv-card);
             border: 1px solid var(--tv-border);
             border-radius: 1rem;
@@ -71,7 +81,6 @@
         .tv-label { font-size: 1.25rem; font-weight: 600; margin: 0.75rem 0 0.25rem; }
         .tv-desc { font-size: 0.95rem; color: var(--tv-muted); margin: 0; }
         .tv-status-alert {
-            display: none;
             background: #fef2f2;
             color: #991b1b;
             border: 1px solid #fecaca;
@@ -80,10 +89,12 @@
         }
         @media (max-width: 960px) {
             .tv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .tv-card { grid-column: span min(2, var(--tv-span)); }
+            header { flex-wrap: wrap; }
         }
     </style>
 </head>
-<body data-tv-panel="true" data-refresh-seconds="{{ refreshSeconds }}">
+<body data-tv-panel="true" data-theme="{{ theme }}" data-refresh-seconds="{{ refreshSeconds }}">
     <header>
         <div>
             <h1>{{ title }}</h1>
@@ -92,24 +103,24 @@
             </div>
         </div>
         <div class="tv-actions">
-            <button class="tv-btn" type="button" onclick="if (document.documentElement.requestFullscreen) { document.documentElement.requestFullscreen(); }">Tela cheia</button>
-            <a class="tv-btn" href="{{ path('admin_monitoring_boards_index') }}">Configurar</a>
+            <button class="tv-btn" type="button" id="tv-fullscreen">Tela cheia</button>
+            <a id="tv-login" class="tv-btn" href="{{ path('security_login') }}" hidden>Entrar</a>
         </div>
     </header>
 
-    <div id="tv-connection-alert" class="tv-status-alert" role="alert">
-        Conexão instável ou sessão expirada. Recarregue o painel após autenticar.
-    </div>
+    <div id="tv-connection-alert" class="tv-status-alert" role="status" hidden></div>
 
     <main class="tv-grid" aria-label="Indicadores operacionais">
         {% for widget in widgets %}
-            <article class="tv-card" style="grid-column: span {{ widget.span }};">
+            <article class="tv-card" style="--tv-span: {{ widget.span }};">
                 <div class="tv-value">{{ widget.value }}</div>
                 <div>
                     <h2 class="tv-label">{{ widget.title }}</h2>
                     <p class="tv-desc">{{ widget.category }} · {{ widget.description }}</p>
                 </div>
             </article>
+        {% else %}
+            <p>Nenhum indicador configurado.</p>
         {% endfor %}
     </main>
 </body>

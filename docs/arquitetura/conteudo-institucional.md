@@ -49,3 +49,7 @@ O teste `tests/Controller/BlogPublicContentTest.php` cobre padrões, prévia, pu
 4. Use a permissão de edição institucional, CSRF e confirmação da restauração. Teste padrões, prévia, escrita, restauração e isolamento entre páginas e idiomas.
 
 [ADR-0002 — Revisões de conteúdo institucional](0002-revisoes-conteudo-institucional.md) · [Issue #82](https://github.com/sertaodigitalorg/VEREDAS/issues/82) · [PR #22](https://github.com/sertaodigitalorg/VEREDAS-Core/pull/22)
+
+## Login público
+
+O editor autenticado do login usa a permissão institucional no Core. A publicação é versionada por idioma no armazenamento de conteúdo institucional. A prévia mantém a proposta separada do conteúdo exibido aos visitantes. O sanitizador limita o HTML e os protocolos permitidos. As imagens municipais passam pela validação de arquivo e o tema padrão fornece fallback. A personalização afeta a apresentação da página. A autenticação e o manifesto administrativo seguem seus fluxos próprios.

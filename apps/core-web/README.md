@@ -38,6 +38,12 @@ Para adicionar outra página, defina uma chave de página estável, seus campos 
 
 Consulte o [guia técnico do conteúdo institucional](../../docs/arquitetura/conteudo-institucional.md) para arquitetura, atualização de esquema e procedimentos de extensão.
 
+## Layout público de Saúde e Educação
+
+Em **Configurações → Layout**, use os editores independentes de **Saúde** e **Educação** para personalizar cabeçalho, imagem opcional, jornada, avisos, PWAs/canais, entradas relacionadas e caixas institucionais. A prévia não publica; publicar e restaurar criam revisões auditadas. Gestor, Time Técnico Operacional e Administrador são autorizados; o backend bloqueia os demais perfis.
+
+Consulte o [guia funcional das páginas de módulo](../../docs/modulos/gestao-layout-paginas-modulos.md) para os fluxos, critérios, ordens independentes e política de URLs públicas.
+
 ## Endpoints relevantes
 
 O Hub de Módulos usa endereços públicos configuráveis para os PWAs. Consulte o [guia técnico do Hub](../../docs/arquitetura/hub-publico-configuravel.md) para configurar os destinos em cada ambiente.

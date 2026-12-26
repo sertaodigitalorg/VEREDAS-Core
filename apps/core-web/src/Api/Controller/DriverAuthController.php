@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of the Symfony package.
+ *
+ * (c) Fabien Potencier <fabien@symfony.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 namespace App\Api\Controller;
 
 use App\Entity\Operations\Driver;
@@ -8,14 +17,15 @@ use App\Entity\Operations\DriverSession;
 use App\Entity\Operations\DriverVehicleChecklist;
 use App\Entity\Operations\Vehicle;
 use App\Service\DriverSessionAuthenticator;
+use App\Service\OperationalDriverSessionManager;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/api/v1/driver/auth')]
 final class DriverAuthController extends AbstractController
@@ -36,9 +46,9 @@ final class DriverAuthController extends AbstractController
         }
 
         $payload = json_decode($request->getContent(), true);
-        if (!is_array($payload)
-            || !is_string($payload['identifier'] ?? null)
-            || !is_string($payload['password'] ?? null)
+        if (!\is_array($payload)
+            || !\is_string($payload['identifier'] ?? null)
+            || !\is_string($payload['password'] ?? null)
             || '' === trim($payload['identifier'])
             || '' === $payload['password']
         ) {
@@ -47,7 +57,7 @@ final class DriverAuthController extends AbstractController
 
         $identifier = mb_strtolower(trim($payload['identifier']));
         $cpf = preg_replace('/\D+/', '', $identifier) ?? '';
-        $login = $entityManager->wrapInTransaction(function () use ($entityManager, $passwordHasher, $identifier, $cpf, $payload): ?array {
+        $login = $entityManager->wrapInTransaction(static function () use ($entityManager, $passwordHasher, $identifier, $cpf, $payload): ?array {
             $driver = $entityManager->getRepository(Driver::class)->createQueryBuilder('driver')
                 ->andWhere('driver.username = :username OR driver.cpf = :cpf')
                 ->setParameter('username', $identifier)
@@ -84,7 +94,7 @@ final class DriverAuthController extends AbstractController
 
         $response = $this->jsonResponse($request, [
             'accessToken' => $token,
-            'expiresAt' => $expiresAt->format(DATE_ATOM),
+            'expiresAt' => $expiresAt->format(\DATE_ATOM),
             'driver' => [
                 'id' => $driver->getId(),
                 'fullName' => $driver->getFullName(),
@@ -109,8 +119,7 @@ final class DriverAuthController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         DriverSessionAuthenticator $authenticator,
-    ): JsonResponse
-    {
+    ): JsonResponse {
         if ($request->isMethod('OPTIONS')) {
             return $this->preflight($request);
         }
@@ -129,7 +138,7 @@ final class DriverAuthController extends AbstractController
         $entityManager->flush();
 
         return $this->jsonResponse($request, [
-            'expiresAt' => $session->getExpiresAt()?->format(DATE_ATOM),
+            'expiresAt' => $session->getExpiresAt()?->format(\DATE_ATOM),
             'driver' => [
                 'id' => $driver->getId(),
                 'fullName' => $driver->getFullName(),
@@ -151,8 +160,7 @@ final class DriverAuthController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         DriverSessionAuthenticator $authenticator,
-    ): JsonResponse
-    {
+    ): JsonResponse {
         if ($request->isMethod('OPTIONS')) {
             return $this->preflight($request);
         }
@@ -185,10 +193,11 @@ final class DriverAuthController extends AbstractController
             ->getResult();
 
         return $this->jsonResponse($request, [
-            'vehicles' => array_map(static function (Vehicle $vehicle) use ($reservedVehicleIds): array {
+            'vehicles' => array_map(static function (Vehicle $vehicle) use ($reservedVehicleIds, $driver): array {
                 $vehicleId = $vehicle->getId() ?? 0;
                 $isActive = $vehicle->isActive();
                 $operationalStatus = $vehicle->getOperationalStatus();
+                $compatible = $driver->canDriveCategory($vehicle->getRequiredCnhCategory());
 
                 return [
                     'id' => $vehicleId,
@@ -199,7 +208,8 @@ final class DriverAuthController extends AbstractController
                     'accessible' => $vehicle->isAccessible(),
                     'active' => $isActive,
                     'operationalStatus' => $operationalStatus,
-                    'available' => $isActive && 'Ativo' === $operationalStatus && !isset($reservedVehicleIds[$vehicleId]),
+                    'compatible' => $compatible,
+                    'available' => $compatible && $isActive && 'Ativo' === $operationalStatus && !isset($reservedVehicleIds[$vehicleId]),
                 ];
             }, $vehicles),
         ]);
@@ -210,8 +220,8 @@ final class DriverAuthController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         DriverSessionAuthenticator $authenticator,
-    ): JsonResponse
-    {
+        OperationalDriverSessionManager $operationalSessions,
+    ): JsonResponse {
         if ($request->isMethod('OPTIONS')) {
             return $this->preflight($request);
         }
@@ -222,8 +232,8 @@ final class DriverAuthController extends AbstractController
         }
 
         $payload = json_decode($request->getContent(), true);
-        $vehicleId = is_array($payload) ? ($payload['vehicleId'] ?? null) : null;
-        if (null !== $vehicleId && (!is_int($vehicleId) || $vehicleId < 1)) {
+        $vehicleId = \is_array($payload) ? ($payload['vehicleId'] ?? null) : null;
+        if (null !== $vehicleId && (!\is_int($vehicleId) || $vehicleId < 1)) {
             return $this->jsonResponse($request, ['message' => 'Informe o veiculo utilizado.'], 400);
         }
 
@@ -233,7 +243,7 @@ final class DriverAuthController extends AbstractController
         }
 
         $assignment = $entityManager->wrapInTransaction(
-            function (EntityManagerInterface $entityManager) use ($driver, $vehicleId): array {
+            function (EntityManagerInterface $entityManager) use ($driver, $vehicleId, $operationalSessions): array {
                 $lockedDriver = $entityManager->find(Driver::class, $driver->getId(), LockMode::PESSIMISTIC_WRITE);
                 if (!$lockedDriver instanceof Driver) {
                     return ['error' => 'Motorista invalido.', 'status' => 401];
@@ -251,6 +261,7 @@ final class DriverAuthController extends AbstractController
 
                 if (null === $vehicleId) {
                     $lockedDriver->setCurrentVehicle(null);
+                    $lockedDriver->setCurrentAllocation(null);
                     $lockedDriver->touch();
 
                     return ['message' => 'Veiculo removido da utilizacao atual.', 'vehicle' => null];
@@ -267,8 +278,17 @@ final class DriverAuthController extends AbstractController
                 if ($this->isVehicleAssignedToAnotherDriver($entityManager, $vehicle, $lockedDriver)) {
                     return ['error' => 'Este veiculo ja esta reservado para outro motorista.', 'status' => 409];
                 }
+                if (!$lockedDriver->canDriveCategory($vehicle->getRequiredCnhCategory())) {
+                    return ['error' => 'A categoria da CNH do motorista não é compatível com o veículo.', 'status' => 422];
+                }
+                try {
+                    [, $allocation] = $operationalSessions->assertEligible($lockedDriver, $vehicle);
+                } catch (\DomainException $exception) {
+                    return ['error' => $exception->getMessage(), 'status' => 422];
+                }
 
                 $lockedDriver->setCurrentVehicle($vehicle);
+                $lockedDriver->setCurrentAllocation($allocation);
                 $lockedDriver->touch();
 
                 return ['message' => 'Veiculo associado ao motorista.', 'vehicle' => $vehicle];
@@ -321,8 +341,7 @@ final class DriverAuthController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         DriverSessionAuthenticator $authenticator,
-    ): JsonResponse
-    {
+    ): JsonResponse {
         if ($request->isMethod('OPTIONS')) {
             return $this->preflight($request);
         }

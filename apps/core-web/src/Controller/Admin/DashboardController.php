@@ -51,7 +51,7 @@ final class DashboardController extends AbstractController
 
         $configuredBoard = $boardStore->findActiveDashboard();
         if ($configuredBoard instanceof MonitoringBoard) {
-            $resolved = $catalog->resolveLayout(MonitoringBoard::MODALITY_DASHBOARD, $configuredBoard->getLayoutConfig());
+            $resolved = $catalog->resolveLayout(MonitoringBoard::MODALITY_DASHBOARD, $configuredBoard->getLayoutConfig(), $configuredBoard->getScopeType());
             $metrics = array_map(static fn (array $widget): array => [
                 'value' => $widget['value'],
                 'label' => $widget['title'],

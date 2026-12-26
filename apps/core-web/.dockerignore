@@ -6,8 +6,14 @@ vendor
 var
 .phpunit.cache
 .env
-.env.local
-.env.*.local
-.env.local.php
+.env.*
+!.env.dist
+!.env.dev
+!.env.test
+**/*.sqlite*
+**/*.db
+**/*.db-*
+**/*.db3
+**/*.db3-*
 npm-debug.log
 yarn-error.log
