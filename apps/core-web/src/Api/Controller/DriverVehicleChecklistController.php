@@ -1,14 +1,25 @@
 <?php
 
+/*
+ * This file is part of the Symfony package.
+ *
+ * (c) Fabien Potencier <fabien@symfony.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 namespace App\Api\Controller;
 
 use App\Entity\Operations\Driver;
-use App\Entity\Operations\DriverSession;
 use App\Entity\Operations\DriverVehicleChecklist;
 use App\Entity\Operations\Vehicle;
 use App\Service\DriverSessionAuthenticator;
+use App\Service\OperationalDriverSessionManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\Clock;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,6 +48,8 @@ final class DriverVehicleChecklistController extends AbstractController
     public function __construct(
         private readonly string $motoristaPwaOrigin,
         private readonly string $driverChecklistUploadDir,
+        #[Autowire(env: 'APP_OPERATION_TIMEZONE')]
+        private readonly string $operationTimezone,
     ) {
     }
 
@@ -77,6 +90,7 @@ final class DriverVehicleChecklistController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         DriverSessionAuthenticator $authenticator,
+        OperationalDriverSessionManager $operationalSessions,
     ): JsonResponse {
         if ($request->isMethod('OPTIONS')) {
             return $this->preflight($request);
@@ -105,6 +119,15 @@ final class DriverVehicleChecklistController extends AbstractController
             return $this->response($request, ['message' => 'Existe uma saida em aberto. Conclua o checklist de retorno.'], 409);
         }
 
+        $cnhExpiryDate = $driver->getCnhExpiryDate();
+        $operationDate = Clock::get()->now()->setTimezone(new \DateTimeZone($this->operationTimezone));
+        if (null === $cnhExpiryDate || $cnhExpiryDate->format('Y-m-d') < $operationDate->format('Y-m-d')) {
+            return $this->response($request, ['message' => 'A CNH está vencida ou sem validade cadastrada. Atualize a habilitação antes de registrar a saída.'], 422);
+        }
+        if (!$driver->canDriveCategory($vehicle->getRequiredCnhCategory())) {
+            return $this->response($request, ['message' => 'A categoria da CNH do motorista não é compatível com o veículo.'], 422);
+        }
+
         $odometerKm = $this->parseOdometerKm($request);
         if (null === $odometerKm) {
             return $this->response($request, ['message' => 'Informe uma quilometragem inteira valida.'], 400);
@@ -130,9 +153,19 @@ final class DriverVehicleChecklistController extends AbstractController
         $checklist->setDeparturePhotos($storedPhotos);
         $checklist->setDeparturePhotoMetadata($metadata);
 
-        $entityManager->persist($checklist);
         try {
-            $entityManager->flush();
+            $entityManager->wrapInTransaction(
+                static function (EntityManagerInterface $manager) use ($operationalSessions, $driver, $vehicle, $checklist): void {
+                    $operationalSession = $operationalSessions->open($driver, $vehicle);
+                    $checklist->setOperationalSession($operationalSession);
+                    $manager->persist($checklist);
+                    $manager->flush();
+                },
+            );
+        } catch (\DomainException $exception) {
+            $this->removeStoredPhotos($checklist->getStorageKey(), $storedPhotos);
+
+            return $this->response($request, ['message' => $exception->getMessage()], 422);
         } catch (\Throwable $error) {
             $this->removeStoredPhotos($checklist->getStorageKey(), $storedPhotos);
             throw $error;
@@ -163,12 +196,12 @@ final class DriverVehicleChecklistController extends AbstractController
         }
         $position = [
             'paused' => true,
-            'updatedAt' => (new \DateTimeImmutable())->format(DATE_ATOM),
+            'updatedAt' => new \DateTimeImmutable()->format(\DATE_ATOM),
         ];
         if (!$request->isMethod('DELETE')) {
             $location = json_decode($request->getContent(), true);
             $heading = $location['heading'] ?? null;
-            if (!is_array($location)
+            if (!\is_array($location)
                 || !$this->inRange($location['latitude'] ?? null, -90, 90)
                 || !$this->inRange($location['longitude'] ?? null, -180, 180)
                 || !$this->inRange($location['accuracy'] ?? null, 0, 100000)
@@ -180,7 +213,7 @@ final class DriverVehicleChecklistController extends AbstractController
                 'longitude' => $location['longitude'],
                 'accuracy' => $location['accuracy'],
                 'heading' => $heading,
-                'updatedAt' => (new \DateTimeImmutable())->format(DATE_ATOM),
+                'updatedAt' => new \DateTimeImmutable()->format(\DATE_ATOM),
             ];
         }
         $affected = $entityManager->createQuery(
@@ -200,6 +233,7 @@ final class DriverVehicleChecklistController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         DriverSessionAuthenticator $authenticator,
+        OperationalDriverSessionManager $operationalSessions,
     ): JsonResponse {
         if ($request->isMethod('OPTIONS')) {
             return $this->preflight($request);
@@ -250,14 +284,16 @@ final class DriverVehicleChecklistController extends AbstractController
         $checklist->setReturnPhotoMetadata($metadata);
         $checklist->setReturnedAt(new \DateTimeImmutable());
         $driver->setCurrentVehicle(null);
+        $driver->setCurrentAllocation(null);
         $driver->touch();
 
         try {
-            $entityManager->wrapInTransaction(static function (EntityManagerInterface $manager) use ($checklist): void {
+            $entityManager->wrapInTransaction(static function (EntityManagerInterface $manager) use ($checklist, $operationalSessions, $driver): void {
                 $manager->flush();
                 $manager->createQuery('UPDATE '.DriverVehicleChecklist::class.' c SET c.latestLocation = NULL WHERE c.id = :id')
                     ->setParameter('id', $checklist->getId())
                     ->execute();
+                $operationalSessions->closeForDriver($driver);
             });
         } catch (\Throwable $error) {
             $this->removeStoredPhotos($checklist->getStorageKey(), $storedPhotos);
@@ -271,8 +307,8 @@ final class DriverVehicleChecklistController extends AbstractController
                 'departureOdometerKm' => $checklist->getDepartureOdometerKm(),
                 'returnOdometerKm' => $checklist->getReturnOdometerKm(),
                 'distanceKm' => $odometerKm - $checklist->getDepartureOdometerKm(),
-                'departureAt' => $checklist->getDepartureAt()->format(DATE_ATOM),
-                'returnedAt' => $checklist->getReturnedAt()->format(DATE_ATOM),
+                'departureAt' => $checklist->getDepartureAt()->format(\DATE_ATOM),
+                'returnedAt' => $checklist->getReturnedAt()->format(\DATE_ATOM),
             ],
         ]);
     }
@@ -285,22 +321,22 @@ final class DriverVehicleChecklistController extends AbstractController
 
         $invalid = fn () => $this->response($request, ['message' => 'Data, hora ou localização das fotos inválida.'], 422);
         $raw = $request->request->all()['photoMetadata'];
-        if (!is_string($raw) || strlen($raw) > 8192) {
+        if (!\is_string($raw) || \strlen($raw) > 8192) {
             return $invalid();
         }
 
         $metadata = json_decode($raw, true, 8);
-        if (!is_array($metadata) || count($metadata) !== count($photoFields)) {
+        if (!\is_array($metadata) || \count($metadata) !== \count($photoFields)) {
             return $invalid();
         }
 
-        $receivedAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'))->format(DATE_ATOM);
+        $receivedAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'))->format(\DATE_ATOM);
         $normalized = [];
         foreach (array_keys($photoFields) as $key) {
             $photo = $metadata[$key] ?? null;
-            if (!is_array($photo) || !is_string($photo['capturedAt'] ?? null)
+            if (!\is_array($photo) || !\is_string($photo['capturedAt'] ?? null)
                 || !preg_match('/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\z/', $photo['capturedAt'])
-                || !array_key_exists('location', $photo)
+                || !\array_key_exists('location', $photo)
             ) {
                 return $invalid();
             }
@@ -313,10 +349,10 @@ final class DriverVehicleChecklistController extends AbstractController
 
             $location = $photo['location'];
             if (null !== $location) {
-                if (!is_array($location)
+                if (!\is_array($location)
                     || !$this->inRange($location['latitude'] ?? null, -90, 90)
                     || !$this->inRange($location['longitude'] ?? null, -180, 180)
-                    || !$this->inRange($location['accuracyMeters'] ?? null, 0, PHP_FLOAT_MAX)
+                    || !$this->inRange($location['accuracyMeters'] ?? null, 0, \PHP_FLOAT_MAX)
                 ) {
                     return $invalid();
                 }
@@ -336,7 +372,7 @@ final class DriverVehicleChecklistController extends AbstractController
 
     private function inRange(mixed $value, float $min, float $max): bool
     {
-        return (is_int($value) || is_float($value)) && $value >= $min && $value <= $max;
+        return (\is_int($value) || \is_float($value)) && $value >= $min && $value <= $max;
     }
 
     /**
@@ -350,16 +386,16 @@ final class DriverVehicleChecklistController extends AbstractController
         foreach ($photoFields as $key => $label) {
             $file = $request->files->get($key);
             if (!$file instanceof UploadedFile || !$file->isValid()) {
-                return $this->response($request, ['message' => sprintf('Envie a foto obrigatoria: %s.', $label)], 400);
+                return $this->response($request, ['message' => \sprintf('Envie a foto obrigatoria: %s.', $label)], 400);
             }
 
             $size = $file->getSize();
             if (null === $size || $size > self::MAX_PHOTO_BYTES) {
-                return $this->response($request, ['message' => sprintf('A foto de %s deve ter no maximo 8 MB.', $label)], 413);
+                return $this->response($request, ['message' => \sprintf('A foto de %s deve ter no maximo 8 MB.', $label)], 413);
             }
 
             if (!isset(self::PHOTO_EXTENSIONS[$file->getMimeType() ?? ''])) {
-                return $this->response($request, ['message' => sprintf('A foto de %s deve ser JPG, PNG ou WebP.', $label)], 415);
+                return $this->response($request, ['message' => \sprintf('A foto de %s deve ser JPG, PNG ou WebP.', $label)], 415);
             }
 
             $photos[$key] = $file;
@@ -376,7 +412,7 @@ final class DriverVehicleChecklistController extends AbstractController
     private function storePhotos(string $storageKey, string $stage, array $photos): array
     {
         $directory = $this->storageDirectory($storageKey);
-        if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
+        if (!is_dir($directory) && !mkdir($directory, 0o700, true) && !is_dir($directory)) {
             throw new \RuntimeException('Nao foi possivel preparar o armazenamento privado das fotos.');
         }
 
@@ -384,7 +420,7 @@ final class DriverVehicleChecklistController extends AbstractController
         try {
             foreach ($photos as $key => $photo) {
                 $extension = self::PHOTO_EXTENSIONS[$photo->getMimeType() ?? ''];
-                $filename = sprintf('%s-%s.%s', $stage, $key, $extension);
+                $filename = \sprintf('%s-%s.%s', $stage, $key, $extension);
                 $photo->move($directory, $filename);
                 $storedPhotos[$key] = $filename;
             }
@@ -403,7 +439,7 @@ final class DriverVehicleChecklistController extends AbstractController
     {
         $directory = $this->storageDirectory($storageKey);
         foreach ($photos as $filename) {
-            $path = $directory.DIRECTORY_SEPARATOR.$filename;
+            $path = $directory.\DIRECTORY_SEPARATOR.$filename;
             if (is_file($path) && !unlink($path)) {
                 throw new \RuntimeException('Nao foi possivel remover um arquivo temporario do checklist.');
             }
@@ -419,20 +455,20 @@ final class DriverVehicleChecklistController extends AbstractController
 
     private function storageDirectory(string $storageKey): string
     {
-        return rtrim($this->driverChecklistUploadDir, DIRECTORY_SEPARATOR)
-            .DIRECTORY_SEPARATOR
+        return rtrim($this->driverChecklistUploadDir, \DIRECTORY_SEPARATOR)
+            .\DIRECTORY_SEPARATOR
             .$storageKey;
     }
 
     private function parseOdometerKm(Request $request): ?int
     {
-        $value = filter_var($request->request->get('odometerKm'), FILTER_VALIDATE_INT);
+        $value = filter_var($request->request->get('odometerKm'), \FILTER_VALIDATE_INT);
 
         return false !== $value && $value >= 0 && $value <= 9_999_999 ? $value : null;
     }
 
     /**
-     * @return array<string, int|string>
+     * @return array<string, int|string|null>
      */
     private function openChecklistPayload(DriverVehicleChecklist $checklist): array
     {
@@ -443,7 +479,10 @@ final class DriverVehicleChecklistController extends AbstractController
             'vehicleId' => $vehicle?->getId() ?? 0,
             'vehiclePlate' => $vehicle?->getPlate() ?? '',
             'departureOdometerKm' => $checklist->getDepartureOdometerKm(),
-            'departureAt' => $checklist->getDepartureAt()->format(DATE_ATOM),
+            'departureAt' => $checklist->getDepartureAt()->format(\DATE_ATOM),
+            'operationalSessionId' => $checklist->getOperationalSession()?->getId(),
+            'operationalOccurrence' => $checklist->getOperationalSession()?->getOccurrence(),
+            'organizationId' => $checklist->getOperationalSession()?->getOrganization()->getId(),
         ];
     }
 

@@ -38,6 +38,12 @@ Para adicionar outra página, defina uma chave de página estável, seus campos 
 
 Consulte o [guia técnico do conteúdo institucional](../../docs/arquitetura/conteudo-institucional.md) para arquitetura, atualização de esquema e procedimentos de extensão.
 
+## Layout público de Saúde e Educação
+
+Em **Configurações → Layout**, use os editores independentes de **Saúde** e **Educação** para personalizar cabeçalho, imagem opcional, jornada, avisos, PWAs/canais, entradas relacionadas e caixas institucionais. A prévia não publica; publicar e restaurar criam revisões auditadas. Gestor, Time Técnico Operacional e Administrador são autorizados; o backend bloqueia os demais perfis.
+
+Consulte o [guia funcional das páginas de módulo](../../docs/modulos/gestao-layout-paginas-modulos.md) para os fluxos, critérios, ordens independentes e política de URLs públicas.
+
 ## Endpoints relevantes
 
 O Hub de Módulos usa endereços públicos configuráveis para os PWAs. Consulte o [guia técnico do Hub](../../docs/arquitetura/hub-publico-configuravel.md) para configurar os destinos em cada ambiente.
@@ -56,7 +62,7 @@ O Hub de Módulos usa endereços públicos configuráveis para os PWAs. Consulte
 1. No WSL, copiar `.env.example` da raiz do repositório para `.env` se ainda nao existir.
 2. Subir a stack a partir da raiz com `docker compose up --build`.
 3. O servico `db` cria automaticamente o banco `veredas_core` e o usuario `veredas` com a senha definida em `.env`.
-4. O servico `core-web` recebe `DATABASE_URL` via `docker-compose.yml`, espera o banco ficar saudavel e executa `doctrine:database:create`, `doctrine:schema:update` e `doctrine:fixtures:load` dentro do container.
+4. O servico `core-web` recebe `DATABASE_URL` via `docker-compose.yml` e espera o banco ficar saudavel. Banco, migrações e fixtures não são alterados automaticamente: execute os alvos `db-create`, `migrations-*`, `schema-check` e `fixtures-load` somente no ambiente autorizado.
 5. A aplicacao fica disponivel em `http://localhost:8000`, o `portal-aluno` em `http://localhost:4200`, o pgAdmin em `http://localhost:5050` e o PostgreSQL publicado no host em `localhost:55432` por padrao para evitar conflito com outras stacks.
 
 ## Execucao fora do Docker

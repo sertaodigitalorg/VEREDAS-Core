@@ -5,6 +5,7 @@
 namespace App\Api\Controller;
 
 use App\Entity\SyncEvent;
+use App\Entity\User;
 use App\Repository\SyncEventRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -13,16 +14,34 @@ use Symfony\Component\Routing\Attribute\Route;
 final class SyncEventLogController extends ApiController
 {
     /**
-     * Returns the most recent persisted sync events for operational observability.
+     * Returns the most recent persisted sync events only for authorized internal profiles.
      */
     #[Route('/api/v1/sync/events', name: 'api_sync_events', methods: ['GET'])]
     public function index(Request $request, SyncEventRepository $syncEvents): JsonResponse
     {
+        if (null === $this->getUser()) {
+            return $this->apiResponse([
+                'error' => 'unauthorized',
+                'message' => 'Autenticacao obrigatoria para consultar eventos de sincronizacao.',
+            ], 401, $request);
+        }
+
+        if (
+            !$this->isGranted(User::ROLE_ADMIN)
+            && !$this->isGranted(User::ROLE_MANAGER)
+            && !$this->isGranted(User::ROLE_OPERATIONS_TECHNICIAN)
+        ) {
+            return $this->apiResponse([
+                'error' => 'forbidden',
+                'message' => 'Perfil sem permissao para consultar eventos de sincronizacao.',
+            ], 403, $request);
+        }
+
         $limit = min(20, max(1, $request->query->getInt('limit', 10)));
 
         return $this->apiResponse([
             'items' => array_map($this->normalizeEvent(...), $syncEvents->findLatest($limit)),
-        ]);
+        ], 200, $request);
     }
 
     /**
@@ -39,8 +58,8 @@ final class SyncEventLogController extends ApiController
             'aggregateId' => $event->getAggregateId(),
             'traceId' => $event->getTraceId(),
             'status' => $event->getStatus(),
-            'occurredAt' => $event->getOccurredAt()->format(DATE_ATOM),
-            'receivedAt' => $event->getReceivedAt()->format(DATE_ATOM),
+            'occurredAt' => $event->getOccurredAt()->format(\DATE_ATOM),
+            'receivedAt' => $event->getReceivedAt()->format(\DATE_ATOM),
             'context' => $event->getContext(),
         ];
     }

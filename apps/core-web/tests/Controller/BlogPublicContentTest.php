@@ -72,6 +72,51 @@ final class BlogPublicContentTest extends WebTestCase
         yield 'supervisor' => [User::ROLE_SUPERVISOR];
     }
 
+    #[DataProvider('editorRoles')]
+    public function testLayoutNavigationRespectsExistingPermissions(string $role): void
+    {
+        $client = self::createClient();
+        $editor = new User();
+        $editor->setUsername('nav_'.bin2hex(random_bytes(5)));
+        $editor->setFullName('Editor de teste');
+        $editor->setEmail($editor->getUsername().'@example.test');
+        $editor->setPassword('unused');
+        $editor->setRoles([$role]);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->persist($editor);
+        $entityManager->flush();
+        $client->loginUser($editor);
+        $client->request('GET', '/pt_BR/admin/layout/mural');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[aria-labelledby="admin-settings-menu"] a[href="/pt_BR/admin/layout/mural"]');
+        $crawler = $client->getCrawler();
+        $client->click($crawler->selectLink('Hub de Módulos')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[aria-labelledby="admin-settings-menu"] a[href="/pt_BR/admin/layout/hub"][aria-current="page"]');
+        $client->request('GET', '/pt_BR/admin/layout/mural');
+        if (User::ROLE_ADMIN !== $role) {
+            self::assertSelectorNotExists('#admin-management-menu, #admin-modules-menu, a.nav-link[href="/pt_BR/admin/base-operacional"], a.nav-link[href="/pt_BR/admin/post/"], a.nav-link[href="/pt_BR/admin/ai/"]');
+            foreach (['/pt_BR/admin/base-operacional', '/pt_BR/admin/supervisor-registrations/gestor'] as $url) {
+                $client->request('GET', $url);
+                $managerPortal = User::ROLE_MANAGER === $role && '/pt_BR/admin/supervisor-registrations/gestor' === $url;
+                self::assertResponseStatusCodeSame($managerPortal ? 200 : 403);
+            }
+            $client->request('GET', '/pt_BR/admin/layout/mural');
+        }
+
+        foreach (['driver', 'supervisor'] as $profile) {
+            $url = '/pt_BR/admin/'.$profile.'-login-branding';
+            if (User::ROLE_ADMIN === $role) {
+                self::assertSelectorExists('[aria-labelledby="admin-settings-menu"] a[href="'.$url.'"]');
+            } else {
+                self::assertSelectorNotExists('[aria-labelledby="admin-settings-menu"] a[href="'.$url.'"]');
+            }
+            $client->request('GET', $url);
+            self::assertResponseStatusCodeSame(User::ROLE_ADMIN === $role ? 200 : 403);
+            $client->request('GET', '/pt_BR/admin/layout/mural');
+        }
+    }
+
     #[DataProvider('unauthorizedRoles')]
     public function testUnauthorizedProfileCannotAccessInstitutionalContentEditor(string $role): void
     {
@@ -155,7 +200,7 @@ final class BlogPublicContentTest extends WebTestCase
         $crawler = $client->request('GET', $adminPage);
         self::assertSelectorTextContains('#admin-settings-menu', 'Configurações');
         self::assertSelectorTextContains('[aria-labelledby="admin-settings-menu"] a[aria-current="page"]', 'Gestão de layout');
-        self::assertSame($adminPage, $crawler->selectLink('Gestão de layout')->attr('href'));
+        self::assertSame($adminPage, $crawler->selectLink('Gestão de layout — Mural')->attr('href'));
         $token = $crawler->filter('input[name="_token"]')->first()->attr('value');
         $fields = array_map(static fn (array $field): string => $field[2], BlogPublicContent::FIELDS);
         $fields['title'] = 'Mural sintético';

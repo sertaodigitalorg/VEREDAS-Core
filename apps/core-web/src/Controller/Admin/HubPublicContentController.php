@@ -5,8 +5,8 @@ namespace App\Controller\Admin;
 use App\Entity\User;
 use App\Service\HubPublicContent;
 use App\Service\PublicContentStore;
+use App\Service\PublicLayoutUploadHelper;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -60,7 +60,7 @@ final class HubPublicContentController extends AbstractController
                 $submitted = $request->request->all();
                 foreach ($groups as $fields) {
                     foreach ($fields as $key => [$label, $max]) {
-                        $values[$key] = self::readText($submitted[$key] ?? null, $max) ?? '';
+                        $values[$key] = PublicLayoutUploadHelper::readText($submitted[$key] ?? null, $max) ?? '';
                         if ('' === $values[$key]) {
                             $errors[$key] = sprintf('Informe %s com até %d caracteres válidos.', mb_strtolower($label), $max);
                         }
@@ -108,7 +108,7 @@ final class HubPublicContentController extends AbstractController
                         $errors['image'] = 'Escolha enviar uma imagem ou remover a imagem atual.';
                     }
                 } elseif (null !== $upload) {
-                    $image = self::readImage($upload);
+                    $image = PublicLayoutUploadHelper::readImage($upload);
                     if (null === $image) {
                         $errors['image'] = 'Envie PNG, JPEG ou WebP com até 1 MB e dimensões de até 2048 × 2048.';
                     } else {
@@ -117,7 +117,7 @@ final class HubPublicContentController extends AbstractController
                     }
                 }
                 $rawAlt = $submitted['imageAlt'] ?? '';
-                $values['imageAlt'] = '' === $values['image'] ? '' : (self::readText($rawAlt, 180) ?? '');
+                $values['imageAlt'] = '' === $values['image'] ? '' : (PublicLayoutUploadHelper::readText($rawAlt, 180) ?? '');
                 if ('' !== $values['image'] && '' === $values['imageAlt']) {
                     $errors['imageAlt'] = 'Informe uma descrição da imagem com até 180 caracteres.';
                 }
@@ -153,33 +153,5 @@ final class HubPublicContentController extends AbstractController
             'sections' => $preview ? $hub->present($values) : [],
             'history' => $store->history(HubPublicContent::PAGE, $locale),
         ], new Response(status: [] === $errors ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY, headers: ['Cache-Control' => 'private, no-store']));
-    }
-
-    private static function readText(mixed $raw, int $max): ?string
-    {
-        if (!is_string($raw) || !mb_check_encoding($raw, 'UTF-8')) {
-            return null;
-        }
-        $text = trim($raw);
-
-        return '' !== $text && mb_strlen($text) <= $max && !preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $text) ? $text : null;
-    }
-
-    private static function readImage(mixed $upload): ?string
-    {
-        if (!$upload instanceof UploadedFile || !$upload->isValid() || $upload->getSize() > 1024 * 1024) {
-            return null;
-        }
-
-        $bytes = $upload->getContent();
-        $dimensions = @getimagesizefromstring($bytes);
-        if (false === $dimensions || !in_array($dimensions['mime'], ['image/png', 'image/jpeg', 'image/webp'], true)
-            || $dimensions[0] < 1 || $dimensions[1] < 1 || $dimensions[0] > 2048 || $dimensions[1] > 2048
-            || (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes) !== $dimensions['mime']
-        ) {
-            return null;
-        }
-
-        return 'data:'.$dimensions['mime'].';base64,'.base64_encode($bytes);
     }
 }

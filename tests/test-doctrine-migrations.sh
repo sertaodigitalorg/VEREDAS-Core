@@ -8,6 +8,12 @@ database=
 database_name=postgres
 fixtures="$app/tests/Fixtures/Migrations"
 
+if grep -R --line-number --fixed-strings 'doctrine:schema:update --force' \
+    "$root/Makefile" "$app/Dockerfile"; then
+    echo 'A inicialização não pode aplicar schema-update --force.' >&2
+    exit 1
+fi
+
 cleanup() {
     local result=$?
     if [[ -n $database ]] && ! docker rm -f "$database" > /dev/null; then
@@ -57,33 +63,46 @@ console_baseline() {
 }
 
 docker exec "$database" createdb -U postgres baseline_test
+console_baseline baseline_test doctrine:migrations:migrate \
+    'DoctrineMigrations\Version20261211115830'
+docker exec "$database" psql -w -U postgres -d baseline_test -v ON_ERROR_STOP=1 \
+    -c "INSERT INTO core_user (is_active, created_at, updated_at, full_name, username, email, password, roles) VALUES (true, now(), now(), 'Synthetic Upgrade User', 'upgrade-test', 'upgrade@example.invalid', 'synthetic', '[]');"
 console_baseline baseline_test doctrine:migrations:migrate
 console_baseline baseline_test doctrine:schema:validate
 docker exec -i "$database" psql -w -U postgres -d baseline_test -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
 BEGIN
-    IF (SELECT count(*) FROM doctrine_migration_versions) <> 1
+    IF (SELECT count(*) FROM doctrine_migration_versions) <> 9
        OR to_regclass('public.core_user') IS NULL
-       OR to_regclass('public.operations_vehicle') IS NULL THEN
-        RAISE EXCEPTION 'O baseline não criou nem registrou o esquema esperado';
+       OR to_regclass('public.core_institutional_configuration') IS NULL
+       OR to_regclass('public.operations_vehicle') IS NULL
+       OR to_regclass('public.operations_vehicle_history') IS NULL
+       OR to_regclass('public.operations_monitoring_board') IS NULL
+       OR to_regclass('public.public_content_revision') IS NULL
+       OR (SELECT count(*) FROM core_user WHERE username = 'upgrade-test') <> 1 THEN
+        RAISE EXCEPTION 'O upgrade não preservou o baseline nem criou o esquema esperado';
     END IF;
 END
 $$;
+INSERT INTO public_content_revision (page_key, locale, content, author, created_at)
+VALUES ('home', 'pt_BR', '{"hero":"Sintético"}', 'migration-test', now());
 SQL
+console_baseline baseline_test doctrine:migrations:migrate
 
 status=0
 console_baseline baseline_test doctrine:migrations:execute --down \
-    'DoctrineMigrations\Version20261211115830' > /dev/null 2>&1 || status=$?
+    'DoctrineMigrations\Version20261214211653' > /dev/null 2>&1 || status=$?
 if [[ $status == 0 ]]; then
-    echo 'O baseline não deve permitir down destrutivo.' >&2
+    echo 'A migração com histórico não deve permitir down destrutivo.' >&2
     exit 1
 fi
 docker exec -i "$database" psql -w -U postgres -d baseline_test -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
 BEGIN
-    IF (SELECT count(*) FROM doctrine_migration_versions) <> 1
-       OR to_regclass('public.core_user') IS NULL THEN
-        RAISE EXCEPTION 'Uma tentativa de down removeu o baseline';
+    IF (SELECT count(*) FROM doctrine_migration_versions) <> 9
+       OR (SELECT count(*) FROM core_user WHERE username = 'upgrade-test') <> 1
+       OR (SELECT count(*) FROM public_content_revision WHERE page_key = 'home') <> 1 THEN
+        RAISE EXCEPTION 'Uma tentativa de down removeu dados do upgrade';
     END IF;
 END
 $$;
@@ -93,16 +112,25 @@ docker exec "$database" createdb -U postgres adoption_test
 console_baseline adoption_test doctrine:schema:create
 docker exec "$database" psql -w -U postgres -d adoption_test -v ON_ERROR_STOP=1 \
     -c "INSERT INTO core_user (is_active, created_at, updated_at, full_name, username, email, password, roles) VALUES (true, now(), now(), 'Synthetic Baseline User', 'baseline-test', 'baseline@example.invalid', 'synthetic', '[]');"
+docker exec "$database" psql -w -U postgres -d adoption_test -v ON_ERROR_STOP=1 \
+    -c "INSERT INTO public_content_revision (page_key, locale, content, author, created_at) VALUES ('home', 'pt_BR', '{\"hero\":\"Existente\"}', 'adoption-test', now());"
 console_baseline adoption_test doctrine:schema:validate
 console_baseline adoption_test doctrine:migrations:sync-metadata-storage
 console_baseline adoption_test doctrine:migrations:version \
     'DoctrineMigrations\Version20261211115830' --add
+console_baseline adoption_test doctrine:migrations:version \
+    'DoctrineMigrations\Version20261214211653' --add
 console_baseline adoption_test doctrine:migrations:migrate
+console_baseline adoption_test doctrine:migrations:up-to-date --fail-on-unregistered
+console_baseline adoption_test doctrine:schema:validate
 docker exec -i "$database" psql -w -U postgres -d adoption_test -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
 BEGIN
-    IF (SELECT count(*) FROM doctrine_migration_versions) <> 1
-       OR (SELECT count(*) FROM core_user WHERE username = 'baseline-test') <> 1 THEN
+    IF (SELECT count(*) FROM doctrine_migration_versions) <> 9
+       OR to_regclass('public.operations_vehicle_history') IS NULL
+       OR to_regclass('public.core_institutional_configuration') IS NULL
+       OR (SELECT count(*) FROM core_user WHERE username = 'baseline-test') <> 1
+       OR (SELECT count(*) FROM public_content_revision WHERE page_key = 'home') <> 1 THEN
         RAISE EXCEPTION 'A adoção do esquema existente alterou o registro ou os dados';
     END IF;
 END

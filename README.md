@@ -54,11 +54,13 @@ Na auditoria estática da issue VEREDAS #7, os três SQLite rastreados foram int
 
 - o motorista acessa o PWA em `http://localhost:4402`;
 - a conta pode ser criada por um administrador em `/pt_BR/admin/base-operacional/motoristas` ou por um supervisor aprovado na PWA Supervisor;
+- no cadastro administrativo, CPF duplicado (apos remover a pontuacao) ou CNH igual a uma existente gera erro no formulario; as restricoes de unicidade no banco continuam necessarias. Lotacao, delegacao de cadastro e compatibilidade da CNH permanecem pendentes nas [issues #20](https://github.com/sertaodigitalorg/VEREDAS/issues/20) e [#17](https://github.com/sertaodigitalorg/VEREDAS/issues/17);
 - o endpoint de autenticacao aceita CPF ou nome de usuario e requer conexao com o Core;
 - a sessao registra atividade a cada 30 segundos; o painel do supervisor considera online quem sinalizou nos ultimos 2 minutos;
 - apos autenticar, a lista mostra todos os veiculos cadastrados com situacao e disponibilidade; veiculos reservados nao podem ser escolhidos por outro motorista;
 - antes do checklist de saida, o motorista pode trocar ou cancelar a escolha; ao concluir o checklist de retorno, o veiculo e liberado automaticamente;
 - o checklist obrigatório registra quilometragem e seis fotos do veículo na saída e no retorno. A API de saída também exige a selfie em `selfie`. O retorno continua com seis fotos. Os km de retorno devem ser iguais ou superiores aos da saída;
+- a API aceita nova saída até o fim da data de validade da CNH no fuso da instalação. Configure `APP_OPERATION_TIMEZONE` se o fuso municipal for diferente de `America/Sao_Paulo`. Vencimento ou ausência de data impede nova saída, preservando consulta e devolução de retirada em aberto.
 - as fotos aceitam JPG, PNG ou WebP ate 8 MB cada e ficam em volume Docker privado `driver_checklist_uploads`, fora da pasta publica;
 - os uploads multipart de saída e retorno aceitam `photoMetadata`, um objeto JSON com uma entrada por foto. Cada entrada contém `capturedAt` em UTC (horário informado pelo dispositivo ao adicionar a foto) e `location` com latitude, longitude e precisão em metros, ou `null` se indisponível. O Core valida os dados e grava `receivedAt` em UTC junto à evidência;
 - as colunas JSON opcionais `departure_photo_metadata` e `return_photo_metadata` guardam a data, hora e localização por foto, incluindo a selfie na saída. As coordenadas ficam no banco e não são incluídas nas respostas públicas;
@@ -76,6 +78,35 @@ Na auditoria estática da issue VEREDAS #7, os três SQLite rastreados foram int
 - a edição nunca devolve a senha nem o hash. O campo vazio mantém a credencial. Quando houver uma nova senha, o Core grava o hash e encerra as sessões do motorista na mesma transação;
 - o supervisor pode enviar uma foto de perfil ao cadastrar ou editar. Envie `POST` multipart com os campos `driver` (JSON) e `profilePhoto` (JPG, PNG ou WebP de até 2 MB) para `/api/v1/supervisor/drivers` ou `/api/v1/supervisor/drivers/{id}`, respectivamente. A foto fica na tabela `operations_driver_profile_photo`. `GET /api/v1/driver/auth/profile-photo` retorna apenas a foto do próprio motorista, mediante sessão autenticada;
 - `SUPERVISOR_PWA_ORIGIN` limita a origem autorizada e usa `http://localhost:4403` como padrao local.
+
+### Navegacao administrativa
+
+- **Gestao** oferece atalhos para usuarios internos, supervisores e solicitacoes de acesso de gestores e supervisores. As paginas e aprovacoes existentes mantem suas rotas.
+- **Operacional** abre os cadastros compartilhados anteriormente acessados por Base; alguns cards apresentam apenas estruturas previstas, sem CRUD implementado.
+- **Modulos** leva aos hubs de Educacao e Saude. **Configuracoes → Layout** agrupa os editores do Mural e do Hub de Módulos e, para administradores, os logos do motorista e do supervisor. Páginas públicas de Saúde/Educação e personalização do Login seguem nas issues #84 e #87.
+- Os editores do Mural e do Hub permanecem acessíveis a gestores e ao time tecnico operacional; os demais atalhos mencionados acima continuam restritos a administradores. A navegacao nao implementa autorizacao por orgao ou unidade, tratada na issue VEREDAS #17.
+
+#### Matriz dos acessos administrativos existentes
+
+| Area | Administrador | Gestor / Time Tecnico Operacional | Supervisor / Usuario |
+| --- | --- | --- | --- |
+| Dashboard | Acesso | Redirecionado ao editor do mural | Negado |
+| Gestao, Operacional, Educacao, Saude, Comunicados, IA e logos | Acesso aos recursos existentes | Negado | Negado |
+| Editores do Mural e do Hub | Acesso | Acesso | Negado |
+
+O acesso ao menu nao altera as verificacoes do servidor. Em Comunicados, visualizacao, edicao e exclusao continuam restritas ao autor, inclusive entre administradores. Essa regra nao comprova acesso integral a todos os comunicados; qualquer mudanca depende de revisao de autorizacao e auditoria. As cinco estruturas previstas no hub nao sao funcionalidades de CRUD. As demais entradas da arvore oficial, autorizacao por escopo e auditoria seguem pendentes nas issues correspondentes.
+
+#### Inventario dos hubs existentes
+
+Os 26 cards abaixo usam as rotas anteriores, com o slug apos o endereco do hub. O controlador exige `ROLE_ADMIN` para os hubs e seus destinos; a permissao por orgao permanece pendente.
+
+Os cards distinguem cadastros disponiveis de estruturas previstas. Estas ultimas apenas descrevem o dominio e nao permitem criar ou manter registros.
+
+Os cadastros persistentes oferecem visualizacao somente de leitura a partir da listagem, alem da edicao existente; senhas nao sao exibidas. A inativacao preserva o registro, mas nao substitui auditoria ou regras de vinculo ainda pendentes nas issues #17, #18, #19 e #20.
+
+- `/pt_BR/admin/base-operacional` (10): `veiculos`, `motoristas`, `monitores`, `dispositivos-edge`, `garagens-patios`, `operadores-prestadores`, `usuarios-internos`, `perfis-permissoes`, `motivos-ocorrencia`, `enderecos-operacionais`. Destes, dispositivos, garagens, perfis, motivos e enderecos apresentam estrutura prevista, nao CRUD persistente.
+- `/pt_BR/admin/education` (11): `alunos`, `responsaveis`, `matriculas`, `escolas`, `turmas`, `turnos`, `calendario-letivo`, `linhas-escolares`, `paradas-escolares`, `vinculos-transporte`, `solicitacoes`.
+- `/pt_BR/admin/health` (5): `pacientes`, `profissionais-saude`, `unidades-saude`, `agendamentos`, `transporte-sanitario`.
 
 ### Configuração das logos de login
 
@@ -131,10 +162,20 @@ Variaveis de ambiente relevantes:
 - `make core-web-composer`: reinstala dependencias PHP com Composer no container.
 - `make core-web-console`: executa `php bin/console` no container para complementar com argumentos manuais.
 - `make db-create`: cria o banco configurado se ainda nao existir.
-- `make schema-update`: aplica o schema atual do Doctrine no PostgreSQL.
+- `make migrations-status`: mostra a versão aplicada e as migrações pendentes.
+- `make migrations-migrate`: aplica somente as migrações versionadas, com confirmação operacional.
+- `make migrations-validate`: falha se houver pendência ou versão desconhecida.
+- `make schema-check`: valida o mapeamento e o banco sem aplicar alterações.
+- `make schema-update`: encerra com erro e orienta o uso das migrações; este alvo não altera dados.
 - `make fixtures-load`: recarrega os fixtures demo do Core.
 - `make cache-clear`: limpa o cache Symfony.
 - `make sync-events`: consulta os ultimos eventos persistidos em `sync_event`.
+
+Uma imagem do Core não cria banco, schema, migrações ou fixtures automaticamente. Para um banco novo e
+autorizado, crie a base com `make db-create`, revise `make migrations-status`, aplique
+`make migrations-migrate` e valide com `make migrations-validate` e `make schema-check`. A carga de
+fixtures continua separada e deve ser restrita a ambiente de desenvolvimento. Em banco existente,
+siga [o procedimento de adoção](apps/core-web/migrations/README.md); não use `schema-update --force`.
 
 Aliases legados disponiveis:
 
@@ -162,6 +203,50 @@ Na criação interativa de contas com `app:add-user`, o nome de usuário aceita 
 - `core_user` para usuarios autenticados;
 - `blog_post`, `blog_comment`, `blog_tag` e `blog_post_tag` para o mural interno;
 - `sync_event` para eventos persistidos vindos do Edge.
+
+## Fundaçao de organizações e autorização
+
+A fundação de backend permite tipos organizacionais configuráveis, uma hierarquia com no máximo
+um superior ativo, períodos históricos com autor e concessões por escopo exato
+`ação + organização + módulo + recurso`. Grants ativos são avaliados individualmente; permissões
+fragmentadas nunca são combinadas.
+
+Os pontos de entrada sem interface estão nos serviços `OrganizationManager` e
+`AuthorizationGrantManager` e nos comandos `app:organization:*` e `app:authorization:grant`.
+Vínculos `Supervisor` usam o `User` associado. A alteração e a inativação organizacional são
+serializadas no PostgreSQL para impedir ciclos concorrentes e manter coerência histórica.
+
+### Motoristas
+
+O motorista passa a registrar categoria de CNH, organização administrativa atual e módulo
+(`education` ou `health`). As mudanças de organização geram períodos com autor e vigência; os
+períodos não são apagados. A criação no admin e na API de supervisão exige uma concessão ativa e
+não revogada de `driver_create` para exatamente a organização, o módulo e o recurso `driver`.
+
+Categorias de veículo são opcionais para compatibilidade com cadastros legados. Quando informada,
+uma categoria mínima é comparada de forma conservadora: E cobre B/C/D/E; D cobre B/C/D; C cobre
+B/C; A permanece exclusiva. A retirada continua bloqueada com CNH vencida ou sem validade, e esse
+bloqueio também impede a criação de checklist sem alterar sessão de motorista ou checklist aberto.
+
+### Alocação temporária de motoristas
+
+Motoristas conservam sua organização de origem e podem receber empréstimos aprovados, com período
+semiaberto `[início, fim)`, motivo, aprovador e histórico de recusa/revogação. Solicitação e decisões
+exigem concessões ativas e exatas na organização de destino (`driver_allocation_request`,
+`driver_allocation_approve` e `driver_allocation_revoke`). A criação serializa as escritas e rejeita
+sobreposição para o mesmo motorista ou veículo.
+
+A expiração e a revogação impedem o início de novas atribuições/sessões que consumam a alocação. Não
+há entidade de sessão operacional nesta fundação; a revogação não altera checklists ou sessões já
+iniciadas, conforme a delimitação da issue #24.
+
+### Sessões operacionais
+
+A sessão operacional é independente da autenticação do motorista e do checklist de evidências. A
+retirada abre uma ocorrência para motorista, veículo e escopo organizacional; a devolução encerra e
+preserva a ocorrência. Aberturas usam concessão/lotação vigente, validam CNH e categoria, e bloqueiam
+concorrência por motorista e veículo com ordem determinística de bloqueios no PostgreSQL e índices
+parciais exclusivos. Revogação ou expiração bloqueia novas aberturas sem encerrar sessões históricas.
 
 ## Documentacao
 

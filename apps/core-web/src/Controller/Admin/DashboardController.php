@@ -5,10 +5,13 @@
 namespace App\Controller\Admin;
 
 use App\Entity\User;
+use App\Entity\Operations\MonitoringBoard;
 use App\Entity\Operations\SupervisorRegistrationRequest;
 use App\Repository\PostRepository;
 use App\Repository\SyncEventRepository;
 use App\Repository\UserRepository;
+use App\Service\Operations\DashboardCatalog;
+use App\Service\Operations\MonitoringBoardStore;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,33 +42,50 @@ final class DashboardController extends AbstractController
         SyncEventRepository $syncEvents,
         UserRepository $users,
         EntityManagerInterface $entityManager,
+        MonitoringBoardStore $boardStore,
+        DashboardCatalog $catalog,
     ): Response {
         if (!$this->isGranted(User::ROLE_ADMIN)) {
             return $this->redirectToRoute('admin_blog_public_content');
         }
 
-        $metrics = [
-            [
-                'value' => $users->count([]),
-                'label' => 'Usuarios internos',
-                'description' => 'Perfis com acesso ao backoffice do Core.',
-            ],
-            [
-                'value' => $posts->count([]),
-                'label' => 'Comunicados publicados',
-                'description' => 'Avisos operacionais e comunicados internos ativos.',
-            ],
-            [
-                'value' => $syncEvents->count([]),
-                'label' => 'Eventos de sincronizacao',
-                'description' => 'Entradas recebidas do Edge e integracoes do Core.',
-            ],
-            [
-                'value' => $syncEvents->count(['status' => 'accepted']),
-                'label' => 'Eventos aceitos',
-                'description' => 'Registros validados e persistidos com sucesso.',
-            ],
-        ];
+        $configuredBoard = $boardStore->findActiveDashboard();
+        if ($configuredBoard instanceof MonitoringBoard) {
+            $resolved = $catalog->resolveLayout(MonitoringBoard::MODALITY_DASHBOARD, $configuredBoard->getLayoutConfig(), $configuredBoard->getScopeType());
+            $metrics = array_map(static fn (array $widget): array => [
+                'value' => $widget['value'],
+                'label' => $widget['title'],
+                'description' => $widget['description'],
+                'span' => $widget['span'],
+            ], $resolved);
+        } else {
+            $metrics = [
+                [
+                    'value' => $users->count([]),
+                    'label' => 'Usuarios internos',
+                    'description' => 'Perfis com acesso ao backoffice do Core.',
+                    'span' => 1,
+                ],
+                [
+                    'value' => $posts->count([]),
+                    'label' => 'Comunicados publicados',
+                    'description' => 'Avisos operacionais e comunicados internos ativos.',
+                    'span' => 1,
+                ],
+                [
+                    'value' => $syncEvents->count([]),
+                    'label' => 'Eventos de sincronizacao',
+                    'description' => 'Entradas recebidas do Edge e integracoes do Core.',
+                    'span' => 1,
+                ],
+                [
+                    'value' => $syncEvents->count(['status' => 'accepted']),
+                    'label' => 'Eventos aceitos',
+                    'description' => 'Registros validados e persistidos com sucesso.',
+                    'span' => 1,
+                ],
+            ];
+        }
 
         $registrationGroups = [
             [

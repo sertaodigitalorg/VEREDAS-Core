@@ -1,16 +1,24 @@
 <?php
 
+/*
+ * This file is part of the Symfony package.
+ *
+ * (c) Fabien Potencier <fabien@symfony.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 namespace App\Form;
 
-use App\Entity\Education\AbstractEducationEntity;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
-use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -49,7 +57,7 @@ final class EducationEntityType extends AbstractType
             /** @var array<string, mixed> $registry */
             $registry = $options['registry'];
 
-            return isset($registry['entity']) && is_string($registry['entity']) ? $registry['entity'] : null;
+            return isset($registry['entity']) && \is_string($registry['entity']) ? $registry['entity'] : null;
         });
     }
 
@@ -139,21 +147,21 @@ final class EducationEntityType extends AbstractType
      */
     private function entityOptions(array $field, array $options): array
     {
-        /** @var class-string<AbstractEducationEntity>|null $class */
+        /** @var class-string<object>|null $class */
         $class = $field['class'] ?? null;
         /** @var string $choiceLabel */
         $choiceLabel = $field['choice_label'] ?? 'id';
+        /** @var string $activeField */
+        $activeField = $field['active_field'] ?? 'isActive';
 
         return $options + [
             'class' => $class,
             'choice_label' => $choiceLabel,
             'placeholder' => 'Selecione',
-            'query_builder' => static function (EntityRepository $repository) use ($choiceLabel) {
-                return $repository->createQueryBuilder('item')
-                    ->andWhere('item.isActive = :isActive')
+            'query_builder' => static fn (EntityRepository $repository) => $repository->createQueryBuilder('item')
+                    ->andWhere('item.'.$activeField.' = :isActive')
                     ->setParameter('isActive', true)
-                    ->orderBy('item.'.$choiceLabel, 'ASC');
-            },
+                    ->orderBy('item.'.$choiceLabel, 'ASC'),
         ];
     }
 }
