@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of the Symfony package.
+ *
+ * (c) Fabien Potencier <fabien@symfony.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 namespace App\Entity\Operations;
 
 use App\Entity\Education\AbstractEducationEntity;
@@ -38,6 +47,9 @@ class Vehicle extends AbstractEducationEntity
 
     #[ORM\Column(type: Types::STRING, length: 40)]
     private string $operationalStatus = 'Ativo';
+
+    #[ORM\Column(type: Types::STRING, length: 1, nullable: true)]
+    private ?string $requiredCnhCategory = null;
 
     #[ORM\Column(name: 'assigned_department', type: Types::STRING, length: 120, nullable: true)]
     private ?string $assignedDepartment = null;
@@ -125,6 +137,20 @@ class Vehicle extends AbstractEducationEntity
     public function setOperationalStatus(string $operationalStatus): void
     {
         $this->operationalStatus = $operationalStatus;
+    }
+
+    public function getRequiredCnhCategory(): ?string
+    {
+        return $this->requiredCnhCategory;
+    }
+
+    public function setRequiredCnhCategory(?string $requiredCnhCategory): void
+    {
+        $category = null === $requiredCnhCategory ? '' : strtoupper(trim($requiredCnhCategory));
+        if ('' !== $category && !preg_match('/^[ABCDE]$/', $category)) {
+            throw new \DomainException('Categoria exigida do veículo inválida.');
+        }
+        $this->requiredCnhCategory = '' === $category ? null : $category;
     }
 
     public function getAssignedDepartment(): ?string

@@ -194,6 +194,50 @@ Na criação interativa de contas com `app:add-user`, o nome de usuário aceita 
 - `blog_post`, `blog_comment`, `blog_tag` e `blog_post_tag` para o mural interno;
 - `sync_event` para eventos persistidos vindos do Edge.
 
+## Fundaçao de organizações e autorização
+
+A fundação de backend permite tipos organizacionais configuráveis, uma hierarquia com no máximo
+um superior ativo, períodos históricos com autor e concessões por escopo exato
+`ação + organização + módulo + recurso`. Grants ativos são avaliados individualmente; permissões
+fragmentadas nunca são combinadas.
+
+Os pontos de entrada sem interface estão nos serviços `OrganizationManager` e
+`AuthorizationGrantManager` e nos comandos `app:organization:*` e `app:authorization:grant`.
+Vínculos `Supervisor` usam o `User` associado. A alteração e a inativação organizacional são
+serializadas no PostgreSQL para impedir ciclos concorrentes e manter coerência histórica.
+
+### Motoristas
+
+O motorista passa a registrar categoria de CNH, organização administrativa atual e módulo
+(`education` ou `health`). As mudanças de organização geram períodos com autor e vigência; os
+períodos não são apagados. A criação no admin e na API de supervisão exige uma concessão ativa e
+não revogada de `driver_create` para exatamente a organização, o módulo e o recurso `driver`.
+
+Categorias de veículo são opcionais para compatibilidade com cadastros legados. Quando informada,
+uma categoria mínima é comparada de forma conservadora: E cobre B/C/D/E; D cobre B/C/D; C cobre
+B/C; A permanece exclusiva. A retirada continua bloqueada com CNH vencida ou sem validade, e esse
+bloqueio também impede a criação de checklist sem alterar sessão de motorista ou checklist aberto.
+
+### Alocação temporária de motoristas
+
+Motoristas conservam sua organização de origem e podem receber empréstimos aprovados, com período
+semiaberto `[início, fim)`, motivo, aprovador e histórico de recusa/revogação. Solicitação e decisões
+exigem concessões ativas e exatas na organização de destino (`driver_allocation_request`,
+`driver_allocation_approve` e `driver_allocation_revoke`). A criação serializa as escritas e rejeita
+sobreposição para o mesmo motorista ou veículo.
+
+A expiração e a revogação impedem o início de novas atribuições/sessões que consumam a alocação. Não
+há entidade de sessão operacional nesta fundação; a revogação não altera checklists ou sessões já
+iniciadas, conforme a delimitação da issue #24.
+
+### Sessões operacionais
+
+A sessão operacional é independente da autenticação do motorista e do checklist de evidências. A
+retirada abre uma ocorrência para motorista, veículo e escopo organizacional; a devolução encerra e
+preserva a ocorrência. Aberturas usam concessão/lotação vigente, validam CNH e categoria, e bloqueiam
+concorrência por motorista e veículo com ordem determinística de bloqueios no PostgreSQL e índices
+parciais exclusivos. Revogação ou expiração bloqueia novas aberturas sem encerrar sessões históricas.
+
 ## Documentacao
 
 - documentacao geral do workspace: [VEREDAS principal](https://github.com/sertaodigitalorg/VEREDAS/blob/main/README.md)

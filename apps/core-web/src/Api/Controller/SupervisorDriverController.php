@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of the Symfony package.
+ *
+ * (c) Fabien Potencier <fabien@symfony.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 namespace App\Api\Controller;
 
 use App\Entity\Operations\Driver;
@@ -11,14 +20,17 @@ use App\Entity\Operations\SupervisorRegistrationRequest;
 use App\Entity\Operations\SupervisorSession;
 use App\Entity\Operations\TransportOperator;
 use App\Entity\User;
+use App\Repository\OrganizationRepository;
+use App\Service\AuthorizationGrantManager;
+use App\Service\DriverOrganizationManager;
 use App\Service\SupervisorSessionAuthenticator;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -82,8 +94,8 @@ final class SupervisorDriverController extends ApiController
         foreach ($checklists as $checklist) {
             $latestChecklists[$checklist['driverId']] = [
                 'plate' => $checklist['plate'],
-                'departureAt' => $checklist['departureAt']->format(DATE_ATOM),
-                'returnedAt' => $checklist['returnedAt']?->format(DATE_ATOM),
+                'departureAt' => $checklist['departureAt']->format(\DATE_ATOM),
+                'returnedAt' => $checklist['returnedAt']?->format(\DATE_ATOM),
             ];
             if (null !== $operatorId && (int) $checklist['operatorId'] === $operatorId && null === $checklist['returnedAt']) {
                 $gpsAlerts[$checklist['driverId']] = $this->gpsAlert($checklist['latestLocation']);
@@ -151,7 +163,7 @@ final class SupervisorDriverController extends ApiController
         ], 'alert' => $alert]);
     }
 
-    private function activeOperator(EntityManagerInterface $entityManager, \App\Entity\Operations\SupervisorSession $session): ?TransportOperator
+    private function activeOperator(EntityManagerInterface $entityManager, SupervisorSession $session): ?TransportOperator
     {
         $profile = $entityManager->getRepository(Supervisor::class)->findOneBy(['user' => $session->getSupervisor()]);
 
@@ -204,19 +216,19 @@ final class SupervisorDriverController extends ApiController
         }
 
         $rows = $query->getQuery()->getArrayResult();
-        $checklists = array_slice($rows, 0, $pageSize);
+        $checklists = \array_slice($rows, 0, $pageSize);
 
         return $this->response($request, [
             'totalPickups' => $entityManager->getRepository(DriverVehicleChecklist::class)->count(['driver' => $driverId]),
             'checklists' => array_map(static function (array $checklist): array {
-                $checklist['departureAt'] = $checklist['departureAt']->format(DATE_ATOM);
-                $checklist['returnedAt'] = $checklist['returnedAt']?->format(DATE_ATOM);
+                $checklist['departureAt'] = $checklist['departureAt']->format(\DATE_ATOM);
+                $checklist['returnedAt'] = $checklist['returnedAt']?->format(\DATE_ATOM);
                 $checklist['departurePhotos'] = array_keys($checklist['departurePhotos']);
                 $checklist['returnPhotos'] = array_keys($checklist['returnPhotos'] ?? []);
 
                 return $checklist;
             }, $checklists),
-            'nextBefore' => count($rows) > $pageSize ? $checklists[$pageSize - 1]['id'] : null,
+            'nextBefore' => \count($rows) > $pageSize ? $checklists[$pageSize - 1]['id'] : null,
         ]);
     }
 
@@ -249,7 +261,7 @@ final class SupervisorDriverController extends ApiController
             return $this->response($request, ['message' => 'Foto nao encontrada.'], 404);
         }
 
-        $path = rtrim($this->driverChecklistUploadDir, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$storageKey.DIRECTORY_SEPARATOR.$filename;
+        $path = rtrim($this->driverChecklistUploadDir, \DIRECTORY_SEPARATOR).\DIRECTORY_SEPARATOR.$storageKey.\DIRECTORY_SEPARATOR.$filename;
         if (!is_file($path) || !is_readable($path)) {
             return $this->response($request, ['message' => 'Foto nao encontrada.'], 404);
         }
@@ -268,6 +280,9 @@ final class SupervisorDriverController extends ApiController
         Request $request,
         EntityManagerInterface $entityManager,
         SupervisorSessionAuthenticator $authenticator,
+        AuthorizationGrantManager $grants,
+        DriverOrganizationManager $driverOrganizations,
+        OrganizationRepository $organizations,
         UserPasswordHasherInterface $passwordHasher,
         ?int $driverId = null,
     ): JsonResponse {
@@ -279,7 +294,12 @@ final class SupervisorDriverController extends ApiController
             return $this->response($request, ['message' => 'Origem nao autorizada.'], 403);
         }
 
-        if (null === $authenticator->findValidSession($request, $entityManager)) {
+        $session = $authenticator->findValidSession($request, $entityManager);
+        if (null === $session) {
+            return $this->response($request, ['message' => 'Sessao de supervisor invalida ou expirada.'], 401);
+        }
+        $actor = $session->getSupervisor();
+        if (null === $actor) {
             return $this->response($request, ['message' => 'Sessao de supervisor invalida ou expirada.'], 401);
         }
 
@@ -296,6 +316,9 @@ final class SupervisorDriverController extends ApiController
                 'cpf' => $driver->getCpf(),
                 'cnh' => $driver->getCnh(),
                 'cnhExpiryDate' => $driver->getCnhExpiryDate()?->format('Y-m-d') ?? '',
+                'cnhCategory' => $driver->getCnhCategory() ?? '',
+                'organizationId' => $driver->getOrganization()?->getId(),
+                'module' => $driver->getAdministrativeModule(),
                 'username' => $driver->getUsername() ?? '',
                 'operator' => $driver->getOperator() ?? '',
             ]]);
@@ -303,16 +326,19 @@ final class SupervisorDriverController extends ApiController
 
         $isUpload = $request->request->has('driver');
         $payload = json_decode($isUpload ? $request->request->getString('driver') : $request->getContent(), true);
-        $password = is_array($payload) && $editing && !array_key_exists('password', $payload)
+        $password = \is_array($payload) && $editing && !\array_key_exists('password', $payload)
             ? ''
             : ($payload['password'] ?? null);
-        if (!is_array($payload)
-            || !is_string($payload['fullName'] ?? null)
-            || !is_string($payload['cpf'] ?? null)
-            || !is_string($payload['cnh'] ?? null)
-            || !is_string($payload['cnhExpiryDate'] ?? null)
-            || !is_string($payload['username'] ?? null)
-            || !is_string($password)
+        if (!\is_array($payload)
+            || !\is_string($payload['fullName'] ?? null)
+            || !\is_string($payload['cpf'] ?? null)
+            || !\is_string($payload['cnh'] ?? null)
+            || !\is_string($payload['cnhExpiryDate'] ?? null)
+            || !\is_string($payload['cnhCategory'] ?? null)
+            || !\is_int($payload['organizationId'] ?? null)
+            || !\is_string($payload['module'] ?? null)
+            || !\is_string($payload['username'] ?? null)
+            || !\is_string($password)
         ) {
             return $this->response($request, ['message' => 'Preencha os dados obrigatorios do motorista.'], 400);
         }
@@ -321,23 +347,36 @@ final class SupervisorDriverController extends ApiController
         $cpf = preg_replace('/\D+/', '', $payload['cpf']) ?? '';
         $cnh = trim($payload['cnh']);
         $cnhExpiryDate = trim($payload['cnhExpiryDate']);
+        $cnhCategory = strtoupper(trim($payload['cnhCategory']));
+        $organizationId = $payload['organizationId'];
+        $module = mb_strtolower(trim($payload['module']));
         $username = mb_strtolower(trim($payload['username']));
         $keepsLegacyUsername = $editing && '' === $username && null === $driver->getUsername();
         $changesPassword = !$editing || '' !== $password;
-        $operator = is_string($payload['operator'] ?? null) ? trim($payload['operator']) : '';
+        $operator = \is_string($payload['operator'] ?? null) ? trim($payload['operator']) : '';
 
         if (mb_strlen($fullName) < 3
             || mb_strlen($fullName) > 255
-            || 11 !== strlen($cpf)
+            || 11 !== \strlen($cpf)
             || '' === $cnh
             || mb_strlen($cnh) > 30
+            || !preg_match('/^(A|B|AB|AC|AD|AE|C|D|E)$/', $cnhCategory)
             || !$this->isDate($cnhExpiryDate)
+            || !\in_array($module, ['education', 'health'], true)
             || (!$keepsLegacyUsername && mb_strlen($username) < 3)
             || mb_strlen($username) > 80
-            || ($changesPassword && (mb_strlen($password) < 8 || strlen($password) > 72 || str_contains($password, "\0")))
+            || ($changesPassword && (mb_strlen($password) < 8 || \strlen($password) > 72 || str_contains($password, "\0")))
             || mb_strlen($operator) > 255
         ) {
             return $this->response($request, ['message' => 'Confira os dados do motorista e use uma senha com pelo menos 8 caracteres.'], 422);
+        }
+
+        $organization = $organizations->find($organizationId);
+        if (null === $organization || !$organization->isActive()) {
+            return $this->response($request, ['message' => 'Organização inexistente ou inativa.'], 422);
+        }
+        if (!$editing && !$grants->isGranted($actor, $organization, 'driver_create', $module, 'driver')) {
+            return $this->response($request, ['message' => 'Cadastro não autorizado nesta organização e módulo.'], 403);
         }
 
         foreach (['username' => $username, 'cpf' => $cpf, 'cnh' => $cnh] as $field => $value) {
@@ -355,7 +394,7 @@ final class SupervisorDriverController extends ApiController
             $contents = $photo->getContent();
             $dimensions = @getimagesizefromstring($contents);
             $mimeType = $dimensions['mime'] ?? null;
-            if (!in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true)
+            if (!\in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true)
                 || $dimensions[0] > 4096 || $dimensions[1] > 4096
             ) {
                 return $this->response($request, ['message' => 'Envie uma foto JPG, PNG ou WebP de até 4096 × 4096 pixels.'], 422);
@@ -372,6 +411,8 @@ final class SupervisorDriverController extends ApiController
         $driver->setCpf($cpf);
         $driver->setCnh($cnh);
         $driver->setCnhExpiryDate(new \DateTimeImmutable($cnhExpiryDate));
+        $driver->setCnhCategory($cnhCategory);
+        $driver->setAdministrativeModule($module);
         $driver->setOperator($operator);
         if (!$editing) {
             $driver->setStatus('Pendente');
@@ -382,11 +423,13 @@ final class SupervisorDriverController extends ApiController
         $driver->touch();
 
         try {
-            $entityManager->wrapInTransaction(function () use ($entityManager, $driver, $editing, $changesPassword, $profilePhoto): void {
+            $entityManager->wrapInTransaction(static function () use ($entityManager, $driver, $editing, $changesPassword, $profilePhoto, $organization, $actor, $driverOrganizations): void {
                 $entityManager->persist($driver);
                 if (null !== $profilePhoto) {
                     $entityManager->persist($profilePhoto);
                 }
+                $entityManager->flush();
+                $driverOrganizations->assign($driver, $organization, $actor);
                 $entityManager->flush();
                 if ($editing && $changesPassword) {
                     $entityManager->createQuery('DELETE FROM '.DriverSession::class.' session WHERE session.driver = :driver')
@@ -404,6 +447,9 @@ final class SupervisorDriverController extends ApiController
                 'id' => $driver->getId(),
                 'fullName' => $driver->getFullName(),
                 'username' => $driver->getUsername() ?? '',
+                'organizationId' => $driver->getOrganization()?->getId(),
+                'module' => $driver->getAdministrativeModule(),
+                'cnhCategory' => $driver->getCnhCategory(),
             ],
         ], $editing ? 200 : 201);
     }
@@ -430,8 +476,7 @@ final class SupervisorDriverController extends ApiController
             ], $invites),
             'supervisors' => array_values(array_map(static fn (Supervisor $item): array => [
                 'id' => $item->getId(), 'name' => $item->getFullName(), 'username' => $item->getUsername(),
-            ], array_filter($supervisors, static fn (Supervisor $item): bool =>
-                null !== $item->getUser() && !$item->getUser()->canManageOperations()))),
+            ], array_filter($supervisors, static fn (Supervisor $item): bool => null !== $item->getUser() && !$item->getUser()->canManageOperations()))),
         ]);
     }
 
@@ -451,7 +496,7 @@ final class SupervisorDriverController extends ApiController
         }
 
         try {
-            $message = $manager->wrapInTransaction(function (EntityManagerInterface $manager) use ($kind, $id, $decision, $actor): ?string {
+            $message = $manager->wrapInTransaction(static function (EntityManagerInterface $manager) use ($kind, $id, $decision, $actor): ?string {
                 $lock = \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE;
                 if ('drivers' === $kind) {
                     $driver = $manager->find(Driver::class, $id, $lock);
@@ -472,7 +517,7 @@ final class SupervisorDriverController extends ApiController
                 if ('supervisors' === $kind) {
                     $profile = $manager->find(Supervisor::class, $id, $lock);
                     $user = $profile?->getUser();
-                    if ('remove' !== $decision || !$user || $user->canManageOperations() || in_array(User::ROLE_ADMIN, $user->getRoles(), true)) {
+                    if ('remove' !== $decision || !$user || $user->canManageOperations() || \in_array(User::ROLE_ADMIN, $user->getRoles(), true)) {
                         return 'Supervisor indisponível para esta decisão.';
                     }
                     $profile->setIsActive(false);
@@ -553,7 +598,7 @@ final class SupervisorDriverController extends ApiController
 
     private function hasAllowedOrigin(Request $request): bool
     {
-        return in_array($request->headers->get('Origin'), [$this->supervisorPwaOrigin, $this->managerPwaOrigin], true);
+        return \in_array($request->headers->get('Origin'), [$this->supervisorPwaOrigin, $this->managerPwaOrigin], true);
     }
 
     /**

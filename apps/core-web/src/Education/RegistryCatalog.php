@@ -1,5 +1,14 @@
 <?php
 
+/*
+ * This file is part of the Symfony package.
+ *
+ * (c) Fabien Potencier <fabien@symfony.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 namespace App\Education;
 
 use App\Entity\Education\AcademicCalendar;
@@ -22,6 +31,7 @@ use App\Entity\Operations\Driver;
 use App\Entity\Operations\Supervisor;
 use App\Entity\Operations\TransportOperator;
 use App\Entity\Operations\Vehicle;
+use App\Entity\Organization\Organization;
 use App\Entity\User;
 
 final class RegistryCatalog
@@ -245,6 +255,7 @@ final class RegistryCatalog
                 ['property' => 'vehicleType', 'label' => 'Tipo de veiculo', 'type' => 'choice', 'required' => false, 'choices' => ['Onibus', 'Micro-onibus', 'Van', 'Ambulancia', 'Utilitario', 'Automovel']],
                 ['property' => 'capacity', 'label' => 'Capacidade', 'type' => 'integer', 'required' => true],
                 ['property' => 'accessible', 'label' => 'Acessibilidade', 'type' => 'boolean_choice', 'required' => true],
+                ['property' => 'requiredCnhCategory', 'label' => 'Categoria mínima de CNH', 'type' => 'choice', 'required' => false, 'choices' => ['A', 'B', 'C', 'D', 'E']],
                 ['property' => 'assignedDepartment', 'label' => 'Lotacao', 'type' => 'text', 'required' => false],
                 ['property' => 'garageLocation', 'label' => 'Garagem ou patio', 'type' => 'text', 'required' => false],
                 ['property' => 'renavam', 'label' => 'RENAVAM', 'type' => 'text', 'required' => false],
@@ -268,13 +279,16 @@ final class RegistryCatalog
                 ['property' => 'cpf', 'label' => 'CPF', 'type' => 'text', 'required' => true],
                 ['property' => 'cnh', 'label' => 'CNH', 'type' => 'text', 'required' => true],
                 ['property' => 'cnhExpiryDate', 'label' => 'Validade da CNH', 'type' => 'date', 'required' => true],
+                ['property' => 'cnhCategory', 'label' => 'Categoria da CNH', 'type' => 'choice', 'required' => true, 'choices' => ['A', 'B', 'AB', 'C', 'AC', 'D', 'AD', 'E', 'AE']],
+                ['property' => 'organization', 'label' => 'Organização', 'type' => 'entity', 'class' => Organization::class, 'choice_label' => 'name', 'active_field' => 'active', 'required' => true],
+                ['property' => 'administrativeModule', 'label' => 'Módulo administrativo', 'type' => 'choice', 'required' => true, 'choices' => ['education', 'health']],
                 ['property' => 'operator', 'label' => 'Operador', 'type' => 'text', 'required' => false],
                 ['property' => 'status', 'label' => 'Status', 'type' => 'choice', 'required' => true, 'choices' => ['Ativo', 'Ferias', 'Licenca', 'Inativo']],
                 ['property' => 'plainPassword', 'label' => 'Senha de acesso (minimo 8 caracteres)', 'type' => 'password', 'required' => false],
             ],
             'dependencies' => ['Operadores e prestadores'],
             'list' => ['display' => 'fullName', 'reference' => 'cpf', 'context' => 'username'],
-            'search' => ['fullName', 'username', 'cpf', 'cnh', 'operator', 'status'],
+            'search' => ['fullName', 'username', 'cpf', 'cnh', 'cnhCategory', 'organization.name', 'administrativeModule', 'operator', 'status'],
             'sorts' => ['display' => 'fullName', 'reference' => 'cpf', 'context' => 'username', 'createdAt' => 'createdAt', 'updatedAt' => 'updatedAt'],
         ],
         'monitores' => [
@@ -586,7 +600,7 @@ final class RegistryCatalog
     private function registry(array $registries, string $slug): array
     {
         if (!isset($registries[$slug])) {
-            throw new \InvalidArgumentException(sprintf('Cadastro "%s" nao encontrado.', $slug));
+            throw new \InvalidArgumentException(\sprintf('Cadastro "%s" nao encontrado.', $slug));
         }
 
         return ['slug' => $slug] + $registries[$slug];
@@ -614,7 +628,7 @@ final class RegistryCatalog
             return '';
         }
 
-        if (is_scalar($value)) {
+        if (\is_scalar($value)) {
             return trim((string) $value);
         }
 
