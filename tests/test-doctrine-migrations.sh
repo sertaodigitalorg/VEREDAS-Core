@@ -7,6 +7,11 @@ image=${CORE_MIGRATIONS_TEST_IMAGE:-veredas-core-ci:local}
 database=
 database_name=postgres
 fixtures="$app/tests/Fixtures/Migrations"
+expected_migrations=$(find "$app/migrations" -maxdepth 1 -type f -name 'Version*.php' | wc -l | tr -d '[:space:]')
+if [[ ! $expected_migrations =~ ^[1-9][0-9]*$ ]]; then
+    echo "Contagem inválida de migrações em $app/migrations: '$expected_migrations'." >&2
+    exit 1
+fi
 
 if grep -R --line-number --fixed-strings 'doctrine:schema:update --force' \
     "$root/Makefile" "$app/Dockerfile"; then
@@ -69,10 +74,13 @@ docker exec "$database" psql -w -U postgres -d baseline_test -v ON_ERROR_STOP=1 
     -c "INSERT INTO core_user (is_active, created_at, updated_at, full_name, username, email, password, roles) VALUES (true, now(), now(), 'Synthetic Upgrade User', 'upgrade-test', 'upgrade@example.invalid', 'synthetic', '[]');"
 console_baseline baseline_test doctrine:migrations:migrate
 console_baseline baseline_test doctrine:schema:validate
-docker exec -i "$database" psql -w -U postgres -d baseline_test -v ON_ERROR_STOP=1 <<'SQL'
+docker exec -i "$database" psql -w -U postgres -d baseline_test -v ON_ERROR_STOP=1 -v expected_migrations="$expected_migrations" <<'SQL'
+SELECT set_config('veredas.expected_migrations', :'expected_migrations', false);
 DO $$
+DECLARE
+    expected_count integer := current_setting('veredas.expected_migrations')::integer;
 BEGIN
-    IF (SELECT count(*) FROM doctrine_migration_versions) <> 10
+    IF (SELECT count(*) FROM doctrine_migration_versions) <> expected_count
        OR to_regclass('public.core_user') IS NULL
        OR to_regclass('public.core_institutional_configuration') IS NULL
        OR to_regclass('public.operations_vehicle') IS NULL
@@ -97,10 +105,13 @@ if [[ $status == 0 ]]; then
     echo 'A migração com histórico não deve permitir down destrutivo.' >&2
     exit 1
 fi
-docker exec -i "$database" psql -w -U postgres -d baseline_test -v ON_ERROR_STOP=1 <<'SQL'
+docker exec -i "$database" psql -w -U postgres -d baseline_test -v ON_ERROR_STOP=1 -v expected_migrations="$expected_migrations" <<'SQL'
+SELECT set_config('veredas.expected_migrations', :'expected_migrations', false);
 DO $$
+DECLARE
+    expected_count integer := current_setting('veredas.expected_migrations')::integer;
 BEGIN
-    IF (SELECT count(*) FROM doctrine_migration_versions) <> 10
+    IF (SELECT count(*) FROM doctrine_migration_versions) <> expected_count
        OR (SELECT count(*) FROM core_user WHERE username = 'upgrade-test') <> 1
        OR (SELECT count(*) FROM public_content_revision WHERE page_key = 'home') <> 1 THEN
         RAISE EXCEPTION 'Uma tentativa de down removeu dados do upgrade';
@@ -124,10 +135,13 @@ console_baseline adoption_test doctrine:migrations:version \
 console_baseline adoption_test doctrine:migrations:migrate
 console_baseline adoption_test doctrine:migrations:up-to-date --fail-on-unregistered
 console_baseline adoption_test doctrine:schema:validate
-docker exec -i "$database" psql -w -U postgres -d adoption_test -v ON_ERROR_STOP=1 <<'SQL'
+docker exec -i "$database" psql -w -U postgres -d adoption_test -v ON_ERROR_STOP=1 -v expected_migrations="$expected_migrations" <<'SQL'
+SELECT set_config('veredas.expected_migrations', :'expected_migrations', false);
 DO $$
+DECLARE
+    expected_count integer := current_setting('veredas.expected_migrations')::integer;
 BEGIN
-    IF (SELECT count(*) FROM doctrine_migration_versions) <> 10
+    IF (SELECT count(*) FROM doctrine_migration_versions) <> expected_count
        OR to_regclass('public.operations_vehicle_history') IS NULL
        OR to_regclass('public.core_institutional_configuration') IS NULL
        OR (SELECT count(*) FROM core_user WHERE username = 'baseline-test') <> 1
