@@ -46,6 +46,27 @@ final class DefaultControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful(\sprintf('The %s public URL loads correctly.', $url));
     }
 
+    public function testRootHomepageDefaultsToPtBrEvenWithEnglishAcceptLanguage(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/', [], [], [
+            'HTTP_ACCEPT_LANGUAGE' => 'en-US,en;q=0.9',
+        ]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_OK);
+        self::assertFalse($client->getResponse()->isRedirect());
+        self::assertSame('pt-BR', $crawler->filter('html')->attr('lang'));
+    }
+
+    public function testExplicitEnglishHomepageRemainsAccessible(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/en');
+
+        self::assertResponseStatusCodeSame(Response::HTTP_OK);
+        self::assertSame('en', $crawler->filter('html')->attr('lang'));
+    }
+
     public function testLoginIconsAreAvailableLocally(): void
     {
         $client = static::createClient();
@@ -117,16 +138,6 @@ final class DefaultControllerTest extends WebTestCase
         yield ['/pt_BR'];
         yield ['/pt_BR/blog/'];
         yield ['/pt_BR/login'];
-    }
-
-    public function testRootRedirectsToLocalizedHome(): void
-    {
-        $client = static::createClient();
-        $client->request('GET', '/', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
-
-        $this->assertResponseRedirects('/en', Response::HTTP_FOUND);
-        $client->followRedirect();
-        $this->assertResponseIsSuccessful();
     }
 
     #[DataProvider('getFrameworkRoutes')]
