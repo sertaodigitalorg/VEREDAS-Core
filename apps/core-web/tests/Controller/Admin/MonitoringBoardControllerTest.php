@@ -2,9 +2,15 @@
 
 namespace App\Tests\Controller\Admin;
 
+use App\Controller\Admin\MonitoringBoardController;
+use App\Entity\Operations\Driver;
 use App\Entity\Operations\MonitoringBoard;
+use App\Entity\Operations\OperationalDriverSession;
 use App\Entity\Operations\TransportOperator;
 use App\Entity\Operations\Vehicle;
+use App\Entity\Organization\AuthorizationGrant;
+use App\Entity\Organization\Organization;
+use App\Entity\Organization\OrganizationType;
 use App\Entity\User;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -224,9 +230,202 @@ final class MonitoringBoardControllerTest extends WebTestCase
             ['POST', '/pt_BR/admin/configuracoes/paineis/new'],
             ['GET', '/pt_BR/admin/painel-monitoramento'],
             ['GET', '/pt_BR/admin/painel-monitoramento/1'],
+            ['GET', '/pt_BR/admin/painel-monitoramento/dados'],
+            ['GET', '/pt_BR/admin/painel-monitoramento/1/dados'],
         ] as [$method, $url]) {
             $this->client->request($method, $url);
             self::assertResponseStatusCodeSame(403);
         }
+    }
+
+    public function testAuthorizedHealthManagerSeesOnlyHealthScopedTvIndicatorsAndRevocationBlocksAccess(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $admin = static::getContainer()->get(UserRepository::class)->findOneByUsername('jane_admin');
+        self::assertInstanceOf(User::class, $admin);
+
+        $orgType = new OrganizationType('sec_tv_'.bin2hex(random_bytes(3)), 'Secretaria TV');
+        $healthOrg = new Organization('Secretaria de Saude Sintetica', $orgType);
+        $educationOrg = new Organization('Secretaria de Educacao Sintetica', $orgType);
+        $em->persist($orgType);
+        $em->persist($healthOrg);
+        $em->persist($educationOrg);
+
+        $healthManager = new User();
+        $healthManager->setUsername('gestor_tv_saude_'.bin2hex(random_bytes(3)));
+        $healthManager->setFullName('Gestor Saude TV');
+        $healthManager->setEmail($healthManager->getUsername().'@example.test');
+        $healthManager->setPassword('unused');
+        $healthManager->setRoles([User::ROLE_MANAGER]);
+        $em->persist($healthManager);
+
+        $eduManager = new User();
+        $eduManager->setUsername('gestor_tv_edu_'.bin2hex(random_bytes(3)));
+        $eduManager->setFullName('Gestor Educacao TV');
+        $eduManager->setEmail($eduManager->getUsername().'@example.test');
+        $eduManager->setPassword('unused');
+        $eduManager->setRoles([User::ROLE_MANAGER]);
+        $em->persist($eduManager);
+
+        $healthGrant = new AuthorizationGrant(
+            $healthManager,
+            $healthOrg,
+            MonitoringBoardController::GRANT_ACTION_READ,
+            MonitoringBoardController::GRANT_MODULE_HEALTH,
+            MonitoringBoardController::GRANT_RESOURCE_MONITORING_BOARD,
+            $admin,
+        );
+        $eduGrant = new AuthorizationGrant(
+            $eduManager,
+            $educationOrg,
+            MonitoringBoardController::GRANT_ACTION_READ,
+            'education',
+            MonitoringBoardController::GRANT_RESOURCE_MONITORING_BOARD,
+            $admin,
+        );
+        $em->persist($healthGrant);
+        $em->persist($eduGrant);
+
+        $healthVehicleActive = new Vehicle();
+        $healthVehicleActive->setPlate('SAU1A01');
+        $healthVehicleActive->setModel('Ambulancia Sintetica');
+        $healthVehicleActive->setCapacity(4);
+        $healthVehicleActive->setOperationalStatus('Ativo');
+        $healthVehicleActive->setAssignedDepartment('Secretaria de Saude');
+        $em->persist($healthVehicleActive);
+
+        $healthVehicleMaint = new Vehicle();
+        $healthVehicleMaint->setPlate('SAU2B02');
+        $healthVehicleMaint->setModel('Van Saude Sintetica');
+        $healthVehicleMaint->setCapacity(12);
+        $healthVehicleMaint->setOperationalStatus('Manutencao');
+        $healthVehicleMaint->setAssignedDepartment('Secretaria de Saude');
+        $em->persist($healthVehicleMaint);
+
+        $eduVehicle = new Vehicle();
+        $eduVehicle->setPlate('EDU3C03');
+        $eduVehicle->setModel('Onibus Escolar Sintetico');
+        $eduVehicle->setCapacity(40);
+        $eduVehicle->setOperationalStatus('Ativo');
+        $eduVehicle->setAssignedDepartment('Secretaria de Educacao');
+        $em->persist($eduVehicle);
+
+        $healthDriver = new Driver();
+        $healthDriver->setFullName('Motorista Saude Sintetico');
+        $healthDriver->setUsername('drv_tv_saude_'.bin2hex(random_bytes(3)));
+        $healthDriver->setCpf('90111111111');
+        $healthDriver->setCnh('CNH-TV-SAU-1');
+        $healthDriver->setCnhCategory('D');
+        $healthDriver->setCnhExpiryDate(new \DateTimeImmutable('2030-12-31'));
+        $healthDriver->setStatus('Ativo');
+        $healthDriver->setOrganization($healthOrg);
+        $em->persist($healthDriver);
+
+        $eduDriver = new Driver();
+        $eduDriver->setFullName('Motorista Educacao Sintetico');
+        $eduDriver->setUsername('drv_tv_edu_'.bin2hex(random_bytes(3)));
+        $eduDriver->setCpf('90222222222');
+        $eduDriver->setCnh('CNH-TV-EDU-1');
+        $eduDriver->setCnhCategory('D');
+        $eduDriver->setCnhExpiryDate(new \DateTimeImmutable('2030-12-31'));
+        $eduDriver->setStatus('Ativo');
+        $eduDriver->setOrganization($educationOrg);
+        $em->persist($eduDriver);
+
+        $healthSessionActive = new OperationalDriverSession($healthDriver, $healthVehicleActive, $healthOrg, null, null, $admin);
+        $eduSessionActive = new OperationalDriverSession($eduDriver, $eduVehicle, $educationOrg, null, null, $admin);
+        $em->persist($healthSessionActive);
+        $em->persist($eduSessionActive);
+
+        $healthBoard = new MonitoringBoard();
+        $healthBoard->setName('TV Operacional Saude');
+        $healthBoard->setSlug('tv-operacional-saude-'.bin2hex(random_bytes(3)));
+        $healthBoard->setModality(MonitoringBoard::MODALITY_TV_PANEL);
+        $healthBoard->setScopeType(MonitoringBoard::SCOPE_HEALTH);
+        $healthBoard->setScopeLabel('Secretaria de Saude');
+        $healthBoard->setRefreshSeconds(30);
+        $healthBoard->setTheme(MonitoringBoard::THEME_DARK);
+        $healthBoard->setIsActive(true);
+        $healthBoard->setCreatedBy($admin->getUserIdentifier());
+        $healthBoard->setUpdatedBy($admin->getUserIdentifier());
+        $healthBoard->setLayoutConfig([
+            ['widgetId' => 'fleet_operational_vehicles', 'title' => 'Frota Saude Ativa', 'span' => 1, 'position' => 1, 'scopeFilter' => ''],
+            ['widgetId' => 'fleet_vehicles_unavailable', 'title' => 'Frota Saude Manutencao', 'span' => 1, 'position' => 2, 'scopeFilter' => ''],
+            ['widgetId' => 'fleet_vehicles_in_use', 'title' => 'Veiculos em Uso', 'span' => 1, 'position' => 3, 'scopeFilter' => ''],
+            ['widgetId' => 'operational_sessions_active', 'title' => 'Viagens em Andamento', 'span' => 1, 'position' => 4, 'scopeFilter' => ''],
+            ['widgetId' => 'education_transport_requests', 'title' => 'Educacao Bloqueada', 'span' => 1, 'position' => 5, 'scopeFilter' => ''],
+        ]);
+        $em->persist($healthBoard);
+
+        $municipalBoard = new MonitoringBoard();
+        $municipalBoard->setName('TV Municipal Geral');
+        $municipalBoard->setSlug('tv-municipal-geral-'.bin2hex(random_bytes(3)));
+        $municipalBoard->setModality(MonitoringBoard::MODALITY_TV_PANEL);
+        $municipalBoard->setScopeType(MonitoringBoard::SCOPE_MUNICIPAL);
+        $municipalBoard->setScopeLabel('Municipal');
+        $municipalBoard->setRefreshSeconds(30);
+        $municipalBoard->setTheme(MonitoringBoard::THEME_LIGHT);
+        $municipalBoard->setIsActive(true);
+        $municipalBoard->setCreatedBy($admin->getUserIdentifier());
+        $municipalBoard->setUpdatedBy($admin->getUserIdentifier());
+        $municipalBoard->setLayoutConfig([
+            ['widgetId' => 'fleet_operational_vehicles', 'title' => 'Frota Municipal', 'span' => 1, 'position' => 1, 'scopeFilter' => ''],
+        ]);
+        $em->persist($municipalBoard);
+        $em->flush();
+
+        // 1. Authorized Health manager can read Health TV panel (HTML + JSON), strictly scoped to Health
+        $this->client->loginUser($healthManager);
+        $this->client->request('GET', '/pt_BR/admin/painel-monitoramento/'.$healthBoard->getId());
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('no-store'));
+        self::assertSelectorNotExists('#admin-settings-menu');
+        self::assertSelectorTextContains('h1', 'TV Operacional Saude');
+
+        $this->client->request('GET', '/pt_BR/admin/painel-monitoramento/'.$healthBoard->getId().'/dados');
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->client->getResponse()->headers->hasCacheControlDirective('no-store'));
+        $json = json_decode((string) $this->client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame(MonitoringBoard::SCOPE_HEALTH, $json['scopeType']);
+        $byId = [];
+        foreach ($json['widgets'] as $w) {
+            $byId[$w['widgetId']] = $w;
+        }
+        self::assertSame(1, $byId['fleet_operational_vehicles']['value']);
+        self::assertSame(1, $byId['fleet_vehicles_unavailable']['value']);
+        self::assertSame(1, $byId['fleet_vehicles_in_use']['value']);
+        self::assertSame(1, $byId['operational_sessions_active']['value']);
+        self::assertFalse($byId['education_transport_requests']['available']);
+        self::assertSame('—', $byId['education_transport_requests']['value']);
+
+        // Health manager cannot access non-Health board or admin CRUD
+        $this->client->request('GET', '/pt_BR/admin/painel-monitoramento/'.$municipalBoard->getId());
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/pt_BR/admin/painel-monitoramento/'.$municipalBoard->getId().'/dados');
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/pt_BR/admin/configuracoes/paineis');
+        self::assertResponseStatusCodeSame(403);
+
+        // 2. Education manager cannot access Health TV panel
+        $this->client->loginUser($eduManager);
+        $this->client->request('GET', '/pt_BR/admin/painel-monitoramento');
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/pt_BR/admin/painel-monitoramento/'.$healthBoard->getId().'/dados');
+        self::assertResponseStatusCodeSame(403);
+
+        // 3. Revoking the Health grant immediately blocks access
+        $freshEm = static::getContainer()->get(EntityManagerInterface::class);
+        $managedGrant = $freshEm->find(AuthorizationGrant::class, $healthGrant->getId());
+        $managedAdmin = static::getContainer()->get(UserRepository::class)->findOneByUsername('jane_admin');
+        self::assertInstanceOf(AuthorizationGrant::class, $managedGrant);
+        self::assertInstanceOf(User::class, $managedAdmin);
+        $managedGrant->revoke($managedAdmin, new \DateTimeImmutable('-1 second'));
+        $freshEm->flush();
+
+        $this->client->loginUser($healthManager);
+        $this->client->request('GET', '/pt_BR/admin/painel-monitoramento/'.$healthBoard->getId());
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/pt_BR/admin/painel-monitoramento/'.$healthBoard->getId().'/dados');
+        self::assertResponseStatusCodeSame(403);
     }
 }

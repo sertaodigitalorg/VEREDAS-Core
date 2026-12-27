@@ -18,6 +18,7 @@ class MonitoringBoard extends AbstractEducationEntity
     public const MODALITY_DASHBOARD = 'dashboard';
 
     public const SCOPE_MUNICIPAL = 'municipal';
+    public const SCOPE_HEALTH = 'health';
     public const SCOPE_OPERATOR = 'operator';
     public const SCOPE_UNIT = 'unit';
 

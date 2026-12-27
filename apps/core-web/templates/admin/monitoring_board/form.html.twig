@@ -65,6 +65,7 @@
                 <label class="form-label" for="board-scope-type">Tipo de escopo</label>
                 <select class="form-select" id="board-scope-type" name="scopeType">
                     <option value="municipal" {{ values.scopeType == 'municipal' ? 'selected' }}>Municipal</option>
+                    <option value="health" {{ values.scopeType == 'health' ? 'selected' }}>Saúde (setorial)</option>
                     <option value="operator" {{ values.scopeType == 'operator' ? 'selected' }}>Operador</option>
                     <option value="unit" {{ values.scopeType == 'unit' ? 'selected' }}>Unidade / Secretaria</option>
                 </select>
