@@ -115,18 +115,18 @@ final class DefaultControllerTest extends WebTestCase
     public static function getPublicUrls(): \Generator
     {
         yield ['/pt_BR'];
+        yield ['/en'];
         yield ['/pt_BR/blog/'];
         yield ['/pt_BR/login'];
     }
 
-    public function testRootRedirectsToLocalizedHome(): void
+    public function testRootUsesDefaultLocaleRegardlessOfBrowserLanguage(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $crawler = $client->request('GET', '/', server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
 
-        $this->assertResponseRedirects('/en', Response::HTTP_FOUND);
-        $client->followRedirect();
         $this->assertResponseIsSuccessful();
+        self::assertSame('pt-BR', $crawler->filter('html')->attr('lang'));
     }
 
     #[DataProvider('getFrameworkRoutes')]
