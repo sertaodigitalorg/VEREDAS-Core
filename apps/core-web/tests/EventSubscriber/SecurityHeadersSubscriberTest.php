@@ -62,5 +62,6 @@ final class SecurityHeadersSubscriberTest extends WebTestCase
         self::assertStringContainsString("frame-ancestors 'none'", $csp);
         self::assertStringContainsString("object-src 'none'", $csp);
         self::assertStringContainsString("manifest-src 'self'", $csp);
+        self::assertStringContainsString("script-src 'self' 'unsafe-inline' data:", $csp);
     }
 }
