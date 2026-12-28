@@ -40,6 +40,8 @@ Estrutura inicial do Core de Mobilidade Publica Inteligente.
 6. Acessar o backoffice interno em `http://localhost:8000/pt_BR/admin/post/`.
 7. Acessar o primeiro modulo funcional em `http://localhost:8000/pt_BR/modules/education`.
 
+A raiz `http://localhost:8000/` renderiza em `pt_BR` como locale padrão, independentemente do idioma preferido pelo navegador. Outros idiomas continuam disponíveis por rotas explícitas, como `/en`. O código de locale usado pelo Symfony é `pt_BR`; o atributo HTML correspondente é `pt-BR`.
+
 ### Bancos locais e configuração
 
 Os arquivos SQLite locais não fazem parte do código nem do contexto de build. Antes de atualizar uma cópia existente para uma revisão que retire os bancos do Git, preserve-os em local privado fora do checkout e confirme o backup: a troca de revisão pode remover arquivos anteriormente rastreados. Não substitua um banco existente por fixtures.
