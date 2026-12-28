@@ -4,7 +4,7 @@ Referência funcional derivada para a [issue #84](https://github.com/sertaodigit
 
 ## Acesso e escopo
 
-Em **Configurações → Layout**, selecione **Saúde** ou **Educação**. Gestor, Time Técnico Operacional e Administrador podem visualizar a prévia, publicar e restaurar cada módulo. Os demais perfis são bloqueados no servidor, inclusive ao acessar a rota diretamente.
+Em **Configurações**, na seção **Layout**, abra o card **Páginas públicas de Educação e Saúde** e selecione **Saúde** ou **Educação**. Gestor, Time Técnico Operacional e Administrador podem visualizar a prévia, publicar e restaurar cada módulo. Os demais perfis são bloqueados no servidor, inclusive ao acessar a rota diretamente.
 
 Cada módulo e idioma usa uma chave própria. Alterar Saúde não altera Educação. Novos módulos podem reutilizar o mesmo serviço, templates e editor, desde que sejam incluídos no catálogo estável do código.
 

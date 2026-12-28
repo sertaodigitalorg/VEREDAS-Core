@@ -1,0 +1,52 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block body_id 'admin_card_hub' %}
+
+{% block main %}
+    <div class="page-hero">
+        <p class="section-heading-eyebrow">{{ eyebrow }}</p>
+        <h1>{{ title }}</h1>
+        <p class="page-intro mb-0">{{ description }}</p>
+    </div>
+
+    {% for section in sections %}
+        {% if section.title is defined and section.title %}
+            <div class="section-heading">
+                <div>
+                    <h2>{{ section.title }}</h2>
+                    {% if section.description is defined and section.description %}
+                        <p class="section-heading-subtitle">{{ section.description }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="hero-grid mt-0">
+            {% for card in section.cards %}
+                <a class="hub-card-link" href="{{ card.url }}">
+                    <article class="feature-card hub-card">
+                        <div class="hub-card-icon">
+                            <twig:ux:icon name="{{ card.icon }}" />
+                        </div>
+                        <p class="section-heading-eyebrow">{{ card.status }}</p>
+                        <h3>{{ card.title }}</h3>
+                        <p class="page-intro">{{ card.description }}</p>
+                        <p class="hub-card-action mb-0">{{ card.action }} <twig:ux:icon name="tabler:arrow-right"/></p>
+                    </article>
+                </a>
+            {% endfor %}
+        </div>
+    {% endfor %}
+{% endblock %}
+
+{% block sidebar %}
+    <div class="sidebar-card">
+        <p class="sidebar-card-title">Como usar este hub</p>
+        <p>Cada card abre a ação disponível ou apresenta a estrutura prevista para um domínio ainda não implementado, sem simular um cadastro inexistente.</p>
+    </div>
+
+    <div class="sidebar-card">
+        <p class="sidebar-card-title">Estrutura de navegação</p>
+        <p>Use Gestão para contas, acessos e estrutura administrativa, Operacional para os cadastros compartilhados, Módulos para Educação e Saúde e Configurações para layout e administração do sistema.</p>
+    </div>
+{% endblock %}

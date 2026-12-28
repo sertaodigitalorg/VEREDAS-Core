@@ -23,14 +23,14 @@ a renderização da aplicação não pode depender do serviço remoto Iconify.
 ## Cadastro de gestores
 
 - No Portal do Gestor, selecione **Solicitar cadastro como gestor** e informe sua função.
-- No acesso interno do Core, abra **Gestor** para consultar a função informada e aprovar ou recusar a solicitação. Somente administradores podem decidir.
+- No acesso interno do Core, abra **Gestão → Solicitações de acesso → Solicitações de gestores** para consultar a função informada e aprovar ou recusar a solicitação. Somente administradores podem decidir por esse hub; o perfil Gestor mantém seu Painel do Gestor e as filas permitidas.
 - A aprovação cria uma conta com perfil de gestor. A pessoa pode então entrar no Portal do Gestor com a senha definida no cadastro.
 
 O Core identifica a origem do portal por `MANAGER_PWA_ORIGIN`. O esquema local adiciona a coluna `manager_request` à tabela de solicitações, com o valor padrão que preserva os cadastros de supervisores existentes.
 
 ## Conteúdo do mural público
 
-No Core, entre como administrador, gestor ou integrante do Time Técnico Operacional e abra **Configurações → Gestão de layout**. O editor inicial cobre o mural em português do Brasil. **Visualizar prévia** mantém as alterações na tela do editor. **Salvar e publicar** substitui os textos exibidos no mural. Todos os sete campos exigem texto simples dentro do limite exibido pelo formulário. Para retornar aos textos padrão, marque a confirmação e clique em **Restaurar e publicar**.
+No Core, entre como administrador, gestor ou integrante do Time Técnico Operacional, abra **Configurações** e, na seção **Layout**, o card **Mural de comunicados**. O editor inicial cobre o mural em português do Brasil. **Visualizar prévia** mantém as alterações na tela do editor. **Salvar e publicar** substitui os textos exibidos no mural. Todos os sete campos exigem texto simples dentro do limite exibido pelo formulário. Para retornar aos textos padrão, marque a confirmação e clique em **Restaurar e publicar**.
 
 Os textos iniciais ficam em `BlogPublicContent::FIELDS`. A tabela `public_content_revision` guarda cada publicação e restauração com página, idioma, usuário e horário. A restauração registra uma revisão sem conteúdo personalizado e preserva o histórico. A inicialização do Core cria a tabela pelo processo de atualização do esquema já usado na aplicação.
 
@@ -40,7 +40,7 @@ Consulte o [guia técnico do conteúdo institucional](../../docs/arquitetura/con
 
 ## Layout público de Saúde e Educação
 
-Em **Configurações → Layout**, use os editores independentes de **Saúde** e **Educação** para personalizar cabeçalho, imagem opcional, jornada, avisos, PWAs/canais, entradas relacionadas e caixas institucionais. A prévia não publica; publicar e restaurar criam revisões auditadas. Gestor, Time Técnico Operacional e Administrador são autorizados; o backend bloqueia os demais perfis.
+Em **Configurações**, na seção **Layout**, abra **Páginas públicas de Educação e Saúde** e use os editores independentes de **Saúde** e **Educação** para personalizar cabeçalho, imagem opcional, jornada, avisos, PWAs/canais, entradas relacionadas e caixas institucionais. A prévia não publica; publicar e restaurar criam revisões auditadas. Gestor, Time Técnico Operacional e Administrador são autorizados; o backend bloqueia os demais perfis.
 
 Consulte o [guia funcional das páginas de módulo](../../docs/modulos/gestao-layout-paginas-modulos.md) para os fluxos, critérios, ordens independentes e política de URLs públicas.
 
