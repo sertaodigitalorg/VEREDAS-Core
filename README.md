@@ -81,32 +81,38 @@ Na auditoria estática da issue VEREDAS #7, os três SQLite rastreados foram int
 
 ### Navegacao administrativa
 
-- **Gestao** oferece atalhos para usuarios internos, supervisores e solicitacoes de acesso de gestores e supervisores. As paginas e aprovacoes existentes mantem suas rotas.
-- **Operacional** abre os cadastros compartilhados anteriormente acessados por Base; alguns cards apresentam apenas estruturas previstas, sem CRUD implementado.
-- **Modulos** leva aos hubs de Educacao e Saude. **Configuracoes → Layout** agrupa os editores do Mural e do Hub de Módulos e, para administradores, os logos do motorista e do supervisor. Páginas públicas de Saúde/Educação e personalização do Login seguem nas issues #84 e #87.
-- Os editores do Mural e do Hub permanecem acessíveis a gestores e ao time tecnico operacional; os demais atalhos mencionados acima continuam restritos a administradores. A navegacao nao implementa autorizacao por orgao ou unidade, tratada na issue VEREDAS #17.
+- **Gestão** (`/pt_BR/admin/gestao`) é um hub de cards com Administradores, Gestores, Supervisores, Equipe operacional, Usuários internos, Solicitações de acesso, Órgãos e secretarias, Unidades administrativas e Cargos e funções. Gestores, Supervisores e Usuários internos reaproveitam os cadastros existentes; Solicitações de acesso abre as filas de gestores e supervisores; os demais itens ainda são estruturas previstas, sem CRUD simulado.
+- **Operacional** (`/pt_BR/admin/base-operacional`) mantém somente os cadastros compartilhados de veículos, motoristas, garagens e pátios, operadores e prestadores, motivos de ocorrência e endereços operacionais. Os cards redistribuídos para Gestão e Configurações não são duplicados aqui.
+- **Módulos** é um menu suspenso com somente **Educação** e **Saúde**.
+- **Configurações** (`/pt_BR/admin/configuracoes`) é um hub de cards. Em **Layout**, reúne Mural de comunicados, Hub de Módulos, Páginas públicas de Educação e Saúde e Login público; administradores também acessam Logo do motorista e Logo do supervisor. Em **Administração**, somente administradores acessam Identidade institucional, Perfis e permissões, Dispositivos Edge, Parâmetros do sistema, Integrações, Auditoria, Dashboard e painéis e Painel de Monitoramento. Perfis e permissões, Dispositivos Edge, Parâmetros do sistema, Integrações e Auditoria ainda são estruturas previstas.
+- O menu **Gestor** aparece somente para o perfil Gestor sem perfil Administrador e preserva o Painel do Gestor, os cadastros permitidos e as solicitações existentes. Para administradores, esses acessos ficam em **Gestão**, sem duplicidade no menu principal.
+- Ocultar um card ou item de menu não substitui a autorização no backend: destinos restritos continuam negados por URL direta. A navegação não implementa autorização por órgão ou unidade, tratada na issue VEREDAS #17.
 
 #### Matriz dos acessos administrativos existentes
 
-| Area | Administrador | Gestor / Time Tecnico Operacional | Supervisor / Usuario |
-| --- | --- | --- | --- |
-| Dashboard | Acesso | Redirecionado ao editor do mural | Negado |
-| Gestao, Operacional, Educacao, Saude, Comunicados, IA e logos | Acesso aos recursos existentes | Negado | Negado |
-| Editores do Mural e do Hub | Acesso | Acesso | Negado |
+| Area | Administrador | Gestor | Time Tecnico Operacional | Supervisor / Usuario |
+| --- | --- | --- | --- | --- |
+| Dashboard | Acesso | Redirecionado ao editor do mural | Redirecionado ao editor do mural | Negado |
+| Gestao, Operacional, Educacao, Saude, Comunicados e IA | Acesso aos recursos existentes | Negado | Negado | Negado |
+| Painel do Gestor e solicitacoes de gestores e supervisores | Acesso pelas rotas existentes, a partir de Gestao | Acesso | Negado | Negado |
+| Configuracoes > Layout: Mural, Hub de Modulos, paginas publicas e Login publico | Acesso | Acesso | Acesso | Negado |
+| Configuracoes > Administracao, logos e paineis de monitoramento | Acesso | Negado | Negado | Negado |
 
-O acesso ao menu nao altera as verificacoes do servidor. Em Comunicados, visualizacao, edicao e exclusao continuam restritas ao autor, inclusive entre administradores. Essa regra nao comprova acesso integral a todos os comunicados; qualquer mudanca depende de revisao de autorizacao e auditoria. As cinco estruturas previstas no hub nao sao funcionalidades de CRUD. As demais entradas da arvore oficial, autorizacao por escopo e auditoria seguem pendentes nas issues correspondentes.
+O acesso ao menu nao altera as verificacoes do servidor. Em Comunicados, visualizacao, edicao e exclusao continuam restritas ao autor, inclusive entre administradores. Essa regra nao comprova acesso integral a todos os comunicados; qualquer mudanca depende de revisao de autorizacao e auditoria. Os cards identificados como estrutura prevista nao sao funcionalidades de CRUD e nao simulam registros persistentes. Autorizacao por escopo, auditoria e as demais pendencias da arvore oficial seguem nas issues correspondentes.
 
 #### Inventario dos hubs existentes
 
-Os 26 cards abaixo usam as rotas anteriores, com o slug apos o endereco do hub. O controlador exige `ROLE_ADMIN` para os hubs e seus destinos; a permissao por orgao permanece pendente.
+Os hubs de Gestao, Operacional, Educacao e Saude exigem `ROLE_ADMIN`. O hub de Configuracoes exige `ROLE_INSTITUTIONAL_CONTENT_EDITOR`; os cards administrativos e de logos sao exibidos somente para administradores e tambem sao negados no backend aos demais perfis. A permissao por orgao permanece pendente. Nos itens abaixo, `*` identifica estrutura prevista.
 
 Os cards distinguem cadastros disponiveis de estruturas previstas. Estas ultimas apenas descrevem o dominio e nao permitem criar ou manter registros.
 
 Os cadastros persistentes oferecem visualizacao somente de leitura a partir da listagem, alem da edicao existente; senhas nao sao exibidas. A inativacao preserva o registro, mas nao substitui auditoria ou regras de vinculo ainda pendentes nas issues #17, #18, #19 e #20.
 
-- `/pt_BR/admin/base-operacional` (10): `veiculos`, `motoristas`, `monitores`, `dispositivos-edge`, `garagens-patios`, `operadores-prestadores`, `usuarios-internos`, `perfis-permissoes`, `motivos-ocorrencia`, `enderecos-operacionais`. Destes, dispositivos, garagens, perfis, motivos e enderecos apresentam estrutura prevista, nao CRUD persistente.
+- `/pt_BR/admin/gestao` (9): `administradores`*, `gestores`, `monitores` (Supervisores), `equipe-operacional`*, `usuarios-internos`, `solicitacoes-de-acesso`, `orgaos-secretarias`*, `unidades-administrativas`* e `cargos-funcoes`*. Gestores, Supervisores e Usuarios internos usam as rotas existentes em `/pt_BR/admin/base-operacional/{slug}`; Solicitacoes de acesso abre `/pt_BR/admin/gestao/solicitacoes-de-acesso`, com as filas existentes de gestores e supervisores.
+- `/pt_BR/admin/base-operacional` (6): `veiculos`, `motoristas`, `garagens-patios`*, `operadores-prestadores`, `motivos-ocorrencia`* e `enderecos-operacionais`*.
 - `/pt_BR/admin/education` (11): `alunos`, `responsaveis`, `matriculas`, `escolas`, `turmas`, `turnos`, `calendario-letivo`, `linhas-escolares`, `paradas-escolares`, `vinculos-transporte`, `solicitacoes`.
 - `/pt_BR/admin/health` (5): `pacientes`, `profissionais-saude`, `unidades-saude`, `agendamentos`, `transporte-sanitario`.
+- `/pt_BR/admin/configuracoes`: em Layout, Mural de comunicados, Hub de Modulos, Paginas publicas de Educacao e Saude, Login publico e, para administradores, Logo do motorista e Logo do supervisor; em Administracao, somente para administradores, Identidade institucional, `perfis-permissoes`*, `dispositivos-edge`*, `parametros-sistema`*, `integracoes`*, `auditoria`*, Dashboard e paineis e Painel de Monitoramento.
 
 ### Configuração das logos de login
 

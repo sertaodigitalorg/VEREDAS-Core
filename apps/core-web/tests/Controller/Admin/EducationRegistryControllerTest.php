@@ -58,18 +58,36 @@ final class EducationRegistryControllerTest extends WebTestCase
         foreach (['Dashboard', 'Módulos', 'Comunicados', 'IA', 'Configurações'] as $label) {
             self::assertContains($label, $menu);
         }
-        self::assertContains('Gestor', $menu);
+        self::assertNotContains('Gestor', $menu);
         self::assertNotContains('Base', $menu);
         self::assertNotContains('Cadastros', $menu);
+        self::assertSelectorExists('a#admin-management-menu[href="/pt_BR/admin/gestao"]');
+        self::assertSelectorExists('a#admin-settings-menu[href="/pt_BR/admin/configuracoes"]');
+        self::assertSelectorExists('button#admin-modules-menu[data-bs-toggle="dropdown"]');
         foreach ([
-            '/pt_BR/admin/base-operacional/usuarios-internos',
+            '/pt_BR/admin/gestao/estrutura/administradores',
+            '/pt_BR/admin/base-operacional/gestores',
             '/pt_BR/admin/base-operacional/monitores',
+            '/pt_BR/admin/gestao/estrutura/equipe-operacional',
+            '/pt_BR/admin/base-operacional/usuarios-internos',
+            '/pt_BR/admin/gestao/solicitacoes-de-acesso',
+            '/pt_BR/admin/gestao/estrutura/orgaos-secretarias',
+            '/pt_BR/admin/gestao/estrutura/unidades-administrativas',
+            '/pt_BR/admin/gestao/estrutura/cargos-funcoes',
+        ] as $url) {
+            $management = $this->client->request('GET', '/pt_BR/admin/gestao');
+            self::assertResponseIsSuccessful();
+            $this->client->click($management->filter('a.hub-card-link[href="'.$url.'"]')->link());
+            self::assertResponseIsSuccessful($url);
+        }
+        foreach ([
             '/pt_BR/admin/supervisor-registrations/gestor',
             '/pt_BR/admin/supervisor-registrations',
         ] as $url) {
-            $dashboard = $this->client->request('GET', '/pt_BR/admin/dashboard');
-            $this->client->click($dashboard->filter('[aria-labelledby="admin-management-menu"] a[href="'.$url.'"]')->link());
+            $accessRequests = $this->client->request('GET', '/pt_BR/admin/gestao/solicitacoes-de-acesso');
             self::assertResponseIsSuccessful();
+            $this->client->click($accessRequests->filter('a.hub-card-link[href="'.$url.'"]')->link());
+            self::assertResponseIsSuccessful($url);
         }
 
         $this->client->request('GET', '/pt_BR/admin/dashboard');
@@ -85,21 +103,37 @@ final class EducationRegistryControllerTest extends WebTestCase
         }
         $this->client->request('GET', '/pt_BR/admin/post/new');
         self::assertResponseIsSuccessful();
-        foreach (['driver', 'supervisor'] as $profile) {
-            $this->client->request('GET', '/pt_BR/admin/dashboard');
-            $url = '/pt_BR/admin/'.$profile.'-login-branding';
-            self::assertSelectorExists('[aria-labelledby="admin-settings-menu"] a[href="'.$url.'"]');
-            $this->client->request('GET', $url);
+        foreach ([
+            '/pt_BR/admin/layout/mural',
+            '/pt_BR/admin/layout/hub',
+            '/pt_BR/admin/layout/login',
+            '/pt_BR/admin/driver-login-branding',
+            '/pt_BR/admin/supervisor-login-branding',
+            '/pt_BR/admin/settings/institutional',
+            '/pt_BR/admin/base-operacional/perfis-permissoes',
+            '/pt_BR/admin/base-operacional/dispositivos-edge',
+            '/pt_BR/admin/configuracoes/estrutura/parametros-sistema',
+            '/pt_BR/admin/configuracoes/estrutura/integracoes',
+            '/pt_BR/admin/configuracoes/estrutura/auditoria',
+            '/pt_BR/admin/configuracoes/paineis',
+            '/pt_BR/admin/painel-monitoramento',
+        ] as $url) {
+            $settings = $this->client->request('GET', '/pt_BR/admin/configuracoes');
             self::assertResponseIsSuccessful();
+            $this->client->click($settings->filter('a.hub-card-link[href="'.$url.'"]')->link());
+            self::assertResponseIsSuccessful($url);
         }
+        $settings = $this->client->request('GET', '/pt_BR/admin/configuracoes');
+        $this->client->click($settings->filter('a.hub-card-link[href^="/pt_BR/admin/layout/modulos"]')->link());
+        self::assertResponseIsSuccessful();
     }
 
     public function testExistingHubCardsKeepWorking(): void
     {
         foreach ([
             '/pt_BR/admin/base-operacional' => [
-                'veiculos', 'motoristas', 'monitores', 'dispositivos-edge', 'garagens-patios',
-                'operadores-prestadores', 'usuarios-internos', 'perfis-permissoes', 'motivos-ocorrencia', 'enderecos-operacionais', 'gestores',
+                'veiculos', 'motoristas', 'garagens-patios',
+                'operadores-prestadores', 'motivos-ocorrencia', 'enderecos-operacionais',
             ],
             '/pt_BR/admin/education' => [
                 'alunos', 'responsaveis', 'matriculas', 'escolas', 'turmas', 'turnos', 'calendario-letivo',
@@ -127,14 +161,38 @@ final class EducationRegistryControllerTest extends WebTestCase
     {
         $hub = $this->client->request('GET', '/pt_BR/admin/base-operacional');
         self::assertResponseIsSuccessful();
-        foreach (['veiculos', 'motoristas', 'monitores', 'operadores-prestadores', 'usuarios-internos'] as $slug) {
+        foreach (['veiculos', 'motoristas', 'operadores-prestadores'] as $slug) {
             $card = $hub->filter('a.hub-card-link[href="/pt_BR/admin/base-operacional/'.$slug.'"]');
             self::assertStringContainsString('Cadastro disponivel', $card->text());
         }
-        foreach (['dispositivos-edge', 'garagens-patios', 'perfis-permissoes', 'motivos-ocorrencia', 'enderecos-operacionais'] as $slug) {
+        foreach (['garagens-patios', 'motivos-ocorrencia', 'enderecos-operacionais'] as $slug) {
             $card = $hub->filter('a.hub-card-link[href="/pt_BR/admin/base-operacional/'.$slug.'"]');
             self::assertStringContainsString('Estrutura prevista', $card->text());
         }
+        foreach (['monitores', 'gestores', 'usuarios-internos', 'perfis-permissoes', 'dispositivos-edge'] as $slug) {
+            self::assertSelectorNotExists('a.hub-card-link[href="/pt_BR/admin/base-operacional/'.$slug.'"]');
+        }
+        $managementHub = $this->client->request('GET', '/pt_BR/admin/gestao');
+        self::assertResponseIsSuccessful();
+        foreach (['gestores', 'monitores', 'usuarios-internos'] as $slug) {
+            $card = $managementHub->filter('a.hub-card-link[href="/pt_BR/admin/base-operacional/'.$slug.'"]');
+            self::assertStringContainsString('Cadastro disponível', $card->text());
+        }
+        foreach (['administradores', 'equipe-operacional', 'orgaos-secretarias', 'unidades-administrativas', 'cargos-funcoes'] as $slug) {
+            $card = $managementHub->filter('a.hub-card-link[href="/pt_BR/admin/gestao/estrutura/'.$slug.'"]');
+            self::assertStringContainsString('Estrutura prevista', $card->text());
+        }
+        $settingsHub = $this->client->request('GET', '/pt_BR/admin/configuracoes');
+        self::assertResponseIsSuccessful();
+        foreach (['perfis-permissoes', 'dispositivos-edge'] as $slug) {
+            $card = $settingsHub->filter('a.hub-card-link[href="/pt_BR/admin/base-operacional/'.$slug.'"]');
+            self::assertStringContainsString('Estrutura prevista', $card->text());
+        }
+        foreach (['parametros-sistema', 'integracoes', 'auditoria'] as $slug) {
+            $card = $settingsHub->filter('a.hub-card-link[href="/pt_BR/admin/configuracoes/estrutura/'.$slug.'"]');
+            self::assertStringContainsString('Estrutura prevista', $card->text());
+        }
+        $hub = $this->client->request('GET', '/pt_BR/admin/base-operacional');
 
         $this->client->click($hub->filter('a.hub-card-link[href="/pt_BR/admin/base-operacional/garagens-patios"]')->link());
         self::assertResponseIsSuccessful();
@@ -187,6 +245,23 @@ final class EducationRegistryControllerTest extends WebTestCase
                     self::assertResponseStatusCodeSame(403);
                 }
             }
+        }
+        foreach ([
+            '/pt_BR/admin/gestao',
+            '/pt_BR/admin/gestao/solicitacoes-de-acesso',
+            '/pt_BR/admin/gestao/estrutura/administradores',
+            '/pt_BR/admin/configuracoes/estrutura/auditoria',
+        ] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseStatusCodeSame(403);
+        }
+        $this->client->request('GET', '/pt_BR/admin/configuracoes');
+        if (User::ROLE_MANAGER === $role || User::ROLE_OPERATIONS_TECHNICIAN === $role) {
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('a.hub-card-link[href="/pt_BR/admin/layout/mural"]');
+            self::assertSelectorNotExists('a.hub-card-link[href="/pt_BR/admin/driver-login-branding"], a.hub-card-link[href="/pt_BR/admin/settings/institutional"], a.hub-card-link[href="/pt_BR/admin/base-operacional/perfis-permissoes"]');
+        } else {
+            self::assertResponseStatusCodeSame(403);
         }
         foreach (['/pt_BR/admin/supervisor-registrations', '/pt_BR/admin/supervisor-registrations/gestor'] as $url) {
             $this->client->request('GET', $url);

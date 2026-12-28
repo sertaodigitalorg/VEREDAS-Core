@@ -88,11 +88,14 @@ final class BlogPublicContentTest extends WebTestCase
         $client->loginUser($editor);
         $client->request('GET', '/pt_BR/admin/layout/mural');
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[aria-labelledby="admin-settings-menu"] a[href="/pt_BR/admin/layout/mural"]');
+        self::assertSelectorExists('a#admin-settings-menu[href="/pt_BR/admin/configuracoes"]');
         $crawler = $client->getCrawler();
-        $client->click($crawler->selectLink('Hub de Módulos')->link());
+        $settings = $client->click($crawler->filter('#admin-settings-menu')->link());
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[aria-labelledby="admin-settings-menu"] a[href="/pt_BR/admin/layout/hub"][aria-current="page"]');
+        self::assertSelectorExists('a.hub-card-link[href="/pt_BR/admin/layout/mural"]');
+        $client->click($settings->filter('a.hub-card-link[href="/pt_BR/admin/layout/hub"]')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a#admin-settings-menu.active[href="/pt_BR/admin/configuracoes"]');
         $client->request('GET', '/pt_BR/admin/layout/mural');
         if (User::ROLE_ADMIN !== $role) {
             self::assertSelectorNotExists('#admin-management-menu, #admin-modules-menu, a.nav-link[href="/pt_BR/admin/base-operacional"], a.nav-link[href="/pt_BR/admin/post/"], a.nav-link[href="/pt_BR/admin/ai/"]');
@@ -106,10 +109,12 @@ final class BlogPublicContentTest extends WebTestCase
 
         foreach (['driver', 'supervisor'] as $profile) {
             $url = '/pt_BR/admin/'.$profile.'-login-branding';
+            $client->request('GET', '/pt_BR/admin/configuracoes');
+            self::assertResponseIsSuccessful();
             if (User::ROLE_ADMIN === $role) {
-                self::assertSelectorExists('[aria-labelledby="admin-settings-menu"] a[href="'.$url.'"]');
+                self::assertSelectorExists('a.hub-card-link[href="'.$url.'"]');
             } else {
-                self::assertSelectorNotExists('[aria-labelledby="admin-settings-menu"] a[href="'.$url.'"]');
+                self::assertSelectorNotExists('a.hub-card-link[href="'.$url.'"]');
             }
             $client->request('GET', $url);
             self::assertResponseStatusCodeSame(User::ROLE_ADMIN === $role ? 200 : 403);
@@ -199,8 +204,7 @@ final class BlogPublicContentTest extends WebTestCase
 
         $crawler = $client->request('GET', $adminPage);
         self::assertSelectorTextContains('#admin-settings-menu', 'Configurações');
-        self::assertSelectorTextContains('[aria-labelledby="admin-settings-menu"] a[aria-current="page"]', 'Gestão de layout');
-        self::assertSame($adminPage, $crawler->selectLink('Gestão de layout — Mural')->attr('href'));
+        self::assertSelectorExists('a#admin-settings-menu.active[href="/pt_BR/admin/configuracoes"]');
         $token = $crawler->filter('input[name="_token"]')->first()->attr('value');
         $fields = array_map(static fn (array $field): string => $field[2], BlogPublicContent::FIELDS);
         $fields['title'] = 'Mural sintético';

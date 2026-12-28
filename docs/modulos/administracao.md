@@ -13,17 +13,19 @@ Especializar o Core para frota administrativa, viagens institucionais e uso inte
 
 ## Navegação do painel administrativo
 
-- **Dashboard** abre a visão inicial. Em **Gestão**, abra usuários internos, supervisores ou as solicitações de gestores e supervisores. Use a tela da solicitação para consultar e registrar a aprovação no fluxo existente.
-- **Operacional** concentra os atalhos para frota, motoristas, operadores e cadastros compartilhados. Os cards identificados como **Estrutura prevista** descrevem funcionalidades em planejamento.
-- **Módulos** reúne os hubs de **Saúde** e **Educação**, com os cadastros próprios de cada área.
-- Em **Configurações → Layout**, abra o **Mural** ou o **Hub de Módulos**. Gestores e Time Técnico Operacional têm acesso a esses editores. Administradores também podem abrir os editores de logo do motorista e do supervisor.
+- **Dashboard** abre a visão inicial.
+- **Gestão** abre um hub de cards com Administradores, Gestores, Supervisores, Equipe operacional, Usuários internos, Solicitações de acesso, Órgãos e secretarias, Unidades administrativas e Cargos e funções. Use **Solicitações de acesso** para abrir as filas de gestores e supervisores e registrar a aprovação no fluxo existente. Cards identificados como **Estrutura prevista** ainda não têm cadastro próprio.
+- **Operacional** concentra somente veículos, motoristas, garagens e pátios, operadores e prestadores, motivos de ocorrência e endereços operacionais. Os cards identificados como **Estrutura prevista** descrevem funcionalidades em planejamento.
+- **Módulos** é um menu suspenso com somente **Educação** e **Saúde**, cada um com os cadastros próprios da área.
+- **Configurações** abre um hub de cards. Na seção **Layout**, abra **Mural de comunicados**, **Hub de Módulos**, **Páginas públicas de Educação e Saúde** ou **Login público**. Gestores e Time Técnico Operacional têm acesso a esses editores. Administradores também acessam **Logo do motorista**, **Logo do supervisor** e a seção **Administração**, com Identidade institucional, Perfis e permissões, Dispositivos Edge, Parâmetros do sistema, Integrações, Auditoria, Dashboard e painéis e Painel de Monitoramento.
+- O menu **Gestor** aparece somente para o perfil Gestor sem perfil Administrador. Para administradores, os acessos correspondentes ficam em **Gestão**, sem duplicidade.
 - Nas listagens de cadastros disponíveis, use os filtros, a paginação e a visualização do registro antes de editar ou inativar. Os campos de senha ficam fora da visualização.
 
-O [inventário e a matriz de acesso](../../README.md#navegacao-administrativa) detalham os destinos existentes. O escopo por órgão depende da [issue #17](https://github.com/sertaodigitalorg/VEREDAS/issues/17). Os editores de Saúde e Educação também ficam em Configurações → Layout.
+O [inventário e a matriz de acesso](../../README.md#navegacao-administrativa) detalham os destinos existentes. O escopo por órgão depende da [issue #17](https://github.com/sertaodigitalorg/VEREDAS/issues/17). Ocultar um card não substitui a permissão no servidor: destinos restritos continuam negados por URL direta.
 
 ## Personalizar o login público
 
-Em **Configurações → Layout**, abra **Login público** com um perfil autorizado. Selecione o idioma, escolha o logo padrão ou envie uma imagem municipal e informe o texto alternativo. Edite ou oculte o bloco lateral. Use **Prévia** para conferir a página, publique quando estiver pronta ou restaure os padrões. Consulte o histórico do editor para identificar alterações.
+Em **Configurações**, na seção **Layout**, abra **Login público** com um perfil autorizado. Selecione o idioma, escolha o logo padrão ou envie uma imagem municipal e informe o texto alternativo. Edite ou oculte o bloco lateral. Use **Prévia** para conferir a página, publique quando estiver pronta ou restaure os padrões. Consulte o histórico do editor para identificar alterações.
 
 O login público mantém o formulário de autenticação e o manifesto administrativo. Use uma conta individual autorizada para acessar o painel. Em homologação e produção, o responsável pelo ambiente deve inventariar as contas de demonstração que possam ter sido provisionadas em versões anteriores, revisar a necessidade de cada conta e registrar a desativação ou rotação aplicável sem divulgar credenciais.
 
@@ -31,7 +33,7 @@ O login público mantém o formulário de autenticação e o manifesto administr
 
 ## Dashboard e painéis de monitoramento
 
-Em **Configurações → Dashboard e painéis**, administradores podem cadastrar e manter layouts de Dashboard e painéis de TV. A TV usa endereço autenticado de leitura, tem botão **Tela cheia** e mostra indicadores agregados. A edição de uma configuração não muda as outras modalidades.
+Em **Configurações**, na seção **Administração**, abra **Dashboard e painéis** para cadastrar e manter layouts de Dashboard e painéis de TV. A TV usa endereço autenticado de leitura, tem botão **Tela cheia** e mostra indicadores agregados. A edição de uma configuração não muda as outras modalidades.
 
 O escopo municipal usa os indicadores disponíveis no catálogo. Configurações de unidade ou operador podem ser mantidas. A prévia, a TV e o Dashboard mostram **Dados indisponíveis para este escopo** até que o Core possa aplicar os vínculos e filtrar as consultas com as regras da [issue #17](https://github.com/sertaodigitalorg/VEREDAS/issues/17). O nome do escopo é uma identificação da configuração. O acesso à administração continua restrito aos perfis autorizados no Core.
 

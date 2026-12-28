@@ -6,7 +6,7 @@ Referência funcional derivada para revisão da [issue #82](https://github.com/s
 
 | Perfil | Acesso |
 | --- | --- |
-| Gestor | Abre **Configurações → Gestão de layout**, edita, visualiza a prévia, publica e restaura os textos. |
+| Gestor | Abre **Configurações** e, na seção **Layout**, o card **Mural de comunicados**; edita, visualiza a prévia, publica e restaura os textos. |
 | Time Técnico Operacional | Usa o mesmo menu e tem as mesmas ações no editor do mural. |
 | Administrador | Mantém acesso às ações do editor e à navegação administrativa. |
 | Demais usuários | Podem consultar o mural público. O editor fica restrito aos perfis acima. |
@@ -25,7 +25,7 @@ O editor identifica a página como **Mural de comunicados**, em português do Br
 
 ### Editar, visualizar e publicar
 
-1. Entre no Core com um perfil autorizado e abra **Configurações → Gestão de layout**.
+1. Entre no Core com um perfil autorizado, abra **Configurações** e, na seção **Layout**, o card **Mural de comunicados**.
 2. Revise os sete campos do mural e edite os textos desejados.
 3. Clique em **Visualizar prévia**. Confira a aparência e o conteúdo proposto. O mural público continua apresentando a versão publicada.
 4. Clique em **Salvar e publicar**. Verifique a confirmação no editor e abra o mural público para conferir os textos gravados.
@@ -41,7 +41,7 @@ O editor identifica a página como **Mural de comunicados**, em português do Br
 
 | Cenário | Resultado esperado |
 | --- | --- |
-| Acesso com Gestor ou Time Técnico Operacional | O menu **Configurações** contém **Gestão de layout**, e o editor permite as quatro ações de conteúdo. |
+| Acesso com Gestor ou Time Técnico Operacional | O hub **Configurações**, na seção **Layout**, contém o card **Mural de comunicados**, e o editor permite as quatro ações de conteúdo. |
 | Acesso de usuário comum | O editor e suas ações diretas permanecem bloqueados. |
 | Primeira visita sem personalização | A página mostra os textos padrão com acentuação de pt_BR e segue acessível a visitantes. |
 | Prévia e publicação | A prévia fica no editor. Salvar reflete no mural público, sem nova publicação de código. |

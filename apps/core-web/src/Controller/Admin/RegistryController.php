@@ -69,12 +69,18 @@ final class RegistryController extends AbstractController
     #[IsGranted(User::ROLE_ADMIN)]
     public function operationsHub(): Response
     {
+        $movedToManagementOrSettings = ['monitores', 'gestores', 'usuarios-internos', 'perfis-permissoes', 'dispositivos-edge'];
+        $registries = array_values(array_filter(
+            $this->catalog->shared(),
+            static fn (array $registry): bool => !\in_array($registry['slug'], $movedToManagementOrSettings, true),
+        ));
+
         return $this->renderHub(
             'Operacional',
             'Cadastros e atalhos compartilhados entre educacao e demais modulos do VEREDAS Core.',
             'Cadastros comuns',
             'admin_operations_registry',
-            $this->catalog->shared(),
+            $registries,
         );
     }
 
@@ -218,10 +224,12 @@ final class RegistryController extends AbstractController
         $registry = $this->findSharedRegistry($slug);
 
         if (!isset($registry['entity'])) {
+            [$hubTitle, $hubRoute] = $this->hubForSharedSlug($slug);
+
             return $this->renderResource(
                 $registry,
-                'Operacional',
-                'admin_operations_hub',
+                $hubTitle,
+                $hubRoute,
             );
         }
 
@@ -245,7 +253,7 @@ final class RegistryController extends AbstractController
             'showRoute' => 'admin_operations_registry_show',
             'editRoute' => 'admin_operations_registry_edit',
             'inactivateRoute' => 'admin_operations_registry_inactivate',
-            'hubRoute' => $this->isGranted(User::ROLE_ADMIN) ? 'admin_operations_hub' : 'admin_manager_hub',
+            'hubRoute' => $this->hubForSharedSlug($slug)[1],
             'inactivateTokenPrefix' => 'operations_inactivate',
         ]);
     }
@@ -652,8 +660,21 @@ final class RegistryController extends AbstractController
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{string, string}
      */
+    private function hubForSharedSlug(string $slug): array
+    {
+        if (!$this->isGranted(User::ROLE_ADMIN)) {
+            return ['Painel do Gestor', 'admin_manager_hub'];
+        }
+
+        return match ($slug) {
+            'monitores', 'gestores', 'usuarios-internos' => ['Gestão', 'admin_management_hub'],
+            'perfis-permissoes', 'dispositivos-edge' => ['Configurações', 'admin_settings_hub'],
+            default => ['Operacional', 'admin_operations_hub'],
+        };
+    }
+
     private function assertOperationsAccess(string $slug): void
     {
         if ($this->isGranted(User::ROLE_ADMIN)) {
