@@ -165,7 +165,7 @@ final class OperationalDriverSessionManagerTest extends KernelTestCase
             self::assertStringContainsString('categoria', mb_strtolower($exception->getMessage()));
         }
         $this->driver->setCnhCategory('D');
-        $this->driver->setCnhExpiryDate(new \DateTimeImmutable('-1 day'));
+        $this->driver->setCnhExpiryDate(new \DateTimeImmutable('-2 days'));
         $this->entityManager->flush();
         $this->expectException(\DomainException::class);
         $this->expectExceptionMessage('CNH está vencida');
