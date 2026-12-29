@@ -92,7 +92,7 @@ final class SyncEnvelopeValidator
         }
 
         try {
-            $occurredAt = new \DateTimeImmutable($payload['occurredAt']);
+            $occurredAt = (new \DateTimeImmutable($payload['occurredAt']))->setTimezone(new \DateTimeZone('UTC'));
         } catch (\Exception) {
             return ['error' => 'Campo occurredAt invalido. Utilize um valor date-time ISO 8601.'];
         }
@@ -166,6 +166,11 @@ final class SyncEnvelopeValidator
 
     public function fingerprintEntity(SyncEvent $event): string
     {
+        $storedHash = $event->getContentHash();
+        if (null !== $storedHash && '' !== $storedHash) {
+            return $storedHash;
+        }
+
         return $this->computeHash(
             $event->getEventId(),
             $event->getEventName(),
@@ -184,6 +189,10 @@ final class SyncEnvelopeValidator
      */
     public function fingerprintRow(array $row): string
     {
+        if (isset($row['content_hash']) && \is_string($row['content_hash']) && '' !== $row['content_hash']) {
+            return $row['content_hash'];
+        }
+
         $payload = \is_string($row['payload'] ?? null)
             ? (json_decode($row['payload'], true) ?? [])
             : (\is_array($row['payload'] ?? null) ? $row['payload'] : []);
@@ -195,7 +204,7 @@ final class SyncEnvelopeValidator
             (string) ($row['event_id'] ?? ''),
             (string) ($row['event_name'] ?? ''),
             (string) ($row['edge_id'] ?? ''),
-            new \DateTimeImmutable((string) ($row['occurred_at'] ?? 'now')),
+            new \DateTimeImmutable((string) ($row['occurred_at'] ?? 'now'), new \DateTimeZone('UTC')),
             isset($row['aggregate_type']) ? (string) $row['aggregate_type'] : null,
             isset($row['aggregate_id']) ? (string) $row['aggregate_id'] : null,
             isset($row['trace_id']) ? (string) $row['trace_id'] : null,

@@ -124,6 +124,8 @@ As páginas administrativas `/pt_BR/admin/driver-login-branding` e `/pt_BR/admin
 
 O Core inclui o Doctrine Migrations para novas migrações em `apps/core-web/migrations`, configuradas como uma única transação quando o banco suportar. Este suporte **não executa migrações automaticamente** nem modifica o fluxo atual de publicação.
 
+- **Idempotência de `sync_event` entre fusos (`#166`):** novos eventos gravam `content_hash` canônico (SHA-256 em UTC) na coluna não destrutiva `sync_event.content_hash` (`Version20261229000000`), garantindo idempotência independente do fuso do PHP (`America/Sao_Paulo`) e do PostgreSQL (`UTC`). Registros históricos anteriores (`content_hash IS NULL`) são preservados sem conversão automática de `occurred_at`; eventual conciliação de timestamps legados depende de avaliação explícita.
+
 O SQL histórico do portal do gestor foi aplicado separadamente na homologação e não está registrado como uma migration Doctrine. A adoção em um banco existente exige procedimento de baseline revisado: confirmar a versão e o esquema existente, validar backup e restauração isolada e obter autorização antes de inicializar os metadados. Não reaplique o SQL histórico nem marque migrações como executadas apenas para contornar uma divergência.
 
 Para validar a integração com PostgreSQL sintético, instale as dependências do Core e execute `bash tests/test-doctrine-migrations.sh` no WSL. O teste requer Docker, a imagem local `postgres:16` e uma imagem PHP com as extensões do Core, indicada por `CORE_MIGRATIONS_TEST_IMAGE` (padrão `veredas-core-ci:local`); não usa o banco da stack.
