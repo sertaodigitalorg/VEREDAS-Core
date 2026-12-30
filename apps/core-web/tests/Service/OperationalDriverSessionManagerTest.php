@@ -156,20 +156,24 @@ final class OperationalDriverSessionManagerTest extends KernelTestCase
     public function testCnhCategoryAndDateBlockOpening(): void
     {
         $this->grants->grant($this->author, $this->home, 'driver_create', 'education', 'driver', $this->author);
+        // UTC has already advanced to the next day, but the operation date has not.
+        $at = new \DateTimeImmutable('2030-01-16T02:30:00+00:00');
+        $operationDate = $at->setTimezone(new \DateTimeZone('America/Sao_Paulo'))->setTime(0, 0);
+        $this->driver->setCnhExpiryDate($operationDate);
         $this->driver->setCnhCategory('B');
         $this->entityManager->flush();
         try {
-            $this->manager->open($this->driver, $this->vehicle);
+            $this->manager->open($this->driver, $this->vehicle, $at);
             self::fail('Categoria incompatível deveria falhar.');
         } catch (\DomainException $exception) {
             self::assertStringContainsString('categoria', mb_strtolower($exception->getMessage()));
         }
         $this->driver->setCnhCategory('D');
-        $this->driver->setCnhExpiryDate(new \DateTimeImmutable('-1 day'));
+        $this->driver->setCnhExpiryDate($operationDate->modify('-1 day'));
         $this->entityManager->flush();
         $this->expectException(\DomainException::class);
         $this->expectExceptionMessage('CNH está vencida');
-        $this->manager->open($this->driver, $this->vehicle);
+        $this->manager->open($this->driver, $this->vehicle, $at);
     }
 
     public function testDriverAndVehicleActiveSessionConflicts(): void
