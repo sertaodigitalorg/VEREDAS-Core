@@ -6,6 +6,7 @@ use App\Api\Controller\SyncController;
 use App\Api\Security\ApiCorsPolicy;
 use App\Api\Security\EdgeDeviceAuthenticator;
 use App\Api\Sync\SyncEnvelopeValidator;
+use App\Entity\SyncEvent;
 use App\Entity\User;
 use App\Repository\SyncEventRepository;
 use Doctrine\DBAL\Connection;
@@ -305,7 +306,23 @@ final class SyncControllerTest extends WebTestCase
             ], json_encode($differentInstant, \JSON_THROW_ON_ERROR));
             self::assertResponseStatusCodeSame(409);
 
-            // 5. Concurrent race under America/Sao_Paulo with persisted content_hash -> 200 duplicate
+            // 5. Event log preserves the canonical UTC instant for new events
+            $admin = $this->createUser(User::ROLE_ADMIN);
+            $client->loginUser($admin);
+            $client->request('GET', '/api/v1/sync/events?limit=20');
+            self::assertResponseStatusCodeSame(200);
+            $events = json_decode((string) $client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+            $loggedEvent = null;
+            foreach ($events['items'] as $item) {
+                if (($item['eventId'] ?? null) === $eventId) {
+                    $loggedEvent = $item;
+                    break;
+                }
+            }
+            self::assertNotNull($loggedEvent);
+            self::assertSame('2026-12-18T18:00:00+00:00', $loggedEvent['occurredAt']);
+
+            // 6. Concurrent race under America/Sao_Paulo with persisted content_hash -> 200 duplicate
             $validator = new SyncEnvelopeValidator();
             $validated = $validator->validate($envelope);
             $raceRequest = Request::create('/api/v1/sync', 'POST', [], [], [], [
@@ -345,6 +362,16 @@ final class SyncControllerTest extends WebTestCase
                 $conn,
             );
             self::assertSame(200, $raceRes->getStatusCode());
+
+            // 7. Legacy rows without content_hash use the documented UTC fallback consistently
+            $legacyEvent = new SyncEvent();
+            $legacyEvent->setEventId($eventId);
+            $legacyEvent->setEventName('passageiro_confirmado');
+            $legacyEvent->setEdgeId('veiculo-sintetico-01');
+            $legacyEvent->setPayload(['passageiroId' => 101, 'rotaId' => 4]);
+            $legacyEvent->setOccurredAt(new \DateTimeImmutable('2026-12-18 18:00:00', new \DateTimeZone('America/Sao_Paulo')));
+            $legacyEvent->setReceivedAt(new \DateTimeImmutable('2026-12-18 18:00:01', new \DateTimeZone('America/Sao_Paulo')));
+            self::assertSame($validated['contentHash'], $validator->fingerprintEntity($legacyEvent));
         } finally {
             date_default_timezone_set($previousTz);
         }

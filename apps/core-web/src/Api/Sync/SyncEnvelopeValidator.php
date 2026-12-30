@@ -171,11 +171,19 @@ final class SyncEnvelopeValidator
             return $storedHash;
         }
 
+        // Legacy rows have no content_hash and occurred_at has no timezone.
+        // Reinterpret its wall-clock value as UTC, matching fingerprintRow(),
+        // without converting the stored historical value.
+        $legacyOccurredAt = new \DateTimeImmutable(
+            $event->getOccurredAt()->format('Y-m-d H:i:s.u'),
+            new \DateTimeZone('UTC'),
+        );
+
         return $this->computeHash(
             $event->getEventId(),
             $event->getEventName(),
             $event->getEdgeId(),
-            $event->getOccurredAt(),
+            $legacyOccurredAt,
             $event->getAggregateType(),
             $event->getAggregateId(),
             $event->getTraceId(),
