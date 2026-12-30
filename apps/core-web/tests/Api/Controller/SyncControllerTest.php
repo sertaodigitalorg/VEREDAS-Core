@@ -6,6 +6,7 @@ use App\Api\Controller\SyncController;
 use App\Api\Security\ApiCorsPolicy;
 use App\Api\Security\EdgeDeviceAuthenticator;
 use App\Api\Sync\SyncEnvelopeValidator;
+use App\Entity\SyncEvent;
 use App\Entity\User;
 use App\Repository\SyncEventRepository;
 use Doctrine\DBAL\Connection;
@@ -254,6 +255,126 @@ final class SyncControllerTest extends WebTestCase
             $connConflict,
         );
         self::assertSame(409, $resConflict->getStatusCode());
+    }
+
+    public function testSyncIdempotencySurvivesDifferentPhpAndDatabaseTimezones(): void
+    {
+        $_ENV['EDGE_SYNC_TOKENS'] = $_SERVER['EDGE_SYNC_TOKENS'] = 'veiculo-sintetico-01:tok-tz-01';
+        $previousTz = date_default_timezone_get();
+        date_default_timezone_set('America/Sao_Paulo');
+
+        try {
+            $client = self::createClient();
+            $eventId = 'evt-tz-'.bin2hex(random_bytes(4));
+            $envelope = $this->validEnvelope($eventId, 'veiculo-sintetico-01');
+
+            // 1. Ingest under America/Sao_Paulo with UTC Z timestamp -> 202 accepted
+            $client->request('POST', '/api/v1/sync', [], [], [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_AUTHORIZATION' => 'Bearer tok-tz-01',
+            ], json_encode($envelope, \JSON_THROW_ON_ERROR));
+            self::assertResponseStatusCodeSame(202);
+            $first = json_decode((string) $client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+
+            // 2. Retry with equivalent -03:00 offset -> 200 duplicate
+            $retryBr = $envelope;
+            $retryBr['occurredAt'] = '2026-12-18T15:00:00-03:00';
+            $client->request('POST', '/api/v1/sync', [], [], [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_AUTHORIZATION' => 'Bearer tok-tz-01',
+            ], json_encode($retryBr, \JSON_THROW_ON_ERROR));
+            self::assertResponseStatusCodeSame(200);
+            $second = json_decode((string) $client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+            self::assertSame('duplicate', $second['status']);
+            self::assertSame($first['contentHash'], $second['contentHash']);
+
+            // 3. Retry with equivalent +02:00 offset -> 200 duplicate
+            $retryPlus2 = $envelope;
+            $retryPlus2['occurredAt'] = '2026-12-18T20:00:00+02:00';
+            $client->request('POST', '/api/v1/sync', [], [], [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_AUTHORIZATION' => 'Bearer tok-tz-01',
+            ], json_encode($retryPlus2, \JSON_THROW_ON_ERROR));
+            self::assertResponseStatusCodeSame(200);
+
+            // 4. Different instant (+1s) -> 409 conflict
+            $differentInstant = $envelope;
+            $differentInstant['occurredAt'] = '2026-12-18T18:00:01Z';
+            $client->request('POST', '/api/v1/sync', [], [], [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_AUTHORIZATION' => 'Bearer tok-tz-01',
+            ], json_encode($differentInstant, \JSON_THROW_ON_ERROR));
+            self::assertResponseStatusCodeSame(409);
+
+            // 5. Event log preserves the canonical UTC instant for new events
+            $admin = $this->createUser(User::ROLE_ADMIN);
+            $client->loginUser($admin);
+            $client->request('GET', '/api/v1/sync/events?limit=20');
+            self::assertResponseStatusCodeSame(200);
+            $events = json_decode((string) $client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+            $loggedEvent = null;
+            foreach ($events['items'] as $item) {
+                if (($item['eventId'] ?? null) === $eventId) {
+                    $loggedEvent = $item;
+                    break;
+                }
+            }
+            self::assertNotNull($loggedEvent);
+            self::assertSame('2026-12-18T18:00:00+00:00', $loggedEvent['occurredAt']);
+
+            // 6. Concurrent race under America/Sao_Paulo with persisted content_hash -> 200 duplicate
+            $validator = new SyncEnvelopeValidator();
+            $validated = $validator->validate($envelope);
+            $raceRequest = Request::create('/api/v1/sync', 'POST', [], [], [], [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_AUTHORIZATION' => 'Bearer tok-tz-01',
+            ], json_encode($retryBr, \JSON_THROW_ON_ERROR));
+
+            $repo = self::getContainer()->get(SyncEventRepository::class);
+            $em = $this->createStub(EntityManagerInterface::class);
+            $em->method('flush')->willThrowException(
+                new UniqueConstraintViolationException(new PdoException('UNIQUE constraint failed'), null)
+            );
+            $conn = $this->createStub(Connection::class);
+            $conn->method('fetchAssociative')->willReturn([
+                'event_id' => $eventId,
+                'event_name' => 'passageiro_confirmado',
+                'edge_id' => 'veiculo-sintetico-01',
+                'aggregate_type' => null,
+                'aggregate_id' => null,
+                'trace_id' => null,
+                'payload' => json_encode(['passageiroId' => 101, 'rotaId' => 4], \JSON_THROW_ON_ERROR),
+                'context' => null,
+                'occurred_at' => '2026-12-18 18:00:00',
+                'received_at' => '2026-12-18 18:00:01',
+                'content_hash' => $validated['contentHash'],
+            ]);
+
+            $controller = new SyncController();
+            $controller->setContainer(self::getContainer());
+            $controller->setApiCorsDependencies(new ApiCorsPolicy(), new RequestStack());
+            $raceRes = $controller->ingest(
+                $raceRequest,
+                new EdgeDeviceAuthenticator('', 'tok-tz-01'),
+                $validator,
+                $repo,
+                $em,
+                $conn,
+            );
+            self::assertSame(200, $raceRes->getStatusCode());
+
+            // 7. Legacy rows without content_hash use the documented UTC fallback consistently
+            $legacyEvent = new SyncEvent();
+            $legacyEvent->setEventId($eventId);
+            $legacyEvent->setEventName('passageiro_confirmado');
+            $legacyEvent->setEdgeId('veiculo-sintetico-01');
+            $legacyEvent->setPayload(['passageiroId' => 101, 'rotaId' => 4]);
+            $legacyEvent->setOccurredAt(new \DateTimeImmutable('2026-12-18 18:00:00', new \DateTimeZone('America/Sao_Paulo')));
+            $legacyEvent->setReceivedAt(new \DateTimeImmutable('2026-12-18 18:00:01', new \DateTimeZone('America/Sao_Paulo')));
+            self::assertSame($validated['contentHash'], $validator->fingerprintEntity($legacyEvent));
+        } finally {
+            date_default_timezone_set($previousTz);
+        }
     }
 
     /**

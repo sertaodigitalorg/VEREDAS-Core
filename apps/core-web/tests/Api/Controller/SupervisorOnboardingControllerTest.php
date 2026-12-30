@@ -73,7 +73,9 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         self::assertStringNotContainsString($username, $legacy->text());
 
         $page = '/pt_BR/admin/supervisor-registrations/gestor';
-        $requests = $this->client->click($legacy->filter('[aria-labelledby="admin-management-menu"] a[href="'.$page.'"]')->link());
+        $management = $this->client->click($legacy->filter('#admin-management-menu')->link());
+        $accessRequests = $this->client->click($management->filter('a.hub-card-link[href="/pt_BR/admin/gestao/solicitacoes-de-acesso"]')->link());
+        $requests = $this->client->click($accessRequests->filter('a.hub-card-link[href="'.$page.'"]')->link());
         $row = $requests->filter('tbody tr')->reduce(
             static fn ($row) => str_contains($row->text(), $username),
         );
@@ -145,7 +147,9 @@ final class SupervisorOnboardingControllerTest extends WebTestCase
         self::assertSelectorTextContains('h2', 'Solicitações de gestores');
         self::assertSelectorTextContains('.section-heading-subtitle', 'cadastro(s) aguardando aprovacao central.');
 
-        $crawler = $this->client->click($dashboard->filter('[aria-labelledby="admin-management-menu"] a[href="/pt_BR/admin/supervisor-registrations"]')->link());
+        $management = $this->client->click($dashboard->filter('#admin-management-menu')->link());
+        $accessRequests = $this->client->click($management->filter('a.hub-card-link[href="/pt_BR/admin/gestao/solicitacoes-de-acesso"]')->link());
+        $crawler = $this->client->click($accessRequests->filter('a.hub-card-link[href="/pt_BR/admin/supervisor-registrations"]')->link());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Solicitações de supervisores');
         $approveForm = $crawler->filter(\sprintf(

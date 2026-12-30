@@ -1,6 +1,6 @@
 # Conteúdo institucional do mural
 
-O Core publica os textos institucionais do mural em `/pt_BR/blog/`. O editor fica em **Configurações → Gestão de layout** e grava a configuração no PostgreSQL. A primeira página configurável é o mural de comunicados em português do Brasil.
+O Core publica os textos institucionais do mural em `/pt_BR/blog/`. O editor fica em **Configurações**, na seção **Layout**, no card **Mural de comunicados** e grava a configuração no PostgreSQL. A primeira página configurável é o mural de comunicados em português do Brasil.
 
 ## Arquitetura e templates
 
