@@ -175,8 +175,7 @@ button:focus-visible,
   margin-bottom: 0;
 }
 
-.app-navbar .container-xl,
-.app-navbar .container {
+.app-navbar > .container-fluid {
   gap: 1rem;
 }
 
@@ -254,6 +253,11 @@ button:focus-visible,
   flex: 1;
   min-height: 600px;
   padding-bottom: 2rem;
+}
+
+.body-container > .row > #main,
+.body-container > .row > #sidebar {
+  min-width: 0;
 }
 
 .body-container .row {
