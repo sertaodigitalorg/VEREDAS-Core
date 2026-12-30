@@ -33,5 +33,9 @@ Campos opcionais recomendados:
 ## Observacoes
 
 - a primeira iteracao ja persiste o envelope recebido em `sync_event` para auditoria e observabilidade;
+- novos eventos gravam `content_hash` canonico calculado com `occurredAt` em UTC, para reconhecer reenvios com offsets equivalentes independentemente do fuso do PHP e do PostgreSQL; a migration `Version20261229000000` deve ser aplicada antes do novo codigo;
+- o log de eventos exibe `occurredAt` em UTC para eventos novos com `content_hash`, sem reinterpretar o instante conforme o fuso do servidor;
+- eventos historicos permanecem com `content_hash IS NULL` e sem conversao automatica de `occurred_at`; para o fingerprint legado, o valor sem fuso e interpretado como UTC de forma consistente, mas divergencias de reenvio devem ser conciliadas explicitamente com as fontes originais;
+- o rollback da migration aborta quando ja existem hashes persistidos, para nao destruir a identidade canonica dos eventos novos;
 - o schema JSON compartilhado fica em `contracts/sync-event.schema.json`;
 - o mesmo contrato deve ser reutilizado por simuladores, local API e consumidores do Core.

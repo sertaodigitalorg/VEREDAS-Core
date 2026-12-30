@@ -58,9 +58,27 @@ final class SyncEventLogController extends ApiController
             'aggregateId' => $event->getAggregateId(),
             'traceId' => $event->getTraceId(),
             'status' => $event->getStatus(),
-            'occurredAt' => $event->getOccurredAt()->format(\DATE_ATOM),
+            'occurredAt' => $this->normalizeOccurredAt($event)->format(\DATE_ATOM),
             'receivedAt' => $event->getReceivedAt()->format(\DATE_ATOM),
             'context' => $event->getContext(),
         ];
+    }
+
+    private function normalizeOccurredAt(SyncEvent $event): \DateTimeImmutable
+    {
+        $occurredAt = $event->getOccurredAt();
+        $contentHash = $event->getContentHash();
+
+        if (null === $contentHash || '' === $contentHash) {
+            return $occurredAt;
+        }
+
+        // New events store the canonical UTC wall-clock value in a timestamp
+        // without timezone. Reinterpret that value as UTC when displaying it,
+        // regardless of the PHP timezone used to hydrate the entity.
+        return new \DateTimeImmutable(
+            $occurredAt->format('Y-m-d H:i:s.u'),
+            new \DateTimeZone('UTC'),
+        );
     }
 }
