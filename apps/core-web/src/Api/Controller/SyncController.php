@@ -89,6 +89,7 @@ final class SyncController extends ApiController
         $syncEvent->setOccurredAt($validated['occurredAt']);
         $syncEvent->setReceivedAt(new \DateTimeImmutable());
         $syncEvent->setStatus('accepted');
+        $syncEvent->setContentHash($validated['contentHash']);
 
         try {
             $entityManager->persist($syncEvent);
@@ -96,7 +97,7 @@ final class SyncController extends ApiController
         } catch (UniqueConstraintViolationException) {
             // Concurrent insert race on event_id: resolve via DBAL without throwing HTTP 500.
             $row = $connection->fetchAssociative(
-                'SELECT event_id, event_name, edge_id, aggregate_type, aggregate_id, trace_id, payload, context, occurred_at, received_at FROM sync_event WHERE event_id = :eventId',
+                'SELECT event_id, event_name, edge_id, aggregate_type, aggregate_id, trace_id, payload, context, occurred_at, received_at, content_hash FROM sync_event WHERE event_id = :eventId',
                 ['eventId' => $validated['eventId']],
             );
 
