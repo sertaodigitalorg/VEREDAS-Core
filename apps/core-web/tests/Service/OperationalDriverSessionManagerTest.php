@@ -155,21 +155,36 @@ final class OperationalDriverSessionManagerTest extends KernelTestCase
 
     public function testCnhCategoryAndDateBlockOpening(): void
     {
-        $this->grants->grant($this->author, $this->home, 'driver_create', 'education', 'driver', $this->author);
+        $at = new \DateTimeImmutable('2026-12-29 01:40:59 UTC');
+        $this->grants->grant($this->author, $this->home, 'driver_create', 'education', 'driver', $this->author, new \DateTimeImmutable('2020-01-01 UTC'));
         $this->driver->setCnhCategory('B');
         $this->entityManager->flush();
         try {
-            $this->manager->open($this->driver, $this->vehicle);
+            $this->manager->open($this->driver, $this->vehicle, $at);
             self::fail('Categoria incompatível deveria falhar.');
         } catch (\DomainException $exception) {
             self::assertStringContainsString('categoria', mb_strtolower($exception->getMessage()));
         }
         $this->driver->setCnhCategory('D');
-        $this->driver->setCnhExpiryDate(new \DateTimeImmutable('-1 day'));
+        $this->driver->setCnhExpiryDate(new \DateTimeImmutable('2026-12-27 UTC'));
         $this->entityManager->flush();
         $this->expectException(\DomainException::class);
         $this->expectExceptionMessage('CNH está vencida');
-        $this->manager->open($this->driver, $this->vehicle);
+        $this->manager->open($this->driver, $this->vehicle, $at);
+    }
+
+    public function testCnhExpiresAfterEndOfOperationalDateInSaoPaulo(): void
+    {
+        $this->grants->grant($this->author, $this->home, 'driver_create', 'education', 'driver', $this->author, new \DateTimeImmutable('2020-01-01 UTC'));
+        $this->driver->setCnhExpiryDate(new \DateTimeImmutable('2026-12-28 UTC'));
+        $this->entityManager->flush();
+
+        [$organization] = $this->manager->assertEligible($this->driver, $this->vehicle, new \DateTimeImmutable('2026-12-29 01:40:59 UTC'));
+        self::assertSame($this->home->getId(), $organization->getId());
+
+        $this->expectException(\DomainException::class);
+        $this->expectExceptionMessage('CNH está vencida');
+        $this->manager->open($this->driver, $this->vehicle, new \DateTimeImmutable('2026-12-29 03:00:00 UTC'));
     }
 
     public function testDriverAndVehicleActiveSessionConflicts(): void
