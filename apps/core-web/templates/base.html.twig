@@ -29,7 +29,7 @@
         {% block header %}
             {% set _route = app.current_route %}
             <header>
-                <nav class="app-navbar navbar navbar-expand-lg fixed-top navbar-dark">
+                <nav class="app-navbar navbar navbar-expand-xl fixed-top navbar-dark">
                     <div class="container-fluid">
                         <a class="navbar-brand app-brand" href="{{ path('homepage') }}">
                             <span class="app-brand-mark">VC</span>
@@ -42,7 +42,7 @@
                             <span class="navbar-toggler-icon"></span>
                         </button>
                         <div class="collapse navbar-collapse" id="appNavbar">
-                            <ul class="navbar-nav app-nav ms-auto align-items-lg-center">
+                            <ul class="navbar-nav app-nav ms-auto align-items-xl-center">
                                 {% block header_navigation_links %}
                                     <li class="nav-item">
                                         <a class="nav-link {{ _route == 'blog_index' ? 'active' }}" href="{{ path('blog_index') }}">
@@ -76,7 +76,7 @@
                                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                             <twig:ux:icon name="tabler:user"/> {{ app.user.fullname }}
                                         </a>
-                                        <ul class="dropdown-menu">
+                                        <ul class="dropdown-menu dropdown-menu-end">
                                             <li><a class="dropdown-item" href="{{ path('user_edit') }}">
                                                 <twig:ux:icon name="tabler:id-badge-2"/> {{ 'menu.user'|trans }}
                                             </a></li>

@@ -179,6 +179,19 @@ button:focus-visible,
   gap: 1rem;
 }
 
+@media (max-width: 1199.98px) {
+  .app-navbar .navbar-collapse {
+    max-height: calc(100dvh - 6rem);
+    overflow-y: auto;
+  }
+}
+
+.app-navbar .dropdown-toggle,
+.app-navbar .dropdown-item {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .app-brand {
   align-items: center;
   color: #fff;
@@ -425,6 +438,31 @@ button:focus-visible,
   margin-bottom: 1.25rem;
 }
 
+// Wrap filters by the width of the listing, including when the sidebar is open.
+.registry-filters {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  > div {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+
+  .registry-search { flex-basis: 18rem; }
+  .d-grid { flex: 0 0 auto; }
+}
+
+.table-responsive .table-modern {
+  th, td {
+    padding-inline: 0.5rem;
+  }
+
+  th { white-space: nowrap; }
+  td { overflow-wrap: break-word; }
+}
+
 .table-modern {
   margin-bottom: 0;
 }
@@ -503,7 +541,7 @@ button:focus-visible,
   padding: 0.6rem 0.8rem;
 }
 
-#blog_index .pagination.pagination-lg {
+.pagination-shell .pagination.pagination-lg {
   flex-wrap: wrap;
   justify-content: center;
   max-width: 100%;
