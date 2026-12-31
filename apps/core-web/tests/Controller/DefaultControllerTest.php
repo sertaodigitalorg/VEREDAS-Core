@@ -75,6 +75,13 @@ final class DefaultControllerTest extends WebTestCase
         self::assertSelectorExists('.body-container.container-fluid');
         self::assertSelectorExists('#main.col-lg-8');
         self::assertSelectorExists('#sidebar .sidebar-card');
+        self::assertSelectorExists('button[data-sidebar-toggle][aria-controls="sidebar"][aria-expanded="true"]');
+        self::assertSelectorExists('.registry-filters #registry-search');
+        self::assertSelectorExists('.table-responsive[tabindex="0"] table');
+
+        $client->request('GET', '/pt_BR/admin/base-operacional/gestores/new');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-sidebar-toggle]');
     }
 
     public function testLoginIconsAreAvailableLocally(): void

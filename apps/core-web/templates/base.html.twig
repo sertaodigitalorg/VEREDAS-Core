@@ -118,6 +118,12 @@
                     <div id="main" class="{{ has_sidebar ? 'col-lg-8 col-xl-9' : 'col-12' }}">
                         {{ include('default/_flash_messages.html.twig') }}
 
+                        {% if has_sidebar and collapsible_sidebar|default(false) %}
+                            <button type="button" class="btn btn-outline-secondary mb-3" hidden
+                                    data-sidebar-toggle aria-controls="sidebar" aria-expanded="true">
+                                <twig:ux:icon name="tabler:layout-grid"/> Painel auxiliar
+                            </button>
+                        {% endif %}
                         {% block main %}{% endblock %}
                     </div>
 
