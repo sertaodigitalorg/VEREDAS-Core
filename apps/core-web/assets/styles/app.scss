@@ -353,7 +353,7 @@ button:focus-visible,
 .hero-grid {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   margin-top: 1.5rem;
 }
 
@@ -1123,13 +1123,26 @@ body#login .login-brand-logo {
   padding: 0.5rem;
 }
 
-body#admin_dashboard #main {
-  flex: 0 0 100%;
-  max-width: 100%;
+// Match the 14rem tracks and 1rem gap of .hero-grid in the actual card.
+.metric-container {
+  container-type: inline-size;
 }
 
-body#admin_dashboard #sidebar {
-  display: none;
+.metric-container .metric-card {
+  --available-tracks: 1;
+  grid-column: span clamp(1, var(--metric-span, 1), var(--available-tracks));
+}
+
+@container (min-width: 29rem) {
+  .metric-container .metric-card { --available-tracks: 2; }
+}
+
+@container (min-width: 44rem) {
+  .metric-container .metric-card { --available-tracks: 3; }
+}
+
+@container (min-width: 59rem) {
+  .metric-container .metric-card { --available-tracks: 4; }
 }
 
 /* Common Blog page elements
