@@ -14,6 +14,8 @@ namespace App\Form;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\CallbackTransformer;
+use Symfony\Component\Form\Exception\TransformationFailedException;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -38,6 +40,16 @@ final class EducationEntityType extends AbstractType
 
         foreach ($fields as $field) {
             $builder->add($field['property'], $this->resolveType($field), $this->resolveOptions($field));
+
+            // Reject missing values before mapping them to non-nullable manager setters.
+            if ('gestores' === ($registry['slug'] ?? null) && ($field['required'] ?? false)) {
+                $builder->get($field['property'])->addModelTransformer(new CallbackTransformer(
+                    static fn (mixed $value): mixed => $value,
+                    static fn (mixed $value): mixed => $value ?? throw new TransformationFailedException(
+                        invalidMessage: 'This value should not be blank.',
+                    ),
+                ));
+            }
         }
     }
 
