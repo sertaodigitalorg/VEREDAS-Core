@@ -685,6 +685,33 @@ button:focus-visible,
   text-align: center;
 }
 
+// Bound editable values without constraining the surrounding page or table.
+.body-container form:not(.registry-filters) {
+  .form-control:not(textarea):not(.input-group > *),
+  .form-select,
+  .input-group {
+    max-inline-size: 40rem;
+  }
+
+  textarea.form-control {
+    max-inline-size: 80rem;
+    min-block-size: 8rem;
+  }
+
+  .table-responsive input[type="text"] { min-inline-size: 12rem; }
+  .table-responsive input[type="number"] { min-inline-size: 5rem; }
+}
+
+#user_edit #main form,
+#user_password #main form,
+.comment-form-card form {
+  max-inline-size: 48rem;
+}
+
+.body-container .modal-body {
+  overflow-wrap: anywhere;
+}
+
 .form-shell .form-control,
 .form-shell .form-select,
 .form-shell .form-check-input {
@@ -883,7 +910,7 @@ button:focus-visible,
   #locale-selector-modal .modal-body .locales {
     display: grid;
     grid-gap: 10px 20px;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
