@@ -29,8 +29,12 @@ e validação local:
 
 ```text
 python scripts\validate_governance_docs.py --self-test
-python -m unittest tests.test_governanca_promocoes
+python -m unittest discover -s .github/tests -p test_governanca_promocoes.py -v
 ```
+
+A suíte canônica acima é a mesma executada por CI. O comando anterior
+`python -m unittest tests.test_governanca_promocoes` permanece como entrada
+compatível, delegando à mesma suíte sem duplicar casos de teste.
 
 O gate não substitui CI, revisão ou homologação. Mantenha o fluxo da VEREDAS#45
 para issues de `Publicação:` e realize validação HTTPS somente após publicação.

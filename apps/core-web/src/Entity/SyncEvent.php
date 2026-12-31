@@ -53,6 +53,9 @@ class SyncEvent
     #[ORM\Column(type: Types::STRING)]
     private string $status = 'accepted';
 
+    #[ORM\Column(name: 'content_hash', type: Types::STRING, length: 64, nullable: true)]
+    private ?string $contentHash = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -156,6 +159,16 @@ class SyncEvent
     public function setReceivedAt(\DateTimeImmutable $receivedAt): void
     {
         $this->receivedAt = $receivedAt;
+    }
+
+    public function getContentHash(): ?string
+    {
+        return $this->contentHash;
+    }
+
+    public function setContentHash(?string $contentHash): void
+    {
+        $this->contentHash = $contentHash;
     }
 
     public function getStatus(): string
