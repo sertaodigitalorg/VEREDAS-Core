@@ -175,9 +175,21 @@ button:focus-visible,
   margin-bottom: 0;
 }
 
-.app-navbar .container-xl,
-.app-navbar .container {
+.app-navbar > .container-fluid {
   gap: 1rem;
+}
+
+@media (max-width: 1199.98px) {
+  .app-navbar .navbar-collapse {
+    max-height: calc(100dvh - 6rem);
+    overflow-y: auto;
+  }
+}
+
+.app-navbar .dropdown-toggle,
+.app-navbar .dropdown-item {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .app-brand {
@@ -253,7 +265,13 @@ button:focus-visible,
 .body-container {
   flex: 1;
   min-height: 600px;
+  overflow-wrap: anywhere;
   padding-bottom: 2rem;
+}
+
+.body-container > .row > #main,
+.body-container > .row > #sidebar {
+  min-width: 0;
 }
 
 .body-container .row {
@@ -336,7 +354,7 @@ button:focus-visible,
 .hero-grid {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   margin-top: 1.5rem;
 }
 
@@ -421,6 +439,31 @@ button:focus-visible,
   margin-bottom: 1.25rem;
 }
 
+// Wrap filters by the width of the listing, including when the sidebar is open.
+.registry-filters {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  > div {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+
+  .registry-search { flex-basis: 18rem; }
+  .d-grid { flex: 0 0 auto; }
+}
+
+.table-responsive .table-modern {
+  th, td {
+    padding-inline: 0.5rem;
+  }
+
+  th { white-space: nowrap; }
+  td { overflow-wrap: break-word; }
+}
+
 .table-modern {
   margin-bottom: 0;
 }
@@ -473,6 +516,29 @@ button:focus-visible,
   margin-bottom: 0.65rem;
 }
 
+.post-content,
+.post-summary-text,
+.module-notice-summary,
+.page-intro {
+  max-inline-size: 85ch;
+}
+
+#homepage .page-intro {
+  margin-inline: auto;
+}
+
+.post-content {
+  img, video {
+    max-inline-size: 100%;
+    height: auto;
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
 .post-summary-text,
 .module-notice-summary {
   color: var(--app-body);
@@ -499,7 +565,7 @@ button:focus-visible,
   padding: 0.6rem 0.8rem;
 }
 
-#blog_index .pagination.pagination-lg {
+.pagination-shell .pagination.pagination-lg {
   flex-wrap: wrap;
   justify-content: center;
   max-width: 100%;
@@ -643,6 +709,33 @@ button:focus-visible,
   text-align: center;
 }
 
+// Bound editable values without constraining the surrounding page or table.
+.body-container form:not(.registry-filters) {
+  .form-control:not(textarea):not(.input-group > *),
+  .form-select,
+  .input-group {
+    max-inline-size: 40rem;
+  }
+
+  textarea.form-control {
+    max-inline-size: 80rem;
+    min-block-size: 8rem;
+  }
+
+  .table-responsive input[type="text"] { min-inline-size: 12rem; }
+  .table-responsive input[type="number"] { min-inline-size: 5rem; }
+}
+
+#user_edit #main form,
+#user_password #main form,
+.comment-form-card form {
+  max-inline-size: 48rem;
+}
+
+.body-container .modal-body {
+  overflow-wrap: anywhere;
+}
+
 .form-shell .form-control,
 .form-shell .form-select,
 .form-shell .form-check-input {
@@ -751,7 +844,7 @@ button:focus-visible,
   display: inline-block;
   height: auto;
   margin-bottom: 1rem;
-  max-width: 320px;
+  max-width: min(100%, 320px);
   padding: 0.5rem;
 }
 
@@ -841,7 +934,7 @@ button:focus-visible,
   #locale-selector-modal .modal-body .locales {
     display: grid;
     grid-gap: 10px 20px;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1041,15 +1134,6 @@ body#login #login-help table td {
   vertical-align: middle;
 }
 
-body#login #main {
-  flex: 0 0 100%;
-  max-width: 100%;
-}
-
-body#login #sidebar {
-  display: none;
-}
-
 body#login .col-sm-5 {
   display: flex;
   justify-content: center;
@@ -1081,13 +1165,26 @@ body#login .login-brand-logo {
   padding: 0.5rem;
 }
 
-body#admin_dashboard #main {
-  flex: 0 0 100%;
-  max-width: 100%;
+// Match the 14rem tracks and 1rem gap of .hero-grid in the actual card.
+.metric-container {
+  container-type: inline-size;
 }
 
-body#admin_dashboard #sidebar {
-  display: none;
+.metric-container .metric-card {
+  --available-tracks: 1;
+  grid-column: span clamp(1, var(--metric-span, 1), var(--available-tracks));
+}
+
+@container (min-width: 29rem) {
+  .metric-container .metric-card { --available-tracks: 2; }
+}
+
+@container (min-width: 44rem) {
+  .metric-container .metric-card { --available-tracks: 3; }
+}
+
+@container (min-width: 59rem) {
+  .metric-container .metric-card { --available-tracks: 4; }
 }
 
 /* Common Blog page elements

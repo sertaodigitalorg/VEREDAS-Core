@@ -20,14 +20,14 @@
     {% endif %}
 
     {% if previewWidgets is not null %}
-        <div class="content-card mb-4" aria-label="Prévia do painel">
+        <div class="content-card mb-4 metric-container" aria-label="Prévia do painel">
             <div class="section-heading">
                 <h2>Prévia ({{ values.modality == 'tv_panel' ? 'Painel TV' : 'Dashboard' }})</h2>
                 <span class="badge bg-info text-dark">Sem gravação</span>
             </div>
             <div class="hero-grid">
                 {% for widget in previewWidgets %}
-                    <div class="metric-card" style="grid-column: span {{ widget.span }};">
+                    <div class="metric-card" style="--metric-span: {{ widget.span }};">
                         <div class="metric-value">{{ widget.value }}</div>
                         <p class="metric-label">{{ widget.title }}</p>
                         <p class="table-meta mb-0">{{ widget.category }}{% if widget.scopeFilter %} · {{ widget.scopeFilter }}{% endif %}</p>

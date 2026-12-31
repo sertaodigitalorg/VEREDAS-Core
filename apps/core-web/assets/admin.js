@@ -8,6 +8,18 @@ import 'bootstrap-tagsinput';
 import './styles/bootstrap-tagsinput.css';
 
 $(function() {
+    // Only informational panels opt in. Without JS the content stays visible.
+    const toggle = document.querySelector('[data-sidebar-toggle]');
+    const panel = document.getElementById('sidebar');
+    if (toggle && panel) {
+        toggle.hidden = false;
+        toggle.addEventListener('click', () => {
+            panel.hidden = !panel.hidden;
+            toggle.setAttribute('aria-expanded', String(!panel.hidden));
+            document.getElementById('main').classList.toggle('w-100', panel.hidden);
+        });
+    }
+
     // Bootstrap-tagsinput initialization
     // https://bootstrap-tagsinput.github.io/bootstrap-tagsinput/examples/
     var $input = $('input[data-toggle="tagsinput"]');

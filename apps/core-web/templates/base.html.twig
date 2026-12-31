@@ -29,8 +29,8 @@
         {% block header %}
             {% set _route = app.current_route %}
             <header>
-                <nav class="app-navbar navbar navbar-expand-lg fixed-top navbar-dark">
-                    <div class="container-xl">
+                <nav class="app-navbar navbar navbar-expand-xl fixed-top navbar-dark">
+                    <div class="container-fluid">
                         <a class="navbar-brand app-brand" href="{{ path('homepage') }}">
                             <span class="app-brand-mark">VC</span>
                             <span class="app-brand-text">
@@ -42,7 +42,7 @@
                             <span class="navbar-toggler-icon"></span>
                         </button>
                         <div class="collapse navbar-collapse" id="appNavbar">
-                            <ul class="navbar-nav app-nav ms-auto align-items-lg-center">
+                            <ul class="navbar-nav app-nav ms-auto align-items-xl-center">
                                 {% block header_navigation_links %}
                                     <li class="nav-item">
                                         <a class="nav-link {{ _route == 'blog_index' ? 'active' }}" href="{{ path('blog_index') }}">
@@ -76,7 +76,7 @@
                                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                             <twig:ux:icon name="tabler:user"/> {{ app.user.fullname }}
                                         </a>
-                                        <ul class="dropdown-menu">
+                                        <ul class="dropdown-menu dropdown-menu-end">
                                             <li><a class="dropdown-item" href="{{ path('user_edit') }}">
                                                 <twig:ux:icon name="tabler:id-badge-2"/> {{ 'menu.user'|trans }}
                                             </a></li>
@@ -101,31 +101,44 @@
             </header>
         {% endblock %}
 
-        <div class="container-xl body-container">
+        <div class="container-fluid body-container">
             {% block body %}
+                {# Capture the sidebar once, including any ESI fragment, before choosing the grid. #}
+                {% set sidebar_content %}
+                    {% block sidebar %}
+                        {{ render_esi(controller('Symfony\\Bundle\\FrameworkBundle\\Controller\\TemplateController::templateAction', {
+                            template: 'blog/about.html.twig',
+                            sharedAge: 600,
+                            _locale: app.locale,
+                        })) }}
+                    {% endblock %}
+                {% endset %}
+                {% set has_sidebar = (sidebar_content|trim) is not empty %}
                 <div class="row g-4">
-                    <div id="main" class="col-lg-8 col-xl-9">
+                    <div id="main" class="{{ has_sidebar ? 'col-lg-8 col-xl-9' : 'col-12' }}">
                         {{ include('default/_flash_messages.html.twig') }}
 
+                        {% if has_sidebar and collapsible_sidebar|default(false) %}
+                            <button type="button" class="btn btn-outline-secondary mb-3" hidden
+                                    data-sidebar-toggle aria-controls="sidebar" aria-expanded="true">
+                                <twig:ux:icon name="tabler:layout-grid"/> Painel auxiliar
+                            </button>
+                        {% endif %}
                         {% block main %}{% endblock %}
                     </div>
 
-                    <div id="sidebar" class="col-lg-4 col-xl-3">
-                        {% block sidebar %}
-                            {{ render_esi(controller('Symfony\\Bundle\\FrameworkBundle\\Controller\\TemplateController::templateAction', {
-                                template: 'blog/about.html.twig',
-                                sharedAge: 600,
-                                _locale: app.locale,
-                            })) }}
-                        {% endblock %}
-                    </div>
+                    {% if has_sidebar %}
+                        <div id="sidebar" class="col-lg-4 col-xl-3">
+                            {{ sidebar_content }}
+                        </div>
+                    {% endif %}
                 </div>
             {% endblock %}
         </div>
 
         {% block footer %}
             <footer>
-                <div class="container-xl">
+                <div class="container-fluid">
                     <div class="row">
                         <div id="footer-copyright" class="col-md-6">
                             <p>&copy; {{ 'now'|date('Y') }} - VEREDAS Core</p>
