@@ -1,0 +1,250 @@
+{% set resolved_code = status_code|default(500) %}
+{% set resolved_locale = app.request ? app.request.locale : 'pt_BR' %}
+{% set error_page = veredas_error_page(resolved_code, resolved_locale) %}
+<!DOCTYPE html>
+<html lang="{{ error_page.locale|replace({'_': '-'}) }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ error_page.status_code }} · {{ error_page.title }} — {{ error_page.institution_name }}</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+            background: #f1f5f9;
+            color: #0f172a;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            line-height: 1.55;
+            -webkit-text-size-adjust: 100%;
+        }
+        .veredas-error-shell {
+            min-height: 100dvh;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+        }
+        .veredas-error-header {
+            width: 100%;
+            padding: clamp(0.875rem, 2vw, 1.5rem) clamp(1rem, 4vw, 3rem);
+            background: #ffffff;
+            border-bottom: 3px solid var(--veredas-primary, #1e3a8a);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem 1.25rem;
+        }
+        .veredas-error-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            min-width: 0;
+        }
+        .veredas-error-logo {
+            max-height: 2.75rem;
+            max-width: 9rem;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+        .veredas-error-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 0.625rem;
+            background: var(--veredas-primary, #1e3a8a);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 1.125rem;
+            flex-shrink: 0;
+        }
+        .veredas-error-brand-text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .veredas-error-eyebrow {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #475569;
+            overflow-wrap: anywhere;
+        }
+        .veredas-error-institution {
+            font-size: clamp(0.95rem, 1.4vw, 1.125rem);
+            color: #0f172a;
+            overflow-wrap: anywhere;
+        }
+        .veredas-error-status-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.35rem 0.75rem;
+            border-radius: 999px;
+            background: var(--veredas-primary, #1e3a8a);
+            color: #ffffff;
+            font-size: 0.85rem;
+            font-weight: 700;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
+        .veredas-error-main {
+            flex: 1 1 auto;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: clamp(1.25rem, 4vw, 3.5rem) clamp(1rem, 4vw, 3rem);
+        }
+        .veredas-error-card {
+            width: 100%;
+            max-width: 72rem;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 1rem;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+            padding: clamp(1.25rem, 3.5vw, 3rem);
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: clamp(1.25rem, 3vw, 2.5rem);
+            align-items: center;
+        }
+        @media (min-width: 56rem) {
+            .veredas-error-card:has(.veredas-error-media) {
+                grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+            }
+        }
+        .veredas-error-content {
+            min-width: 0;
+        }
+        .veredas-error-code {
+            margin: 0 0 0.25rem;
+            font-size: clamp(2.5rem, 7vw, 4.5rem);
+            line-height: 1;
+            font-weight: 800;
+            color: var(--veredas-primary, #1e3a8a);
+            letter-spacing: -0.03em;
+        }
+        .veredas-error-title {
+            margin: 0 0 0.75rem;
+            font-size: clamp(1.375rem, 2.8vw, 2.125rem);
+            line-height: 1.2;
+            color: #0f172a;
+            overflow-wrap: anywhere;
+        }
+        .veredas-error-message {
+            margin: 0 0 1.5rem;
+            font-size: clamp(1rem, 1.3vw, 1.125rem);
+            color: #334155;
+            max-width: 65ch;
+            overflow-wrap: anywhere;
+        }
+        .veredas-error-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+        .veredas-error-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 2.75rem;
+            padding: 0.625rem 1.125rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-decoration: none;
+            border: 2px solid transparent;
+            cursor: pointer;
+            text-align: center;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
+        .veredas-error-btn:focus-visible,
+        .veredas-error-support-link:focus-visible {
+            outline: 3px solid #0f172a;
+            outline-offset: 2px;
+        }
+        .veredas-error-btn-primary {
+            background: var(--veredas-primary, #1e3a8a);
+            color: #ffffff;
+        }
+        .veredas-error-btn-accent {
+            background: var(--veredas-accent, #0f766e);
+            color: #ffffff;
+        }
+        .veredas-error-btn-secondary {
+            background: #ffffff;
+            color: #0f172a;
+            border-color: #64748b;
+        }
+        .veredas-error-btn-secondary:hover {
+            background: #f1f5f9;
+        }
+        .veredas-error-support {
+            padding: 1rem 1.125rem;
+            border-radius: 0.75rem;
+            background: #f8fafc;
+            border-left: 4px solid var(--veredas-accent, #0f766e);
+        }
+        .veredas-error-support-title {
+            margin: 0 0 0.25rem;
+            font-size: 0.95rem;
+            color: #0f172a;
+        }
+        .veredas-error-support-text,
+        .veredas-error-support-link-wrap {
+            margin: 0.25rem 0 0;
+            font-size: 0.95rem;
+            color: #334155;
+            overflow-wrap: anywhere;
+        }
+        .veredas-error-support-link {
+            color: var(--veredas-primary, #1e3a8a);
+            font-weight: 600;
+            text-decoration: underline;
+        }
+        .veredas-error-media {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-width: 0;
+        }
+        .veredas-error-illustration {
+            display: block;
+            max-width: 100%;
+            max-height: 22rem;
+            width: auto;
+            height: auto;
+            border-radius: 0.75rem;
+            object-fit: contain;
+        }
+        .veredas-error-footer {
+            width: 100%;
+            padding: 1rem clamp(1rem, 4vw, 3rem);
+            text-align: center;
+            font-size: 0.85rem;
+            color: #475569;
+            border-top: 1px solid #cbd5e1;
+            background: #ffffff;
+            overflow-wrap: anywhere;
+        }
+        .veredas-error-footer p {
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    {{ include('bundles/TwigBundle/Exception/_veredas_error_card.html.twig', {error_page: error_page}) }}
+</body>
+</html>

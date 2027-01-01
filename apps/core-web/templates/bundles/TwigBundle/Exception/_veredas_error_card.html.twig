@@ -1,0 +1,88 @@
+{# Shared accessible error body used by both standalone error pages and admin preview #}
+{% set locale_prefix = '/' ~ error_page.locale %}
+<div class="veredas-error-shell" style="--veredas-primary: {{ error_page.primary_color }}; --veredas-accent: {{ error_page.accent_color }};">
+    <header class="veredas-error-header">
+        <div class="veredas-error-brand">
+            {% if error_page.logo_url %}
+                <img
+                    class="veredas-error-logo"
+                    src="{{ error_page.logo_url }}"
+                    alt="Brasão ou marca institucional de {{ error_page.institution_name }}"
+                    loading="eager"
+                    decoding="async"
+                >
+            {% else %}
+                <span class="veredas-error-badge" aria-hidden="true">V</span>
+            {% endif %}
+            <div class="veredas-error-brand-text">
+                <span class="veredas-error-eyebrow">Plataforma de Mobilidade Municipal</span>
+                <strong class="veredas-error-institution">{{ error_page.institution_name }}</strong>
+            </div>
+        </div>
+        <span class="veredas-error-status-pill" aria-label="Código HTTP {{ error_page.status_code }}">
+            {{ error_page.code_label }}
+        </span>
+    </header>
+
+    <main class="veredas-error-main" id="conteudo-erro">
+        <section class="veredas-error-card" aria-labelledby="veredas-error-title">
+            <div class="veredas-error-content">
+                <p class="veredas-error-code" aria-hidden="true">{{ error_page.status_code }}</p>
+                <h1 id="veredas-error-title" class="veredas-error-title">{{ error_page.title }}</h1>
+                <p class="veredas-error-message">{{ error_page.message }}</p>
+
+                <nav class="veredas-error-actions" aria-label="Ações de navegação seguras">
+                    <a class="veredas-error-btn veredas-error-btn-primary" href="{{ locale_prefix }}/">
+                        Página inicial
+                    </a>
+                    <a class="veredas-error-btn veredas-error-btn-accent" href="{{ locale_prefix }}/modules">
+                        Módulos
+                    </a>
+                    <a class="veredas-error-btn veredas-error-btn-secondary" href="{{ locale_prefix }}/login">
+                        Entrar no sistema
+                    </a>
+                    <a class="veredas-error-btn veredas-error-btn-secondary" href="{{ locale_prefix }}/" onclick="if (window.history.length > 1) { window.history.back(); return false; }">
+                        Voltar
+                    </a>
+                    {% if error_page.custom_link_label and error_page.custom_link_url %}
+                        <a class="veredas-error-btn veredas-error-btn-secondary" href="{{ error_page.custom_link_url }}">
+                            {{ error_page.custom_link_label }}
+                        </a>
+                    {% endif %}
+                </nav>
+
+                {% if error_page.support_contact or error_page.support_url %}
+                    <aside class="veredas-error-support" aria-label="Canal de suporte institucional">
+                        <h2 class="veredas-error-support-title">Precisa de ajuda?</h2>
+                        {% if error_page.support_contact %}
+                            <p class="veredas-error-support-text">{{ error_page.support_contact }}</p>
+                        {% endif %}
+                        {% if error_page.support_url %}
+                            <p class="veredas-error-support-link-wrap">
+                                <a class="veredas-error-support-link" href="{{ error_page.support_url }}">
+                                    Acessar canal de atendimento
+                                </a>
+                            </p>
+                        {% endif %}
+                    </aside>
+                {% endif %}
+            </div>
+
+            {% if error_page.illustration_url %}
+                <div class="veredas-error-media">
+                    <img
+                        class="veredas-error-illustration"
+                        src="{{ error_page.illustration_url }}"
+                        alt="Ilustração institucional da página de erro {{ error_page.status_code }}"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer class="veredas-error-footer">
+        <p>VEREDAS · {{ error_page.institution_name }} · Código HTTP {{ error_page.status_code }}</p>
+    </footer>
+</div>

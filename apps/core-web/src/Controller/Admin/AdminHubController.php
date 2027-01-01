@@ -67,6 +67,7 @@ final class AdminHubController extends AbstractController
             $this->availableCard('Login público', 'Edite o conteúdo e a identidade da página pública de login.', 'tabler:login', $this->generateUrl('admin_login_public_content'), 'Abrir editor'),
         ];
         if ($isAdmin) {
+            $layoutCards[] = $this->availableCard('Páginas de erro (403, 404 e 500)', 'Personalize a identidade visual, mensagens e suporte das páginas padrão de erro do município.', 'tabler:alert-triangle', $this->generateUrl('admin_error_pages_public_content'), 'Abrir editor');
             $layoutCards[] = $this->availableCard('Logo do motorista', 'Configure a logo exibida no login do motorista.', 'tabler:steering-wheel', $this->generateUrl('admin_driver_login_branding'), 'Configurar logo');
             $layoutCards[] = $this->availableCard('Logo do supervisor', 'Configure a logo exibida no login do supervisor.', 'tabler:user-heart', $this->generateUrl('admin_supervisor_login_branding'), 'Configurar logo');
         }
