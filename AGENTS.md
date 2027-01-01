@@ -9,6 +9,8 @@
 
 ## Escopo local
 
+Antes de consultar ou atualizar a memória de desenvolvimento, leia [MEMORY.md](MEMORY.md). Mantenha o conteúdo de `.memory/` exclusivamente local.
+
 Core: Symfony/Doctrine/PostgreSQL; leia README, Makefile, migrações, entidades, controllers e testes. Valide autorização no backend, concorrência, idempotência e proteção de evidências. Não presuma Angular admin nem substitua Twig sem gate.
 
 ## Fluxo de trabalho
