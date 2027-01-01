@@ -58,6 +58,65 @@ final class MonitoringBoardStore
         );
     }
 
+    public function findActiveHealthTvPanel(?int $id = null): ?MonitoringBoard
+    {
+        $repo = $this->entityManager->getRepository(MonitoringBoard::class);
+        if (null !== $id) {
+            return $repo->findOneBy([
+                'id' => $id,
+                'modality' => MonitoringBoard::MODALITY_TV_PANEL,
+                'scopeType' => MonitoringBoard::SCOPE_HEALTH,
+                'isActive' => true,
+            ]);
+        }
+
+        return $repo->findOneBy(
+            [
+                'modality' => MonitoringBoard::MODALITY_TV_PANEL,
+                'scopeType' => MonitoringBoard::SCOPE_HEALTH,
+                'isActive' => true,
+            ],
+            ['id' => 'ASC'],
+        );
+    }
+
+    /**
+     * @return list<array{widgetId: string, title: string, span: int, position: int, scopeFilter: string}>
+     */
+    public function defaultHealthTvLayout(): array
+    {
+        $defaults = [
+            'fleet_operational_vehicles',
+            'fleet_vehicles_in_use',
+            'fleet_vehicles_unavailable',
+            'drivers_active',
+            'drivers_online',
+            'operational_sessions_active',
+            'operational_sessions_completed',
+            'checklists_open_returns',
+            'health_sanitary_transports',
+            'health_sanitary_transports_urgent',
+        ];
+
+        $definitions = $this->catalog->definitionsForModality(MonitoringBoard::MODALITY_TV_PANEL);
+        $items = [];
+        $position = 1;
+        foreach ($defaults as $widgetId) {
+            if (!isset($definitions[$widgetId])) {
+                continue;
+            }
+            $items[] = [
+                'widgetId' => $widgetId,
+                'title' => (string) $definitions[$widgetId]['title'],
+                'span' => (int) ($definitions[$widgetId]['defaultSpan'] ?? 1),
+                'position' => $position++,
+                'scopeFilter' => '',
+            ];
+        }
+
+        return $items;
+    }
+
     public function findActiveDashboard(): ?MonitoringBoard
     {
         return $this->entityManager->getRepository(MonitoringBoard::class)->findOneBy(
@@ -132,7 +191,7 @@ final class MonitoringBoardStore
         }
 
         $scopeType = trim((string) ($input['scopeType'] ?? MonitoringBoard::SCOPE_MUNICIPAL));
-        if (!in_array($scopeType, [MonitoringBoard::SCOPE_MUNICIPAL, MonitoringBoard::SCOPE_OPERATOR, MonitoringBoard::SCOPE_UNIT], true)) {
+        if (!in_array($scopeType, [MonitoringBoard::SCOPE_MUNICIPAL, MonitoringBoard::SCOPE_HEALTH, MonitoringBoard::SCOPE_OPERATOR, MonitoringBoard::SCOPE_UNIT], true)) {
             $errors['scopeType'] = 'Selecione um escopo valido.';
         }
 
