@@ -19,7 +19,25 @@ final class SupervisorAuthController extends ApiController
     public function __construct(
         private readonly string $supervisorPwaOrigin,
         private readonly string $managerPwaOrigin,
+        private readonly bool $publicManagerRegistrationEnabled = false,
     ) {
+    }
+
+    #[Route('/registration-policy', name: 'api_supervisor_registration_policy', methods: ['GET', 'OPTIONS'])]
+    public function registrationPolicy(Request $request): JsonResponse
+    {
+        if ($request->isMethod('OPTIONS')) {
+            return $this->preflight($request);
+        }
+
+        if (!$this->hasAllowedOrigin($request)) {
+            return $this->response($request, ['message' => 'Origem nao autorizada.'], 403);
+        }
+
+        return $this->response($request, [
+            'publicManagerRegistrationEnabled' => $this->publicManagerRegistrationEnabled,
+            'publicSupervisorRegistrationEnabled' => true,
+        ]);
     }
 
     #[Route('/registrations', name: 'api_supervisor_register', methods: ['POST', 'OPTIONS'])]
@@ -37,6 +55,11 @@ final class SupervisorAuthController extends ApiController
         }
 
         $managerRequest = $request->headers->get('Origin') === $this->managerPwaOrigin;
+        if ($managerRequest && !$this->publicManagerRegistrationEnabled) {
+            return $this->response($request, [
+                'message' => 'Solicitacao publica de gestor desabilitada pela politica institucional. Solicite o cadastro a administracao.',
+            ], 403);
+        }
         $payload = json_decode($request->getContent(), true);
         if (!is_array($payload)
             || !is_string($payload['fullName'] ?? null)
