@@ -19,3 +19,6 @@
 *.db-*
 *.db3
 *.db3-*
+
+# Notas locais de desenvolvimento (ver MEMORY.md)
+/.memory/
