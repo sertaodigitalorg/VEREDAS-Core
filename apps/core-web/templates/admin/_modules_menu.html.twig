@@ -1,0 +1,25 @@
+{# Dynamic module entry: 0 modules hides the item, 1 module is shown directly and 2 or more use the Modules dropdown. Authorization is resolved server-side by ModuleAccessResolver. #}
+{% set modules = authorized_modules(app.user) %}
+{% if modules|length == 1 %}
+    {% set module = modules|first %}
+    <li class="nav-item">
+        <a class="nav-link {{ (_route starts with ('admin_' ~ module.code ~ '_')) ? 'active' }}" href="{{ path(module.route) }}">
+            {% if module.code == 'health' %}<twig:ux:icon name="tabler:stethoscope"/>{% else %}<twig:ux:icon name="tabler:school"/>{% endif %} {{ module.label }}
+        </a>
+    </li>
+{% elseif modules|length > 1 %}
+    <li class="nav-item dropdown">
+        <button id="admin-modules-menu" class="nav-link dropdown-toggle {{ _route starts with 'admin_education_' or _route starts with 'admin_health_' ? 'active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <twig:ux:icon name="tabler:category"/> Módulos
+        </button>
+        <ul class="dropdown-menu" aria-labelledby="admin-modules-menu">
+            {% for module in modules %}
+            <li>
+                <a class="dropdown-item" href="{{ path(module.route) }}">
+                    {% if module.code == 'health' %}<twig:ux:icon name="tabler:stethoscope"/>{% else %}<twig:ux:icon name="tabler:school"/>{% endif %} {{ module.label }}
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+    </li>
+{% endif %}

@@ -20,6 +20,7 @@ use App\Form\EducationEntityType;
 use App\Pagination\Paginator;
 use App\Service\AuthorizationGrantManager;
 use App\Service\DriverOrganizationManager;
+use App\Service\ModuleAccessResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -43,6 +44,7 @@ final class RegistryController extends AbstractController
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly AuthorizationGrantManager $grants,
         private readonly DriverOrganizationManager $driverOrganizations,
+        private readonly ModuleAccessResolver $moduleAccess,
     ) {
     }
 
@@ -50,9 +52,10 @@ final class RegistryController extends AbstractController
      * Renders the education hub as a card-based entry point for all module registries.
      */
     #[Route('/education', name: 'admin_education_hub', methods: ['GET'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function educationHub(): Response
     {
+        $this->assertModuleAccess('education');
+
         return $this->renderHub(
             'Hub de Educacao',
             'Cadastros do modulo educacao organizados em cards para abrir a pagina de gestao de cada dominio.',
@@ -105,9 +108,10 @@ final class RegistryController extends AbstractController
     }
 
     #[Route('/health', name: 'admin_health_hub', methods: ['GET'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function healthHub(): Response
     {
+        $this->assertModuleAccess('health');
+
         return $this->renderHub(
             'Hub de Saude',
             'Cadastros do modulo saude para organizar atendimento, equipes e operacao assistencial.',
@@ -121,12 +125,12 @@ final class RegistryController extends AbstractController
      * Renders the management page for a single education registry.
      */
     #[Route('/education/{slug}', name: 'admin_education_registry', methods: ['GET'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function educationRegistry(
         Request $request,
         EntityManagerInterface $entityManager,
         string $slug,
     ): Response {
+        $this->assertModuleAccess('education');
         $registry = $this->findEducationRegistry($slug);
 
         $filters = [
@@ -154,12 +158,12 @@ final class RegistryController extends AbstractController
     }
 
     #[Route('/education/{slug}/new', name: 'admin_education_registry_new', methods: ['GET', 'POST'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function educationNew(
         Request $request,
         EntityManagerInterface $entityManager,
         string $slug,
     ): Response {
+        $this->assertModuleAccess('education');
         $registry = $this->findEducationRegistry($slug);
         $record = $this->instantiateRegistryEntity($registry);
 
@@ -167,20 +171,21 @@ final class RegistryController extends AbstractController
     }
 
     #[Route('/education/{slug}/{id}', name: 'admin_education_registry_show', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function educationShow(EntityManagerInterface $entityManager, string $slug, int $id): Response
     {
+        $this->assertModuleAccess('education');
+
         return $this->renderRegistryDetails($entityManager, $this->findEducationRegistry($slug), $id, 'admin_education_registry', 'admin_education_registry_edit');
     }
 
     #[Route('/education/{slug}/{id}/edit', name: 'admin_education_registry_edit', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET', 'POST'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function educationEdit(
         Request $request,
         EntityManagerInterface $entityManager,
         string $slug,
         int $id,
     ): Response {
+        $this->assertModuleAccess('education');
         $registry = $this->findEducationRegistry($slug);
         $record = $this->findRegistryEntity($entityManager, $registry, $id);
 
@@ -188,13 +193,13 @@ final class RegistryController extends AbstractController
     }
 
     #[Route('/education/{slug}/{id}/inactivate', name: 'admin_education_registry_inactivate', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['POST'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function educationInactivate(
         Request $request,
         EntityManagerInterface $entityManager,
         string $slug,
         int $id,
     ): Response {
+        $this->assertModuleAccess('education');
         $registry = $this->findEducationRegistry($slug);
         $record = $this->findRegistryEntity($entityManager, $registry, $id);
 
@@ -321,12 +326,12 @@ final class RegistryController extends AbstractController
      * Renders the management page for a single health registry.
      */
     #[Route('/health/{slug}', name: 'admin_health_registry', methods: ['GET'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function healthRegistry(
         Request $request,
         EntityManagerInterface $entityManager,
         string $slug,
     ): Response {
+        $this->assertModuleAccess('health');
         $registry = $this->findHealthRegistry($slug);
 
         $filters = [
@@ -354,12 +359,12 @@ final class RegistryController extends AbstractController
     }
 
     #[Route('/health/{slug}/new', name: 'admin_health_registry_new', methods: ['GET', 'POST'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function healthNew(
         Request $request,
         EntityManagerInterface $entityManager,
         string $slug,
     ): Response {
+        $this->assertModuleAccess('health');
         $registry = $this->findHealthRegistry($slug);
         $record = $this->instantiateRegistryEntity($registry);
 
@@ -367,20 +372,21 @@ final class RegistryController extends AbstractController
     }
 
     #[Route('/health/{slug}/{id}', name: 'admin_health_registry_show', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function healthShow(EntityManagerInterface $entityManager, string $slug, int $id): Response
     {
+        $this->assertModuleAccess('health');
+
         return $this->renderRegistryDetails($entityManager, $this->findHealthRegistry($slug), $id, 'admin_health_registry', 'admin_health_registry_edit');
     }
 
     #[Route('/health/{slug}/{id}/edit', name: 'admin_health_registry_edit', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET', 'POST'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function healthEdit(
         Request $request,
         EntityManagerInterface $entityManager,
         string $slug,
         int $id,
     ): Response {
+        $this->assertModuleAccess('health');
         $registry = $this->findHealthRegistry($slug);
         $record = $this->findRegistryEntity($entityManager, $registry, $id);
 
@@ -388,13 +394,13 @@ final class RegistryController extends AbstractController
     }
 
     #[Route('/health/{slug}/{id}/inactivate', name: 'admin_health_registry_inactivate', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['POST'])]
-    #[IsGranted(User::ROLE_ADMIN)]
     public function healthInactivate(
         Request $request,
         EntityManagerInterface $entityManager,
         string $slug,
         int $id,
     ): Response {
+        $this->assertModuleAccess('health');
         $registry = $this->findHealthRegistry($slug);
         $record = $this->findRegistryEntity($entityManager, $registry, $id);
 
@@ -686,6 +692,14 @@ final class RegistryController extends AbstractController
         }
 
         throw $this->createAccessDeniedException('Perfil sem permissao para acessar este cadastro operacional.');
+    }
+
+    private function assertModuleAccess(string $module): void
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User || !$this->moduleAccess->hasModuleAccess($user, $module)) {
+            throw $this->createAccessDeniedException('Perfil sem permissao para acessar este modulo.');
+        }
     }
 
     private function findEducationRegistry(string $slug): array

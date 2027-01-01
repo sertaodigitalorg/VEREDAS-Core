@@ -85,17 +85,19 @@ Na auditoria estática da issue VEREDAS #7, os três SQLite rastreados foram int
 
 - **Gestão** (`/pt_BR/admin/gestao`) é um hub de cards com Administradores, Gestores, Supervisores, Equipe operacional, Usuários internos, Solicitações de acesso, Órgãos e secretarias, Unidades administrativas e Cargos e funções. Gestores, Supervisores e Usuários internos reaproveitam os cadastros existentes; Solicitações de acesso abre as filas de gestores e supervisores; os demais itens ainda são estruturas previstas, sem CRUD simulado.
 - **Operacional** (`/pt_BR/admin/base-operacional`) mantém somente os cadastros compartilhados de veículos, motoristas, garagens e pátios, operadores e prestadores, motivos de ocorrência e endereços operacionais. Os cards redistribuídos para Gestão e Configurações não são duplicados aqui.
-- **Módulos** é um menu suspenso com somente **Educação** e **Saúde**.
+- A entrada de módulos é dinâmica: sem módulo autorizado, o item é ocultado; com um módulo autorizado, o menu exibe diretamente **Saúde** ou **Educação**; com dois ou mais, exibe o menu suspenso **Módulos** somente com os módulos concedidos.
 - **Configurações** (`/pt_BR/admin/configuracoes`) é um hub de cards. Em **Layout**, reúne Mural de comunicados, Hub de Módulos, Páginas públicas de Educação e Saúde e Login público; administradores também acessam Logo do motorista e Logo do supervisor. Em **Administração**, somente administradores acessam Identidade institucional, Perfis e permissões, Dispositivos Edge, Parâmetros do sistema, Integrações, Auditoria, Dashboard e painéis e Painel de Monitoramento. Perfis e permissões, Dispositivos Edge, Parâmetros do sistema, Integrações e Auditoria ainda são estruturas previstas.
-- O menu **Gestor** aparece somente para o perfil Gestor sem perfil Administrador e preserva o Painel do Gestor, os cadastros permitidos e as solicitações existentes. Para administradores, esses acessos ficam em **Gestão**, sem duplicidade no menu principal.
-- Ocultar um card ou item de menu não substitui a autorização no backend: destinos restritos continuam negados por URL direta. A navegação não implementa autorização por órgão ou unidade, tratada na issue VEREDAS #17.
+- Administradores veem **Dashboard | Gestão | Operacional | Módulos | Comunicados | IA | Configurações | Conta**. Gestores sem perfil Administrador usam a mesma ordem visual, filtrada pelas permissões efetivas: **Dashboard** abre o Painel do Gestor; **Gestão** reúne Gestores, Supervisores e solicitações; **Operacional** reúne Motoristas e Veículos; em seguida aparece o módulo autorizado, quando houver, e **Configurações**. O menu legado **Gestor** não é exibido, e **Comunicados** e **IA** permanecem restritos a administradores.
+- Ocultar um card ou item de menu não substitui a autorização no backend: destinos restritos continuam negados por URL direta. Administradores acessam Saúde e Educação; para os demais usuários, o acesso exige concessão ativa e não revogada, vinculada a uma organização ativa, com ação `module_access`, recurso `module` e módulo `health` ou `education`. Não há regra específica por nome, e-mail ou cargo. A filtragem fina dos registros por órgão continua tratada na issue VEREDAS #17.
 
 #### Matriz dos acessos administrativos existentes
 
 | Area | Administrador | Gestor | Time Tecnico Operacional | Supervisor / Usuario |
 | --- | --- | --- | --- | --- |
-| Dashboard | Acesso | Redirecionado ao editor do mural | Redirecionado ao editor do mural | Negado |
-| Gestao, Operacional, Educacao, Saude, Comunicados e IA | Acesso aos recursos existentes | Negado | Negado | Negado |
+| Dashboard | Acesso | Painel do Gestor | Redirecionado ao editor do mural | Negado |
+| Gestao e Operacional | Acesso aos hubs e recursos existentes | Somente destinos permitidos no menu unificado | Negado | Negado |
+| Educacao e Saude | Acesso | Somente modulo com concessao ativa `module_access` | Negado | Negado |
+| Comunicados e IA | Acesso | Negado | Negado | Negado |
 | Painel do Gestor e solicitacoes de gestores e supervisores | Acesso pelas rotas existentes, a partir de Gestao | Acesso | Negado | Negado |
 | Configuracoes > Layout: Mural, Hub de Modulos, paginas publicas e Login publico | Acesso | Acesso | Acesso | Negado |
 | Configuracoes > Administracao, logos e paineis de monitoramento | Acesso | Negado | Negado | Negado |
@@ -104,7 +106,7 @@ O acesso ao menu nao altera as verificacoes do servidor. Em Comunicados, visuali
 
 #### Inventario dos hubs existentes
 
-Os hubs de Gestao, Operacional, Educacao e Saude exigem `ROLE_ADMIN`. O hub de Configuracoes exige `ROLE_INSTITUTIONAL_CONTENT_EDITOR`; os cards administrativos e de logos sao exibidos somente para administradores e tambem sao negados no backend aos demais perfis. A permissao por orgao permanece pendente. Nos itens abaixo, `*` identifica estrutura prevista.
+Os hubs de Gestao e Operacional exigem `ROLE_ADMIN`. Os hubs e cadastros de Educacao e Saude exigem `ROLE_ADMIN` ou concessao ativa `module_access` para o respectivo modulo em organizacao ativa. O hub de Configuracoes exige `ROLE_INSTITUTIONAL_CONTENT_EDITOR`; os cards administrativos e de logos sao exibidos somente para administradores e tambem sao negados no backend aos demais perfis. A filtragem fina por orgao permanece pendente na issue VEREDAS #17. Nos itens abaixo, `*` identifica estrutura prevista.
 
 Os cards distinguem cadastros disponiveis de estruturas previstas. Estas ultimas apenas descrevem o dominio e nao permitem criar ou manter registros.
 

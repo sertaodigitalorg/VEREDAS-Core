@@ -16,22 +16,33 @@
 
 {% block header_navigation_links %}
     {% if is_granted('ROLE_MANAGER') and not is_granted('ROLE_ADMIN') %}
+    <li class="nav-item">
+        <a class="nav-link {{ _route == 'admin_manager_hub' ? 'active' }}" href="{{ path('admin_manager_hub') }}">
+            <twig:ux:icon name="tabler:layout-dashboard"/> Dashboard
+        </a>
+    </li>
     <li class="nav-item dropdown">
-        <button id="admin-manager-menu" class="nav-link dropdown-toggle{{ _route == 'admin_manager_hub' or (_route starts with 'admin_operations_registry' and app.request.attributes.get('slug') in ['motoristas', 'monitores', 'veiculos', 'gestores']) ? ' active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <twig:ux:icon name="tabler:user-shield"/> Gestor
+        <button id="admin-management-menu" class="nav-link dropdown-toggle{{ (_route in ['admin_manager_portal', 'admin_supervisor_registration_index'] or _route starts with 'admin_supervisor_registration_' or _route starts with 'admin_manager_registration_' or (_route starts with 'admin_operations_registry' and app.request.attributes.get('slug') in ['gestores', 'monitores'])) ? ' active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <twig:ux:icon name="tabler:user-check"/> Gestão
         </button>
-        <ul class="dropdown-menu" aria-labelledby="admin-manager-menu">
-            <li><a class="dropdown-item" href="{{ path('admin_manager_hub') }}">Painel do Gestor</a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'motoristas'}) }}">Motoristas</a></li>
-            <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'monitores'}) }}">Supervisores</a></li>
-            <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'veiculos'}) }}">Veículos</a></li>
+        <ul class="dropdown-menu" aria-labelledby="admin-management-menu">
             <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'gestores'}) }}">Gestores</a></li>
+            <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'monitores'}) }}">Supervisores</a></li>
             <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item" href="{{ path('admin_manager_portal') }}">Solicitações de gestores</a></li>
             <li><a class="dropdown-item" href="{{ path('admin_supervisor_registration_index') }}">Solicitações de supervisores</a></li>
         </ul>
     </li>
+    <li class="nav-item dropdown">
+        <button id="admin-operations-menu" class="nav-link dropdown-toggle{{ (_route starts with 'admin_operations_registry' and app.request.attributes.get('slug') in ['motoristas', 'veiculos']) ? ' active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <twig:ux:icon name="tabler:building-warehouse"/> Operacional
+        </button>
+        <ul class="dropdown-menu" aria-labelledby="admin-operations-menu">
+            <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'motoristas'}) }}">Motoristas</a></li>
+            <li><a class="dropdown-item" href="{{ path('admin_operations_registry', {slug: 'veiculos'}) }}">Veículos</a></li>
+        </ul>
+    </li>
+    {{ include('admin/_modules_menu.html.twig') }}
     {% endif %}
     {% if is_granted('ROLE_ADMIN') %}
     <li class="nav-item">
@@ -49,23 +60,7 @@
             <twig:ux:icon name="tabler:building-warehouse"/> Operacional
         </a>
     </li>
-    <li class="nav-item dropdown">
-        <button id="admin-modules-menu" class="nav-link dropdown-toggle {{ _route starts with 'admin_education_' or _route starts with 'admin_health_' ? 'active' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <twig:ux:icon name="tabler:category"/> Módulos
-        </button>
-        <ul class="dropdown-menu" aria-labelledby="admin-modules-menu">
-            <li>
-                <a class="dropdown-item" href="{{ path('admin_education_hub') }}">
-                    <twig:ux:icon name="tabler:school"/> Educação
-                </a>
-            </li>
-            <li>
-                <a class="dropdown-item" href="{{ path('admin_health_hub') }}">
-                    <twig:ux:icon name="tabler:stethoscope"/> Saúde
-                </a>
-            </li>
-        </ul>
-    </li>
+    {{ include('admin/_modules_menu.html.twig') }}
     <li class="nav-item">
         <a class="nav-link {{ _route starts with 'admin_post_' ? 'active' }}" href="{{ path('admin_post_index') }}">
             <twig:ux:icon name="tabler:list"/> Comunicados

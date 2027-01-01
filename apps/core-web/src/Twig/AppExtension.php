@@ -11,6 +11,8 @@
 
 namespace App\Twig;
 
+use App\Entity\User;
+use App\Service\ModuleAccessResolver;
 use Symfony\Component\Intl\Locales;
 use Twig\Attribute\AsTwigFunction;
 
@@ -34,7 +36,17 @@ final class AppExtension
         /** @var string[] */
         private readonly array $enabledLocales,
         private readonly string $defaultLocale,
+        private readonly ModuleAccessResolver $moduleAccessResolver,
     ) {
+    }
+
+    /**
+     * @return list<array{code: string, label: string, route: string, icon: string}>
+     */
+    #[AsTwigFunction('authorized_modules')]
+    public function getAuthorizedModules(?User $user): array
+    {
+        return $this->moduleAccessResolver->authorizedModules($user);
     }
 
     /**
