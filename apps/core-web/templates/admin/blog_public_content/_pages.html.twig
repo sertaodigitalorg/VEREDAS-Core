@@ -3,4 +3,7 @@
     <a class="btn btn-outline-secondary" href="{{ path('admin_hub_public_content') }}"{% if app.current_route == 'admin_hub_public_content' %} aria-current="page"{% endif %}>Hub de Módulos</a>
     <a class="btn btn-outline-secondary" href="{{ path('admin_module_public_content') }}"{% if app.current_route == 'admin_module_public_content' %} aria-current="page"{% endif %}>Páginas dos módulos</a>
     <a class="btn btn-outline-secondary" href="{{ path('admin_login_public_content') }}"{% if app.current_route == 'admin_login_public_content' %} aria-current="page"{% endif %}>Login</a>
+    {% if is_granted('ROLE_ADMIN') %}
+        <a class="btn btn-outline-secondary" href="{{ path('admin_error_pages_public_content') }}"{% if app.current_route == 'admin_error_pages_public_content' %} aria-current="page"{% endif %}>Páginas de erro</a>
+    {% endif %}
 </nav>

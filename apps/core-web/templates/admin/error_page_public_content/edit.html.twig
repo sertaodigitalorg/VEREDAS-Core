@@ -1,0 +1,157 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block main %}
+    <div class="content-card">
+        <h1>Páginas padrão de erro (403, 404 e 500)</h1>
+        {{ include('admin/blog_public_content/_pages.html.twig') }}
+        <p>Configure a identidade visual, os textos e os canais de atendimento exibidos nas páginas de erro HTTP do município. Quando a personalização estiver desativada ou indisponível, o sistema aplica automaticamente o padrão VEREDAS.</p>
+
+        <form method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('error_pages_public_content') }}">
+
+            <div class="form-check form-switch mb-4">
+                <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="content-enabled"
+                    name="enabled"
+                    value="1"
+                    {% if values.enabled == '1' %}checked{% endif %}
+                >
+                <label class="form-check-label fw-semibold" for="content-enabled">
+                    {{ fields.enabled.label }}
+                </label>
+                <div class="form-text">Desative para retornar imediatamente ao visual padrão VEREDAS sem perder os textos salvos.</div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-lg-6">
+                    <label class="form-label" for="content-institution_name">{{ fields.institution_name.label }}</label>
+                    <input class="form-control" id="content-institution_name" name="institution_name" value="{{ values.institution_name }}" maxlength="{{ fields.institution_name.max }}" required>
+                    {% if errors.institution_name is defined %}<p class="text-danger mt-1 mb-0" role="alert">{{ errors.institution_name }}</p>{% endif %}
+                </div>
+
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label class="form-label" for="content-primary_color">{{ fields.primary_color.label }}</label>
+                    <input class="form-control" id="content-primary_color" name="primary_color" value="{{ values.primary_color }}" maxlength="7" placeholder="#1e3a8a" required>
+                    <div class="form-text">Hex #RRGGBB com contraste WCAG AA (≥ 4,5:1).</div>
+                    {% if errors.primary_color is defined %}<p class="text-danger mt-1 mb-0" role="alert">{{ errors.primary_color }}</p>{% endif %}
+                </div>
+
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label class="form-label" for="content-accent_color">{{ fields.accent_color.label }}</label>
+                    <input class="form-control" id="content-accent_color" name="accent_color" value="{{ values.accent_color }}" maxlength="7" placeholder="#0f766e" required>
+                    <div class="form-text">Hex #RRGGBB com contraste WCAG AA (≥ 4,5:1).</div>
+                    {% if errors.accent_color is defined %}<p class="text-danger mt-1 mb-0" role="alert">{{ errors.accent_color }}</p>{% endif %}
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <label class="form-label" for="content-logo_url">{{ fields.logo_url.label }}</label>
+                    <input class="form-control" id="content-logo_url" name="logo_url" value="{{ values.logo_url }}" maxlength="{{ fields.logo_url.max }}" placeholder="/images/brasao-municipio.png ou https://...">
+                    {% if errors.logo_url is defined %}<p class="text-danger mt-1 mb-0" role="alert">{{ errors.logo_url }}</p>{% endif %}
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <label class="form-label" for="content-illustration_url">{{ fields.illustration_url.label }}</label>
+                    <input class="form-control" id="content-illustration_url" name="illustration_url" value="{{ values.illustration_url }}" maxlength="{{ fields.illustration_url.max }}" placeholder="/images/ilustracao-erro.svg ou https://...">
+                    {% if errors.illustration_url is defined %}<p class="text-danger mt-1 mb-0" role="alert">{{ errors.illustration_url }}</p>{% endif %}
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <label class="form-label" for="content-support_contact">{{ fields.support_contact.label }}</label>
+                    <input class="form-control" id="content-support_contact" name="support_contact" value="{{ values.support_contact }}" maxlength="{{ fields.support_contact.max }}" placeholder="suporte@municipio.gov.br · (83) 0000-0000">
+                    {% if errors.support_contact is defined %}<p class="text-danger mt-1 mb-0" role="alert">{{ errors.support_contact }}</p>{% endif %}
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <label class="form-label" for="content-support_url">{{ fields.support_url.label }}</label>
+                    <input class="form-control" id="content-support_url" name="support_url" value="{{ values.support_url }}" maxlength="{{ fields.support_url.max }}" placeholder="https://ouvidoria.municipio.gov.br ou mailto:...">
+                    {% if errors.support_url is defined %}<p class="text-danger mt-1 mb-0" role="alert">{{ errors.support_url }}</p>{% endif %}
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <label class="form-label" for="content-custom_link_label">{{ fields.custom_link_label.label }}</label>
+                    <input class="form-control" id="content-custom_link_label" name="custom_link_label" value="{{ values.custom_link_label }}" maxlength="{{ fields.custom_link_label.max }}" placeholder="Portal da Prefeitura">
+                    {% if errors.custom_link_label is defined %}<p class="text-danger mt-1 mb-0" role="alert">{{ errors.custom_link_label }}</p>{% endif %}
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <label class="form-label" for="content-custom_link_url">{{ fields.custom_link_url.label }}</label>
+                    <input class="form-control" id="content-custom_link_url" name="custom_link_url" value="{{ values.custom_link_url }}" maxlength="{{ fields.custom_link_url.max }}" placeholder="https://prefeitura.municipio.gov.br">
+                    {% if errors.custom_link_url is defined %}<p class="text-danger mt-1 mb-0" role="alert">{{ errors.custom_link_url }}</p>{% endif %}
+                </div>
+            </div>
+
+            <h2 class="h5 mb-3">Mensagens por código HTTP</h2>
+            <div class="row g-3 mb-4">
+                {% for code, suffix in {'403 · Acesso negado': '403', '404 · Página não encontrada': '404', '500 · Falha interna': '500', 'Outros erros HTTP': 'generic'} %}
+                    {% set title_key = 'title_' ~ suffix %}
+                    {% set message_key = 'message_' ~ suffix %}
+                    <div class="col-12 col-xl-6">
+                        <fieldset class="border rounded p-3 h-100">
+                            <legend class="float-none w-auto px-2 fs-6 fw-semibold">{{ code }}</legend>
+                            <div class="mb-3">
+                                <label class="form-label" for="content-{{ title_key }}">{{ fields[title_key].label }}</label>
+                                <input class="form-control" id="content-{{ title_key }}" name="{{ title_key }}" value="{{ values[title_key] }}" maxlength="{{ fields[title_key].max }}" required>
+                                {% if errors[title_key] is defined %}<p class="text-danger mt-1 mb-0" role="alert">{{ errors[title_key] }}</p>{% endif %}
+                            </div>
+                            <div>
+                                <label class="form-label" for="content-{{ message_key }}">{{ fields[message_key].label }}</label>
+                                <textarea class="form-control" id="content-{{ message_key }}" name="{{ message_key }}" rows="3" maxlength="{{ fields[message_key].max }}" required>{{ values[message_key] }}</textarea>
+                                {% if errors[message_key] is defined %}<p class="text-danger mt-1 mb-0" role="alert">{{ errors[message_key] }}</p>{% endif %}
+                            </div>
+                        </fieldset>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="d-flex flex-wrap align-items-end gap-3">
+                <div>
+                    <label class="form-label" for="preview-status">Código para prévia</label>
+                    <select class="form-select" id="preview-status" name="preview_status">
+                        {% for code in previewCodes %}
+                            <option value="{{ code }}" {% if previewStatus == code %}selected{% endif %}>
+                                {{ code == 503 ? '503 (Genérico)' : code }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="btn btn-outline-primary" name="action" value="preview">Visualizar prévia</button>
+                <button class="btn btn-primary" name="action" value="save">Salvar e publicar</button>
+            </div>
+        </form>
+    </div>
+
+    {% if preview and previewData %}
+        <section class="content-card" aria-label="Prévia da página de erro {{ previewData.status_code }}">
+            <p class="section-heading-eyebrow">Prévia sem publicação · HTTP {{ previewData.status_code }}</p>
+            <div class="border rounded overflow-hidden">
+                {{ include('bundles/TwigBundle/Exception/_veredas_error_card.html.twig', {error_page: previewData}) }}
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="content-card">
+        <h2>Restaurar padrão VEREDAS</h2>
+        <form method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('error_pages_public_content') }}">
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="confirm-restore" name="confirm_restore" value="1" required>
+                <label class="form-check-label" for="confirm-restore">Confirmo a restauração das páginas padrão de erro do VEREDAS.</label>
+            </div>
+            {% if errors.restore is defined %}<p class="text-danger" role="alert">{{ errors.restore }}</p>{% endif %}
+            <button class="btn btn-outline-danger" name="action" value="restore">Restaurar padrão VEREDAS</button>
+        </form>
+    </section>
+
+    <section class="content-card">
+        <h2>Últimas alterações</h2>
+        <ul>
+            {% for revision in history %}
+                <li>{{ revision.createdAt|date('d/m/Y H:i') }} · {{ revision.author }} · {{ revision.content is null ? 'Restauração' : 'Publicação' }}</li>
+            {% else %}
+                <li>Nenhuma alteração registrada.</li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endblock %}
