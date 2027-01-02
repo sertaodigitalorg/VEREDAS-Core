@@ -7,6 +7,7 @@ Para documentacao geral do workspace, manual do usuario e cenarios integrados en
 ## Conteudo
 
 - `arquitetura`: visao arquitetural do Core Central.
+- [VEREDAS-CORE-ADR-0003 — Layout global fluido do Core Web (Admin e público)](arquitetura/0003-layout-administrativo-fluido.md) — proposta técnica em revisão (UI-ADMIN-01, implementação e testes autorizados, homologação pendente).
 - `arquitetura/0001-presenca-online-motoristas.md`: decisao e contrato de presenca online dos motoristas.
 - [Conteúdo institucional do mural](arquitetura/conteudo-institucional.md)
 - [ADR-0002 — Revisões de conteúdo institucional](arquitetura/0002-revisoes-conteudo-institucional.md)

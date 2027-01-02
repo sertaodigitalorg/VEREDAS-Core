@@ -39,12 +39,27 @@ final class SourceCodeExtension
         private readonly FileLinkFormatter $fileLinkFormat,
         #[Autowire('%kernel.project_dir%')]
         private string $projectDir,
+        #[Autowire('%kernel.environment%')]
+        private readonly string $environment = 'prod',
+        #[Autowire('%kernel.debug%')]
+        private readonly bool $debug = false,
     ) {
         $this->projectDir = str_replace('\\', '/', $projectDir).'/';
     }
 
+    public function isEnabled(): bool
+    {
+        return $this->debug && 'dev' === $this->environment;
+    }
+
     public function setController(?callable $controller): void
     {
+        if (!$this->isEnabled()) {
+            $this->controller = null;
+
+            return;
+        }
+
         $this->controller = $controller;
     }
 
@@ -54,6 +69,10 @@ final class SourceCodeExtension
     #[AsTwigFunction('link_source_file', isSafe: ['html'])]
     public function linkSourceFile(Environment $twig, string $file, int $line): string
     {
+        if (!$this->isEnabled()) {
+            return '';
+        }
+
         $text = str_replace('\\', '/', $file);
 
         if (str_starts_with($text, $this->projectDir)) {
@@ -74,6 +93,10 @@ final class SourceCodeExtension
     #[AsTwigFunction('show_source_code', isSafe: ['html'])]
     public function showSourceCode(Environment $twig, string|TemplateWrapper $template): string
     {
+        if (!$this->isEnabled()) {
+            return '';
+        }
+
         return $twig->render('debug/source_code.html.twig', [
             'controller' => $this->getController(),
             'template' => $this->getTemplateSource($twig->resolveTemplate($template)),

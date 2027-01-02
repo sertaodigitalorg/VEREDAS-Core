@@ -54,6 +54,10 @@ final class HubControllerTest extends WebTestCase
         self::assertSelectorNotExists('#hub-channels a');
         self::assertSelectorCount(4, '#hub-channels .empty-state-card');
         self::assertSelectorCount(2, '#sidebar .sidebar-card');
+        self::assertSelectorExists('header .app-navbar > .container-fluid');
+        self::assertSelectorExists('.body-container.container-fluid');
+        self::assertSelectorExists('footer > .container-fluid');
+        self::assertSelectorExists('#main.col-lg-8');
     }
 
     public function testEditorsPreviewPublishReorderHideRestoreAndReplaceImage(): void

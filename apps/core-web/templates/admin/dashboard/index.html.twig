@@ -3,14 +3,14 @@
 {% block body_id 'admin_dashboard' %}
 
 {% block main %}
-    <div class="page-hero">
+    <div class="page-hero metric-container">
         <p class="section-heading-eyebrow">Painel principal</p>
         <h1>Dashboard operacional do admin</h1>
         <p class="page-intro mb-0">Esta e a pagina principal do backoffice. Ela concentra atalhos, leitura operacional do Core e a base de cadastros necessaria para o transporte e a sincronizacao com o Edge.</p>
 
         <div class="hero-grid">
             {% for metric in metrics %}
-                <div class="metric-card" style="grid-column: span {{ metric.span|default(1) }};">
+                <div class="metric-card" style="--metric-span: {{ metric.span|default(1) }};">
                     <div class="metric-value">{{ metric.value }}</div>
                     <p class="metric-label">{{ metric.label }}</p>
                     <p class="table-meta mb-0">{{ metric.description }}</p>

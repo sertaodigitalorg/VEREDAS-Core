@@ -1,5 +1,7 @@
 {% extends 'admin/layout.html.twig' %}
 
+{% set collapsible_sidebar = true %}
+
 {% block body_id 'admin_registry_index' %}
 
 {% block main %}
@@ -19,12 +21,12 @@
     </div>
 
     <div class="content-card mb-4">
-        <form method="get" class="row g-3 align-items-end">
-            <div class="col-lg-5">
+        <form method="get" class="registry-filters">
+            <div class="registry-search">
                 <label class="form-label" for="registry-search">Busca</label>
                 <input id="registry-search" class="form-control" type="search" name="q" value="{{ filters.q }}" placeholder="Pesquisar por registro, referencia ou contexto">
             </div>
-            <div class="col-md-3 col-lg-2">
+            <div>
                 <label class="form-label" for="registry-status">Status</label>
                 <select id="registry-status" class="form-select" name="status">
                     <option value="active" {{ filters.status == 'active' ? 'selected' }}>Ativos</option>
@@ -32,7 +34,7 @@
                     <option value="all" {{ filters.status == 'all' ? 'selected' }}>Todos</option>
                 </select>
             </div>
-            <div class="col-md-3 col-lg-2">
+            <div>
                 <label class="form-label" for="registry-sort">Ordenar por</label>
                 <select id="registry-sort" class="form-select" name="sort">
                     <option value="updatedAt" {{ filters.sort == 'updatedAt' ? 'selected' }}>Atualizacao</option>
@@ -42,14 +44,14 @@
                     <option value="createdAt" {{ filters.sort == 'createdAt' ? 'selected' }}>Criacao</option>
                 </select>
             </div>
-            <div class="col-md-3 col-lg-2">
+            <div>
                 <label class="form-label" for="registry-direction">Direcao</label>
                 <select id="registry-direction" class="form-select" name="direction">
                     <option value="desc" {{ filters.direction == 'desc' ? 'selected' }}>Descendente</option>
                     <option value="asc" {{ filters.direction == 'asc' ? 'selected' }}>Ascendente</option>
                 </select>
             </div>
-            <div class="col-lg-1 d-grid">
+            <div class="d-grid">
                 <button class="btn btn-outline-secondary" type="submit">Filtrar</button>
             </div>
         </form>
@@ -64,7 +66,7 @@
             </div>
         </div>
 
-        <div class="table-responsive">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="{{ registry.title }}">
             <table class="table table-modern table-middle-aligned">
                 <thead>
                     <tr>

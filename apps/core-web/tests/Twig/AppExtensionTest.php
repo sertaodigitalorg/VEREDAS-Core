@@ -11,6 +11,8 @@
 
 namespace App\Tests\Twig;
 
+use App\Repository\AuthorizationGrantRepository;
+use App\Service\ModuleAccessResolver;
 use App\Twig\AppExtension;
 use PHPUnit\Framework\TestCase;
 
@@ -18,7 +20,11 @@ class AppExtensionTest extends TestCase
 {
     public function testGetLocales(): void
     {
-        $extension = new AppExtension(['ar', 'es', 'fr'], 'ar');
+        $extension = new AppExtension(
+            ['ar', 'es', 'fr'],
+            'ar',
+            new ModuleAccessResolver($this->createStub(AuthorizationGrantRepository::class)),
+        );
 
         $this->assertSame([
             ['code' => 'ar', 'name' => 'العربية'],
@@ -29,7 +35,11 @@ class AppExtensionTest extends TestCase
 
     public function testIsRtl(): void
     {
-        $extension = new AppExtension(['ar', 'es', 'fr'], 'ar');
+        $extension = new AppExtension(
+            ['ar', 'es', 'fr'],
+            'ar',
+            new ModuleAccessResolver($this->createStub(AuthorizationGrantRepository::class)),
+        );
 
         $this->assertFalse($extension->isRtl('fr'));
         $this->assertFalse($extension->isRtl('es'));

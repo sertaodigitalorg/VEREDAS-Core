@@ -12,6 +12,7 @@
 namespace App\Tests\Controller;
 
 use App\Entity\Post;
+use App\Repository\UserRepository;
 use Doctrine\Bundle\DoctrineBundle\Registry;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -44,6 +45,43 @@ final class DefaultControllerTest extends WebTestCase
         $client->request('GET', $url);
 
         $this->assertResponseIsSuccessful(\sprintf('The %s public URL loads correctly.', $url));
+        self::assertSelectorExists('body.app-shell > .body-container.container-fluid');
+        self::assertSelectorNotExists('body.app-shell > .body-container.container-xl');
+        if ('/pt_BR/login' === $url) {
+            self::assertSelectorExists('header .app-navbar > .container-fluid');
+            self::assertSelectorExists('footer > .container-fluid');
+            self::assertSelectorExists('#main.col-12');
+            self::assertSelectorNotExists('#sidebar');
+        }
+    }
+
+    public function testAdminShellUsesFluidWidthWithoutEmptySidebar(): void
+    {
+        $client = static::createClient();
+        $admin = self::getContainer()->get(UserRepository::class)->findOneByUsername('jane_admin');
+        self::assertNotNull($admin);
+        $client->loginUser($admin);
+
+        $client->request('GET', '/pt_BR/admin/dashboard');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('header .app-navbar > .container-fluid');
+        self::assertSelectorExists('body.app-shell > .body-container.container-fluid');
+        self::assertSelectorExists('footer > .container-fluid');
+        self::assertSelectorExists('#main.col-12');
+        self::assertSelectorNotExists('#sidebar');
+
+        $client->request('GET', '/pt_BR/admin/base-operacional/gestores');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.body-container.container-fluid');
+        self::assertSelectorExists('#main.col-lg-8');
+        self::assertSelectorExists('#sidebar .sidebar-card');
+        self::assertSelectorExists('button[data-sidebar-toggle][aria-controls="sidebar"][aria-expanded="true"]');
+        self::assertSelectorExists('.registry-filters #registry-search');
+        self::assertSelectorExists('.table-responsive[tabindex="0"] table');
+
+        $client->request('GET', '/pt_BR/admin/base-operacional/gestores/new');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-sidebar-toggle]');
     }
 
     public function testLoginIconsAreAvailableLocally(): void

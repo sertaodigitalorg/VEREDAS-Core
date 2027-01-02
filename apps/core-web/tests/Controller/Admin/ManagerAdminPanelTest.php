@@ -11,6 +11,28 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class ManagerAdminPanelTest extends WebTestCase
 {
+    public function testEmptyManagerSubmissionShowsErrorsWithoutCreatingAnAccount(): void
+    {
+        $client = self::createClient();
+        $client->loginUser($this->createUser(User::ROLE_ADMIN));
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $users = $em->getRepository(User::class)->count([]);
+        $supervisors = $em->getRepository(Supervisor::class)->count([]);
+
+        $page = $client->request('GET', '/pt_BR/admin/base-operacional/gestores/new');
+        $form = $page->selectButton('Salvar')->form(['education_entity[fullName]' => '   ']);
+        $client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        foreach (['fullName', 'cpf', 'phone', 'username', 'email'] as $field) {
+            self::assertSelectorExists('#education_entity_'.$field.'.is-invalid');
+        }
+        self::assertSelectorNotExists('#education_entity_qualification.is-invalid');
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertSame($users, $em->getRepository(User::class)->count([]));
+        self::assertSame($supervisors, $em->getRepository(Supervisor::class)->count([]));
+    }
+
     public function testAdminCanCreateFilterEditAndSeparateManagersFromSupervisors(): void
     {
         $client = self::createClient();
@@ -51,6 +73,20 @@ final class ManagerAdminPanelTest extends WebTestCase
 
         $editCrawler = $client->request('GET', '/pt_BR/admin/base-operacional/gestores/'.$record->getId().'/edit');
         self::assertResponseIsSuccessful();
+        $invalidForm = $editCrawler->selectButton('Salvar')->form([
+            'education_entity[fullName]' => '',
+            'education_entity[status]' => '',
+        ]);
+        $editCrawler = $client->submit($invalidForm);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('#education_entity_fullName.is-invalid');
+        self::assertSelectorExists('#education_entity_status.is-invalid');
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $unchanged = $em->getRepository(Supervisor::class)->find($record->getId());
+        self::assertSame('Gestor Teste Painel', $unchanged?->getFullName());
+        self::assertTrue($unchanged?->getUser()?->isActive());
+
         $editForm = $editCrawler->selectButton('Salvar')->form([
             'education_entity[fullName]' => 'Gestor Editado Admin',
             'education_entity[status]' => 'Inativo',
