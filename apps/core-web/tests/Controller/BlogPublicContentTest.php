@@ -98,7 +98,13 @@ final class BlogPublicContentTest extends WebTestCase
         self::assertSelectorExists('a#admin-settings-menu.active[href="/pt_BR/admin/configuracoes"]');
         $client->request('GET', '/pt_BR/admin/layout/mural');
         if (User::ROLE_ADMIN !== $role) {
-            self::assertSelectorNotExists('#admin-management-menu, #admin-modules-menu, a.nav-link[href="/pt_BR/admin/base-operacional"], a.nav-link[href="/pt_BR/admin/post/"], a.nav-link[href="/pt_BR/admin/ai/"]');
+            if (User::ROLE_MANAGER === $role) {
+                self::assertSelectorTextContains('button#admin-management-menu', 'Gestão');
+                self::assertSelectorTextContains('button#admin-operations-menu', 'Operacional');
+                self::assertSelectorNotExists('#admin-modules-menu, a[href="/pt_BR/admin/gestao"], a[href="/pt_BR/admin/education"], a[href="/pt_BR/admin/health"], a.nav-link[href="/pt_BR/admin/base-operacional"], a.nav-link[href="/pt_BR/admin/post/"], a.nav-link[href="/pt_BR/admin/ai/"]');
+            } else {
+                self::assertSelectorNotExists('#admin-management-menu, #admin-operations-menu, #admin-modules-menu, a.nav-link[href="/pt_BR/admin/base-operacional"], a.nav-link[href="/pt_BR/admin/post/"], a.nav-link[href="/pt_BR/admin/ai/"]');
+            }
             foreach (['/pt_BR/admin/base-operacional', '/pt_BR/admin/supervisor-registrations/gestor'] as $url) {
                 $client->request('GET', $url);
                 $managerPortal = User::ROLE_MANAGER === $role && '/pt_BR/admin/supervisor-registrations/gestor' === $url;
