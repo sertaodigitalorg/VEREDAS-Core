@@ -41,8 +41,8 @@ final class EducationEntityType extends AbstractType
         foreach ($fields as $field) {
             $builder->add($field['property'], $this->resolveType($field), $this->resolveOptions($field));
 
-            // Reject missing values before mapping them to non-nullable manager setters.
-            if ('gestores' === ($registry['slug'] ?? null) && ($field['required'] ?? false)) {
+            // Reject missing values before mapping them to non-nullable setters on account registries.
+            if (\in_array($registry['slug'] ?? null, ['gestores', 'monitores', 'usuarios-internos'], true) && ($field['required'] ?? false)) {
                 $builder->get($field['property'])->addModelTransformer(new CallbackTransformer(
                     static fn (mixed $value): mixed => $value,
                     static fn (mixed $value): mixed => $value ?? throw new TransformationFailedException(

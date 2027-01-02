@@ -15,6 +15,7 @@ use App\Repository\UserRepository;
 use App\Entity\Education\AbstractEducationEntity;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -29,6 +30,8 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: 'core_user')]
+#[UniqueEntity(fields: ['username'], message: 'Ja existe uma conta com este nome de usuario.')]
+#[UniqueEntity(fields: ['email'], message: 'Ja existe uma conta com este e-mail.')]
 class User extends AbstractEducationEntity implements UserInterface, PasswordAuthenticatedUserInterface
 {
     // We can use constants for roles to find usages all over the application rather
@@ -95,7 +98,7 @@ class User extends AbstractEducationEntity implements UserInterface, PasswordAut
 
     public function setFullName(string $fullName): void
     {
-        $this->fullName = $fullName;
+        $this->fullName = trim($fullName);
     }
 
     public function getFullName(): ?string
@@ -115,7 +118,7 @@ class User extends AbstractEducationEntity implements UserInterface, PasswordAut
 
     public function setUsername(string $username): void
     {
-        $this->username = $username;
+        $this->username = mb_strtolower(trim($username));
     }
 
     public function getEmail(): ?string
@@ -125,7 +128,7 @@ class User extends AbstractEducationEntity implements UserInterface, PasswordAut
 
     public function setEmail(string $email): void
     {
-        $this->email = $email;
+        $this->email = mb_strtolower(trim($email));
     }
 
     public function getPassword(): ?string
@@ -168,8 +171,7 @@ class User extends AbstractEducationEntity implements UserInterface, PasswordAut
      */
     public function eraseCredentials(): void
     {
-        // if you had a plainPassword property, you'd nullify it here
-        // $this->plainPassword = null;
+        $this->plainPassword = null;
     }
 
     /**
