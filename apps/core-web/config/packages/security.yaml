@@ -24,6 +24,7 @@ security:
             # this firewall does not have a 'pattern' option because it applies to all URLs
             lazy: true
             provider: database_users
+            user_checker: App\Security\ActiveUserChecker
 
             # This allows the user to login by submitting a username and password
             # Reference: https://symfony.com/doc/current/security/form_login_setup.html

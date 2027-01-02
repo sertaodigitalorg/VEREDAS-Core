@@ -18,9 +18,11 @@ use App\Entity\Operations\Supervisor;
 use App\Entity\User;
 use App\Form\EducationEntityType;
 use App\Pagination\Paginator;
+use App\Service\AccountLifecycleManager;
 use App\Service\AuthorizationGrantManager;
 use App\Service\DriverOrganizationManager;
 use App\Service\ModuleAccessResolver;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -45,6 +47,7 @@ final class RegistryController extends AbstractController
         private readonly AuthorizationGrantManager $grants,
         private readonly DriverOrganizationManager $driverOrganizations,
         private readonly ModuleAccessResolver $moduleAccess,
+        private readonly AccountLifecycleManager $accountLifecycle,
     ) {
     }
 
@@ -313,8 +316,14 @@ final class RegistryController extends AbstractController
         $token = $request->getPayload()->get('token');
 
         if ($this->isCsrfTokenValid('operations_inactivate_'.$record->getId(), $token)) {
-            $record->setIsActive(false);
-            $record->touch();
+            $guardError = $this->accountLifecycle->inactivateGuardError($record);
+            if (null !== $guardError) {
+                $this->addFlash('danger', $guardError);
+
+                return $this->redirectToRoute('admin_operations_registry', ['slug' => $slug], Response::HTTP_SEE_OTHER);
+            }
+
+            $this->accountLifecycle->inactivate($record);
             $entityManager->flush();
             $this->addFlash('success', 'Registro inativado com sucesso.');
         }
@@ -499,6 +508,9 @@ final class RegistryController extends AbstractController
         string $inactivateRoute,
         string $inactivateTokenPrefix = 'education_inactivate',
     ): Response {
+        $wasActive = $record->isActive();
+        $previousRoles = $record instanceof User ? $record->getRoles() : [];
+
         if (!$isNew && $record instanceof Supervisor && null !== $record->getUser()) {
             $record->setUsername((string) $record->getUser()->getUsername());
             $record->setEmail((string) $record->getUser()->getEmail());
@@ -509,8 +521,16 @@ final class RegistryController extends AbstractController
         ]);
         $form->handleRequest($request);
 
-        if ($record instanceof User && $isNew && $form->isSubmitted() && '' === trim((string) $record->getPlainPassword())) {
-            $form->get('plainPassword')->addError(new FormError('Informe uma senha para o novo usuario.'));
+        if ($record instanceof User && $form->isSubmitted()) {
+            $actor = $this->getUser();
+            $this->accountLifecycle->validateUserForm(
+                $record,
+                $isNew,
+                $wasActive,
+                $previousRoles,
+                $actor instanceof User ? $actor : null,
+                $form,
+            );
         }
 
         if ($record instanceof Driver && $form->isSubmitted()) {
@@ -548,6 +568,7 @@ final class RegistryController extends AbstractController
         }
 
         if ($record instanceof Supervisor && $form->isSubmitted()) {
+            $this->accountLifecycle->validateSupervisorForm($record, $form);
             $plainPassword = trim((string) $record->getPlainPassword());
 
             if ($isNew && '' === $plainPassword) {
@@ -585,6 +606,8 @@ final class RegistryController extends AbstractController
             }
         }
 
+        $conflictStatus = null;
+
         if ($form->isSubmitted() && $form->isValid()) {
             if ($record instanceof User) {
                 $plainPassword = trim((string) $record->getPlainPassword());
@@ -593,7 +616,7 @@ final class RegistryController extends AbstractController
                 } elseif ($isNew) {
                     throw new \LogicException('Usuario novo sem senha.');
                 }
-                $record->setPlainPassword(null);
+                $record->eraseCredentials();
             }
 
             if ($record instanceof Driver) {
@@ -627,6 +650,9 @@ final class RegistryController extends AbstractController
                     if ('' !== $plainPassword) {
                         $user->setPassword($this->passwordHasher->hashPassword($user, $plainPassword));
                     }
+                    if (!$user->isActive()) {
+                        $this->accountLifecycle->revokeActiveSessions($user);
+                    }
                 }
 
                 $record->eraseCredentials();
@@ -638,6 +664,10 @@ final class RegistryController extends AbstractController
                 $entityManager->persist($record);
             }
 
+            if ($record instanceof User) {
+                $this->accountLifecycle->syncUserLifecycle($record);
+            }
+
             if ($record instanceof Driver) {
                 $actor = $this->getUser();
                 $organization = $record->getOrganization();
@@ -647,12 +677,19 @@ final class RegistryController extends AbstractController
                 $this->driverOrganizations->assign($record, $organization, $actor);
             }
 
-            $entityManager->flush();
+            try {
+                $entityManager->flush();
 
-            $this->addFlash('success', $isNew ? 'Registro criado com sucesso.' : 'Registro atualizado com sucesso.');
+                $this->addFlash('success', $isNew ? 'Registro criado com sucesso.' : 'Registro atualizado com sucesso.');
 
-            return $this->redirectToRoute($indexRoute, ['slug' => $registry['slug']], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute($indexRoute, ['slug' => $registry['slug']], Response::HTTP_SEE_OTHER);
+            } catch (UniqueConstraintViolationException) {
+                $form->addError(new FormError('Ja existe um registro com estes dados unicos (CPF, nome de usuario ou e-mail).'));
+                $conflictStatus = Response::HTTP_CONFLICT;
+            }
         }
+
+        $response = null !== $conflictStatus ? new Response(status: $conflictStatus) : null;
 
         return $this->render('admin/registry/form.html.twig', [
             'registry' => $registry,
@@ -662,7 +699,7 @@ final class RegistryController extends AbstractController
             'indexRoute' => $indexRoute,
             'inactivateRoute' => $inactivateRoute,
             'inactivateTokenPrefix' => $inactivateTokenPrefix,
-        ]);
+        ], $response);
     }
 
     /**
